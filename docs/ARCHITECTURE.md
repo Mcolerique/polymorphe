@@ -73,7 +73,7 @@ interface SystemModule<Data, Derived> {
   schema: ZodSchema<Data>;                 // validation + migrations par version
   create(): Data;
   compute(data: Data, content: ContentPack): Derived;
-  reduce(data: Data, action: Action): Data;   // toutes les modifications
+  reduce(data: Data, action: Action, content: ContentPack): Data;   // toutes les modifications
   advancement: AdvancementFlow<Data>;      // assistant de progression
   Sheet: React.ComponentType<SheetProps<Data, Derived>>;
 }
@@ -240,16 +240,26 @@ dépendances circulaires.
 ## Modifications par actions
 
 L'interface n'écrit jamais dans la fiche : elle envoie des actions
-(`setAbility`, `levelUp`, `equipItem`, `spendSlot`, `longRest`…) que le module
-du système valide et applique. On y gagne l'annulation (patches Immer) et un
-seul endroit pour les règles.
+(`setAbility`, `addLevel`, `updateItem`, `spendSpellSlot`, `longRest`…) que le
+module du système applique avec `reduce(personnage, action, contenu)`.
+
+- `reduce` renvoie un nouveau personnage sans toucher à l'ancien (Immer). Une
+  action sans effet renvoie le même objet.
+- Guider sans interdire : une action garde les données bien formées (pas de PV
+  négatifs, pas plus d'emplacements dépensés qu'il n'en existe) mais ne juge
+  pas la légalité des choix.
+- L'annulation est un historique générique d'états successifs, dans `core`.
+  Les états voisins partagent leur mémoire, donc pas besoin de patches.
 
 ## Ordre de construction
 
 1. `core` et moteur 5e sans interface, testés sur une fiche réelle
    (Barde 5 / Ensorceleur 1)
 2. Import du SRD dans le format de contenu
-3. Fiche 5e : édition, sauvegarde, annulation
+3. Fiche 5e : édition, sauvegarde, annulation, en trois morceaux :
+   actions et annulation, puis base (PGlite en développement, PostgreSQL en
+   production) et API des personnages, puis la fiche dans le navigateur.
+   L'authentification vient après la fiche.
 4. Montée de niveau, puis inventaire
 5. Workshop
 6. Cyberpunk RED (premier vrai test du contrat `SystemModule`)
