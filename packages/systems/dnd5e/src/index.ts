@@ -28,6 +28,7 @@ export const dnd5e: SystemModule<Dnd5eCharacter, Dnd5eDerived, Dnd5eAction, Dnd5
   schemaVersion: SCHEMA_VERSION,
   schema: characterSchema,
   create: createCharacter,
+  nameOf: (character) => character.identity.name,
   compute,
   reduce,
 };

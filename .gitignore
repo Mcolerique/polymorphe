@@ -9,3 +9,6 @@ coverage/
 
 # Sources téléchargées pour l'import de contenu
 .cache/
+
+# Base de données locale de développement (PGlite)
+.data/

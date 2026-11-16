@@ -24,6 +24,8 @@ export interface SystemModule<Data, Derived, Action, Entry extends ContentEntry 
   schema: z.ZodType<Data>;
   /** Crée un personnage vierge. */
   create(): Data;
+  /** Nom du personnage, pour les listes. */
+  nameOf(data: Data): string;
   /** Calcule la fiche complète. Fonction pure : mêmes entrées, même résultat. */
   compute(data: Data, content: ContentPack<Entry>): Derived;
   /**
