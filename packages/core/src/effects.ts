@@ -47,6 +47,11 @@ export const resourceEffectSchema = z.object({
   max: formulaSchema,
   /** Ce qui recharge la ressource ; les valeurs possibles dépendent du système. */
   recharge: z.string().min(1),
+  /**
+   * Vrai pour une réserve de points dépensés par montants libres (imposition
+   * des mains) : elle s'affiche en compteur, pas en cases à cocher.
+   */
+  pool: z.boolean().default(false),
 });
 
 /** Octroie un élément simple, non chiffré : langue, résistance, sens… */

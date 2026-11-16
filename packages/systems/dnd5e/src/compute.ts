@@ -22,7 +22,8 @@ import {
   type Ref,
 } from "@polymorphe/core";
 import type { Dnd5eCharacter, ItemInstance, LevelEntry } from "./character.ts";
-import type { Dnd5eContentEntry, EntryOf, Feature } from "./content.ts";
+import type { ChoiceOwner } from "./actions.ts";
+import type { Choice, Dnd5eContentEntry, EntryOf, Feature } from "./content.ts";
 import type { Effect, Flag } from "./effects.ts";
 import {
   ABILITIES,
@@ -56,6 +57,17 @@ export type PendingChoice = {
   choiceId: string;
   expected: number;
   chosen: number;
+};
+
+/** Un choix offert au personnage, avec les réponses déjà données. */
+export type OfferedChoice = {
+  /** Capacité qui porte le choix : `class:bard#expertise`. */
+  source: string;
+  featureName: LocalizedText;
+  /** Où les réponses sont stockées, pour l'action `setChoice`. */
+  owner: ChoiceOwner;
+  choice: Choice;
+  values: string[];
 };
 
 /** Une ligne d'attaque pour une arme équipée. */
@@ -99,12 +111,21 @@ export type Dnd5eDerived = {
     classes: { classId: string; ability: Ability; dc: Computed; attack: Computed }[];
   };
   attacks: Attack[];
-  resources: { id: string; name?: LocalizedText; max: Computed; recharge: string }[];
+  resources: {
+    id: string;
+    name?: LocalizedText;
+    max: Computed;
+    recharge: string;
+    /** Réserve de points dépensés par montants libres, plutôt qu'utilisations à l'unité. */
+    pool: boolean;
+  }[];
   proficiencies: { weapons: string[]; armor: string[]; tools: string[] };
   /** Octrois non chiffrés : langues, résistances… */
   grants: { kind: string; value: string; source: string }[];
   /** Capacités actives, dans l'ordre d'obtention. */
-  features: { id: string; name: LocalizedText }[];
+  features: { id: string; name: LocalizedText; description?: LocalizedText }[];
+  /** Tous les choix offerts par les capacités actives, résolus ou non. */
+  choices: OfferedChoice[];
   pendingChoices: PendingChoice[];
   warnings: Warning[];
 };
@@ -147,6 +168,7 @@ export function compute(
 ): Dnd5eDerived {
   const warnings: Warning[] = [];
   const pendingChoices: PendingChoice[] = [];
+  const choices: OfferedChoice[] = [];
   const features: Dnd5eDerived["features"] = [];
   const collected: ActiveEffect[] = [];
 
@@ -162,12 +184,22 @@ export function compute(
   };
 
   /** Active une capacité : ses effets fixes, puis ceux des choix déjà faits. */
-  const addFeature = (entryId: string, feature: Feature, answers: Record<string, string[]>) => {
+  const addFeature = (
+    entryId: string,
+    feature: Feature,
+    owner: ChoiceOwner,
+    answers: Record<string, string[]>,
+  ) => {
     const source = `${entryId}#${feature.id}`;
-    features.push({ id: source, name: feature.name });
+    features.push({
+      id: source,
+      name: feature.name,
+      ...(feature.description ? { description: feature.description } : {}),
+    });
     for (const effect of feature.effects) collected.push({ effect, source });
     for (const choice of feature.choices) {
       const chosen = (answers[choice.id] ?? []).slice(0, choice.count);
+      choices.push({ source, featureName: feature.name, owner, choice, values: chosen });
       if (chosen.length < choice.count) {
         pendingChoices.push({
           source,
@@ -189,14 +221,19 @@ export function compute(
   const level = character.levels.length;
 
   // Regroupe les niveaux par classe, en gardant l'ordre de prise.
-  const classes = new Map<string, { ref: Ref; subclass?: Ref; entries: LevelEntry[] }>();
-  for (const entry of character.levels) {
+  // `indexes` garde la position de chaque niveau dans la liste complète.
+  const classes = new Map<
+    string,
+    { ref: Ref; subclass?: Ref; entries: LevelEntry[]; indexes: number[] }
+  >();
+  for (const [index, entry] of character.levels.entries()) {
     let taken = classes.get(entry.class.id);
     if (!taken) {
-      taken = { ref: entry.class, entries: [] };
+      taken = { ref: entry.class, entries: [], indexes: [] };
       classes.set(entry.class.id, taken);
     }
     taken.entries.push(entry);
+    taken.indexes.push(index);
     if (entry.subclass) taken.subclass = entry.subclass;
   }
   const firstClassId = character.levels[0]?.class.id;
@@ -207,14 +244,16 @@ export function compute(
   if (race && character.race) {
     raceSpeed = { source: race.id, value: race.data.speed };
     for (const feature of race.data.features) {
-      if (feature.level <= Math.max(level, 1)) addFeature(race.id, feature, character.race.choices);
+      if (feature.level <= Math.max(level, 1)) {
+        addFeature(race.id, feature, { kind: "race" }, character.race.choices);
+      }
     }
   }
   const subrace = character.subrace && lookup(character.subrace.ref, "subrace");
   if (subrace && character.subrace) {
     for (const feature of subrace.data.features) {
       if (feature.level <= Math.max(level, 1)) {
-        addFeature(subrace.id, feature, character.subrace.choices);
+        addFeature(subrace.id, feature, { kind: "subrace" }, character.subrace.choices);
       }
     }
   }
@@ -222,7 +261,7 @@ export function compute(
   if (background && character.background) {
     for (const feature of background.data.features) {
       if (feature.level <= Math.max(level, 1)) {
-        addFeature(background.id, feature, character.background.choices);
+        addFeature(background.id, feature, { kind: "background" }, character.background.choices);
       }
     }
   }
@@ -249,7 +288,14 @@ export function compute(
         if (feature.level > classLevel) continue;
         if (feature.only === "starting" && classId !== firstClassId) continue;
         if (feature.only === "multiclass" && classId === firstClassId) continue;
-        addFeature(entry.id, feature, taken.entries[feature.level - 1]?.choices ?? {});
+        const index = taken.indexes[feature.level - 1];
+        if (index === undefined) continue;
+        addFeature(
+          entry.id,
+          feature,
+          { kind: "level", index },
+          taken.entries[feature.level - 1]?.choices ?? {},
+        );
       }
     }
   }
@@ -547,6 +593,7 @@ export function compute(
       { source: "base", value: evaluate(effect.max, `resource:${effect.id}`) ?? 0 },
     ]),
     recharge: effect.recharge,
+    pool: effect.pool,
   }));
 
   // ─── Étape 8 : contrôles ───────────────────────────────────────────────────
@@ -592,6 +639,7 @@ export function compute(
     },
     grants,
     features,
+    choices,
     pendingChoices,
     warnings,
   };
