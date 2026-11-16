@@ -1,0 +1,79 @@
+# Pipeline d'intégration continue (Forgejo Actions).
+#
+# Étapes, dans l'ordre : lint -> test -> quality -> build.
+# Chaque étape ne démarre que si la précédente a réussi (clé `needs`).
+# Le déploiement automatique n'est pas encore en place.
+name: CI
+
+on:
+  # À chaque merge request, quelle que soit la branche cible.
+  pull_request:
+  # Après fusion, sur les deux branches protégées.
+  push:
+    branches: [main, prod]
+
+# Version de pnpm : la même que le champ `packageManager` du package.json.
+env:
+  PNPM_VERSION: 12.21.0
+
+jobs:
+  # Style et erreurs statiques : ESLint puis vérification du formatage Prettier.
+  lint:
+    runs-on: docker
+    container:
+      image: node:26-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer pnpm
+        run: npm install --global pnpm@${{ env.PNPM_VERSION }}
+      - name: Installer les dépendances
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+
+  # Tests unitaires (Vitest) de tous les paquets.
+  test:
+    needs: lint
+    runs-on: docker
+    container:
+      image: node:26-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer pnpm
+        run: npm install --global pnpm@${{ env.PNPM_VERSION }}
+      - name: Installer les dépendances
+        run: pnpm install --frozen-lockfile
+      - name: Tests
+        run: pnpm test
+
+  # Qualité : cohérence des types et failles connues dans les dépendances.
+  quality:
+    needs: test
+    runs-on: docker
+    container:
+      image: node:26-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer pnpm
+        run: npm install --global pnpm@${{ env.PNPM_VERSION }}
+      - name: Installer les dépendances
+        run: pnpm install --frozen-lockfile
+      - name: Vérification des types
+        run: pnpm typecheck
+      - name: Audit des dépendances
+        run: pnpm audit --audit-level high
+
+  # Compilation de l'API et du front, pour garantir que tout est livrable.
+  build:
+    needs: quality
+    runs-on: docker
+    container:
+      image: node:26-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer pnpm
+        run: npm install --global pnpm@${{ env.PNPM_VERSION }}
+      - name: Installer les dépendances
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build

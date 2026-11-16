@@ -2,6 +2,7 @@
   "name": "polymorphe",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.21.0",
   "description": "Gestionnaire de fiches de personnage de JDR multi-systèmes",
   "scripts": {
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",

@@ -26,8 +26,16 @@ L'architecture et les décisions de conception sont dans
 
 ## Pipeline
 
-Étapes prévues : lint, test, quality, build, puis deploy si l'automatisation
-est possible.
+Forgejo Actions, dans `.forgejo/workflows/ci.yml`. Étapes, chacune dépendant
+de la précédente :
+
+- `lint` : ESLint et formatage Prettier.
+- `test` : Vitest.
+- `quality` : vérification des types et audit des dépendances (échec à partir
+  d'une faille « high »).
+- `build` : compilation de l'API et du front.
+
+Le déploiement automatique n'est pas encore en place.
 
 ## Commandes
 
