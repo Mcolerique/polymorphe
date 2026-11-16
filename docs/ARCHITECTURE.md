@@ -59,6 +59,7 @@ packages/
     dnd5e/         règles, composants de fiche, assistant de niveau, schéma Zod
     cpr/
     avatar/
+  content/         contenu livré avec l'application (SRD 5.1) et scripts d'import
 apps/
   web/             React + React Router
   api/             serveur
@@ -112,6 +113,25 @@ autre, dont le propriétaire est « système ».
   SRD anglais, la traduction française viendra ensuite.
 - Le contenu de Cyberpunk RED et d'Avatar Legends est sous copyright : saisie
   pour usage privé, jamais publié avec le code.
+
+### Import du SRD
+
+Le paquet `packages/content` contient le SRD 5.1 converti, dans
+`data/dnd5e-srd/` (un fichier par type d'entrée, une entrée par ligne).
+
+- `srd:fetch` télécharge les données de 5e-database à une révision figée, en
+  anglais et en français, dans un dossier `.cache/` non versionné.
+- `srd:convert` les convertit et valide chaque entrée avec les schémas du
+  système. Le résultat est versionné : ni l'installation ni la pipeline n'ont
+  besoin du réseau.
+- La source ne décrit les aptitudes qu'en texte. Les effets calculables
+  (défense sans armure, ressources, Touche-à-tout…) sont écrits à la main dans
+  `scripts/srd-effects.ts`.
+- Le chargement en base se fera depuis ces fichiers quand l'API aura sa base.
+
+Limites connues : les objets magiques n'ont pas d'effets calculés ni de
+traduction, et les options à effets propres (styles de combat, ascendance
+draconique) sont enregistrées comme simples choix.
 
 ### Schéma de base
 

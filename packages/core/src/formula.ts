@@ -11,6 +11,9 @@
  *   facteur    := nombre | variable | fonction "(" arguments ")"
  *               | "(" expression ")" | "-" facteur
  *
+ * Fonctions : `min`, `max`, `floor`, `ceil`, `abs` et `step(x, seuil…)`, qui
+ * compte les seuils atteints par `x`.
+ *
  * Une variable est un nom à points (`mod.cha`, `class.bard.level`). Sa valeur
  * est fournie par le système de jeu au moment de l'évaluation.
  */
@@ -33,6 +36,9 @@ const FUNCTIONS: Record<string, (...args: number[]) => number> = {
   floor: (x = 0) => Math.floor(x),
   ceil: (x = 0) => Math.ceil(x),
   abs: (x = 0) => Math.abs(x),
+  // Nombre de seuils atteints : `step(niveau, 3, 6, 12)` vaut 2 au niveau 7.
+  // Sert aux progressions par paliers (nombre de rages, dé d'inspiration…).
+  step: (x = 0, ...thresholds) => thresholds.filter((threshold) => x >= threshold).length,
 };
 
 /** Arbre syntaxique d'une formule. */

@@ -66,7 +66,8 @@ export type Attack = {
   ability: Ability;
   proficient: boolean;
   attack: Computed;
-  damage: { dice: string; bonus: Computed; type: string };
+  /** Absent pour les armes qui n'infligent pas de dégâts (filet). */
+  damage?: { dice: string; bonus: Computed; type: string };
   properties: string[];
 };
 
@@ -209,6 +210,14 @@ export function compute(
       if (feature.level <= Math.max(level, 1)) addFeature(race.id, feature, character.race.choices);
     }
   }
+  const subrace = character.subrace && lookup(character.subrace.ref, "subrace");
+  if (subrace && character.subrace) {
+    for (const feature of subrace.data.features) {
+      if (feature.level <= Math.max(level, 1)) {
+        addFeature(subrace.id, feature, character.subrace.choices);
+      }
+    }
+  }
   const background = character.background && lookup(character.background.ref, "background");
   if (background && character.background) {
     for (const feature of background.data.features) {
@@ -284,6 +293,7 @@ export function compute(
     if (effect.when === "attuned" && !active.attuned) continue;
     if (effect.when === "no_armor" && armor) continue;
     if (effect.when === "no_shield" && shield) continue;
+    if (effect.when === "no_armor_or_shield" && (armor || shield)) continue;
     switch (effect.type) {
       case "bonus":
       case "base": {
@@ -514,11 +524,15 @@ export function compute(
         proficiencyPart(proficient ? "full" : "none"),
         magic,
       ]),
-      damage: {
-        dice: weapon.damage.dice,
-        bonus: finalize("damage", [abilityPart(ability), magic]),
-        type: weapon.damage.type,
-      },
+      ...(weapon.damage
+        ? {
+            damage: {
+              dice: weapon.damage.dice,
+              bonus: finalize("damage", [abilityPart(ability), magic]),
+              type: weapon.damage.type,
+            },
+          }
+        : {}),
       properties: weapon.properties,
     });
   }

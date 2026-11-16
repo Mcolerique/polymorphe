@@ -32,6 +32,12 @@ describe("evaluateFormula", () => {
     expect(evaluateFormula("ceil(prof / 2)", scope)).toBe(2);
   });
 
+  it("compte les paliers atteints avec step", () => {
+    // Nombre de rages du barbare : 2, puis +1 aux niveaux 3, 6, 12 et 17.
+    const rages = (level: number) => evaluateFormula("2 + step(level, 3, 6, 12, 17)", () => level);
+    expect([1, 2, 3, 5, 6, 12, 16, 17, 20].map(rages)).toEqual([2, 2, 3, 3, 4, 5, 5, 6, 6]);
+  });
+
   it("refuse une variable inconnue", () => {
     expect(() => evaluateFormula("mod.luck", scope)).toThrow(FormulaError);
   });

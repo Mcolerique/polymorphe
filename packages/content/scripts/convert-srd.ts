@@ -1,0 +1,587 @@
+/**
+ * Convertit les données de 5e-database (dans `.cache/`) vers le format de
+ * contenu de Polymorphe, et écrit le résultat dans `data/dnd5e-srd/`.
+ *
+ * - Les noms et descriptions sont repris en anglais et, quand la source en a
+ *   une, en traduction française.
+ * - Les maîtrises, bonus de caractéristique, langues et choix sont convertis
+ *   en effets. Les autres effets mécaniques viennent de `srd-effects.ts`.
+ * - Chaque entrée produite est validée par le schéma du système : une erreur
+ *   arrête la conversion.
+ *
+ * Usage : pnpm --filter @polymorphe/content srd:convert  (après srd:fetch)
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any --
+   Les fichiers sources sont du JSON externe non typé. Leur forme est contrôlée
+   en sortie, par la validation de chaque entrée convertie. */
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import type { z } from "zod";
+import type { LocalizedText } from "@polymorphe/core";
+import {
+  ABILITIES,
+  choiceSchema,
+  contentEntrySchema,
+  featureSchema,
+  type Dnd5eContentInput,
+} from "@polymorphe/dnd5e";
+import { SRD_EFFECTS } from "./srd-effects.ts";
+
+type Raw = Record<string, any>;
+type FeatureInput = z.input<typeof featureSchema>;
+type ChoiceInput = z.input<typeof choiceSchema>;
+
+const CACHE = new URL("../.cache/5e-database/", import.meta.url);
+const OUTPUT = new URL("../data/dnd5e-srd/", import.meta.url);
+
+/** Toutes les entrées du SRD portent la révision 1. */
+const REVISION = 1;
+
+// ─── Lecture des sources ─────────────────────────────────────────────────────
+
+/** Lit un fichier source en anglais. */
+function english(file: string): Raw[] {
+  return JSON.parse(readFileSync(new URL(`en/${file}.json`, CACHE), "utf8"));
+}
+
+/** Lit la traduction française d'un fichier, rangée par identifiant. Vide si elle n'existe pas. */
+function french(file: string): Map<string, Raw> {
+  try {
+    const entries: Raw[] = JSON.parse(readFileSync(new URL(`fr-FR/${file}.json`, CACHE), "utf8"));
+    return new Map(entries.map((entry) => [entry.index, entry]));
+  } catch {
+    return new Map();
+  }
+}
+
+/** Assemble un texte localisé. Le français n'est gardé que s'il existe et diffère de l'anglais. */
+function text(en: string, fr?: string): LocalizedText {
+  return fr && fr !== en ? { en, fr } : { en };
+}
+
+/** Réunit des paragraphes en un seul texte. */
+function paragraphs(value: unknown): string | undefined {
+  if (typeof value === "string") return value || undefined;
+  if (Array.isArray(value) && value.length > 0) return value.join("\n\n");
+  return undefined;
+}
+
+/** Nom localisé d'une entrée source. */
+function nameOf(entry: Raw, translated?: Raw): LocalizedText {
+  return text(entry.name, translated?.name);
+}
+
+/** Texte localisé d'un champ de description, s'il est renseigné. */
+function describe(entry: Raw, translated?: Raw, field = "desc"): LocalizedText | undefined {
+  const en = paragraphs(entry[field]);
+  return en ? text(en, paragraphs(translated?.[field])) : undefined;
+}
+
+/** Retire les champs `undefined`, pour ne pas alourdir les fichiers produits. */
+function compact<T extends Record<string, unknown>>(value: T): T {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+}
+
+/** Identifiant source en minuscules avec tirets : `Very Rare` donne `very-rare`. */
+function kebab(value: string): string {
+  return value.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
+}
+
+// ─── Maîtrises ───────────────────────────────────────────────────────────────
+
+/** Cibles de maîtrise de notre format pour chaque maîtrise de la source. */
+const proficiencyTargets = new Map<string, string[]>();
+for (const proficiency of english("Proficiencies")) {
+  const reference: string = proficiency.reference.index;
+  let targets: string[];
+  switch (proficiency.type) {
+    case "Skills":
+      targets = [`skill:${reference}`];
+      break;
+    case "Saving Throws":
+      targets = [`save:${reference}`];
+      break;
+    case "Weapons":
+      // Les catégories perdent leur suffixe : `simple-weapons` devient `weapon:simple`.
+      targets = [`weapon:${reference.replace(/-weapons$/, "")}`];
+      break;
+    case "Armor":
+      if (reference === "armor") targets = ["armor:light", "armor:medium", "armor:heavy"];
+      else targets = [`armor:${reference.replace(/-armor$/, "")}`];
+      break;
+    default:
+      // Outils d'artisan, instruments, jeux, véhicules.
+      targets = [`tool:${reference}`];
+  }
+  proficiencyTargets.set(proficiency.index, targets);
+}
+
+/** Effets de maîtrise pour une liste de maîtrises de la source. */
+function proficiencyEffects(references: Raw[]): FeatureInput["effects"] {
+  const targets = new Set(references.flatMap((ref) => proficiencyTargets.get(ref.index) ?? []));
+  return [...targets].map((target) => ({ type: "proficiency" as const, target }));
+}
+
+/** Aplatit les options d'un choix de la source, y compris les choix imbriqués. */
+function flattenOptions(optionSet: Raw | undefined): Raw[] {
+  const options: Raw[] = optionSet?.from?.options ?? [];
+  return options.flatMap((option) =>
+    option.option_type === "choice" ? flattenOptions(option.choice) : [option],
+  );
+}
+
+/** Convertit un choix de maîtrises : chaque réponse accorde la maîtrise choisie. */
+function proficiencyChoice(
+  optionSet: Raw,
+  id: string,
+  level: "full" | "expertise" = "full",
+): ChoiceInput {
+  const options = flattenOptions(optionSet).flatMap(
+    (option) => proficiencyTargets.get(option.item?.index) ?? [],
+  );
+  return {
+    id,
+    count: optionSet.choose,
+    options: [...new Set(options)],
+    effects: [{ type: "proficiency", target: "$choice", level }],
+  };
+}
+
+/** Convertit un choix de langues. Sans liste d'options, la saisie est libre. */
+function languageChoice(optionSet: Raw, id: string): ChoiceInput {
+  const options = flattenOptions(optionSet).map((option) => option.item?.index);
+  return compact({
+    id,
+    count: optionSet.choose,
+    options: options.length > 0 ? options : undefined,
+    effects: [{ type: "grant" as const, kind: "language", value: "$choice" }],
+  });
+}
+
+/** Convertit un choix qui ne fait qu'enregistrer la réponse (style de combat, terrain…). */
+function plainChoice(optionSet: Raw, id: string): ChoiceInput {
+  const options = flattenOptions(optionSet).map(
+    (option) => option.item?.index ?? option.string ?? option.name,
+  );
+  return compact({
+    id,
+    count: optionSet.choose,
+    options: options.every((option) => typeof option === "string") ? options : undefined,
+  });
+}
+
+// ─── Capacités ───────────────────────────────────────────────────────────────
+
+/** Effets de bonus de caractéristique : `[{ ability_score, bonus }]`. */
+function abilityBonusEffects(bonuses: Raw[]): FeatureInput["effects"] {
+  return bonuses.map((bonus) => ({
+    type: "bonus" as const,
+    target: `ability:${bonus.ability_score.index}`,
+    value: String(bonus.bonus),
+  }));
+}
+
+/** Capacité « bonus de caractéristique » d'une race ou d'une sous-race. */
+function abilityScoreFeature(entry: Raw): FeatureInput | undefined {
+  const effects = abilityBonusEffects(entry.ability_bonuses ?? []);
+  const choices: ChoiceInput[] = [];
+  const options = entry.ability_bonus_options;
+  if (options) {
+    choices.push({
+      id: "abilities",
+      count: options.choose,
+      options: flattenOptions(options).map((option) => option.ability_score.index),
+      effects: [{ type: "bonus", target: "ability:$choice", value: "1" }],
+    });
+  }
+  if (effects?.length === 0 && choices.length === 0) return undefined;
+  return {
+    id: "ability-scores",
+    name: text("Ability Score Increase", "Augmentation de caractéristiques"),
+    effects,
+    choices,
+  };
+}
+
+/** Convertit une aptitude de classe ou de sous-classe. */
+function classFeature(feature: Raw, translated?: Raw): FeatureInput {
+  const choices: ChoiceInput[] = [];
+  const specific: Raw = feature.feature_specific ?? {};
+  if (specific.expertise_options) {
+    choices.push(proficiencyChoice(specific.expertise_options, "expertise", "expertise"));
+  }
+  for (const key of ["subfeature_options", "enemy_type_options", "terrain_type_options"]) {
+    if (specific[key]) choices.push(plainChoice(specific[key], "option"));
+  }
+  // Amélioration de caractéristiques : deux points à répartir.
+  if (feature.name === "Ability Score Improvement") {
+    choices.push({
+      id: "abilities",
+      count: 2,
+      options: [...ABILITIES],
+      repeatable: true,
+      effects: [{ type: "bonus", target: "ability:$choice", value: "1" }],
+    });
+  }
+  return compact({
+    id: feature.index,
+    name: nameOf(feature, translated),
+    description: describe(feature, translated),
+    level: feature.level,
+    effects: SRD_EFFECTS[feature.index],
+    choices: choices.length > 0 ? choices : undefined,
+  });
+}
+
+/** Convertit un trait racial. */
+function raceTrait(trait: Raw, translated?: Raw): FeatureInput {
+  const choices: ChoiceInput[] = [];
+  if (trait.proficiency_choices) {
+    choices.push(proficiencyChoice(trait.proficiency_choices, "proficiencies"));
+  }
+  if (trait.language_options) choices.push(languageChoice(trait.language_options, "languages"));
+  const specific: Raw = trait.trait_specific ?? {};
+  if (specific.subtrait_options) choices.push(plainChoice(specific.subtrait_options, "option"));
+  if (specific.spell_options) {
+    const spells = plainChoice(specific.spell_options, "spell");
+    choices.push({ ...spells, options: spells.options?.map((spell) => `spell:${spell}`) });
+  }
+  const effects = [
+    ...(proficiencyEffects(trait.proficiencies ?? []) ?? []),
+    ...(SRD_EFFECTS[trait.index] ?? []),
+  ];
+  return compact({
+    id: trait.index,
+    name: nameOf(trait, translated),
+    description: describe(trait, translated),
+    effects: effects.length > 0 ? effects : undefined,
+    choices: choices.length > 0 ? choices : undefined,
+  });
+}
+
+// ─── Conversion par type ─────────────────────────────────────────────────────
+
+const entries: Dnd5eContentInput[] = [];
+
+// Les traits et aptitudes « enfants » sont les options d'un choix de leur
+// parent (ascendance draconique, styles de combat) : ils ne sont pas repris
+// comme capacités à part entière.
+const traits = new Map(
+  english("Traits")
+    .filter((trait) => !trait.parent)
+    .map((trait) => [trait.index, trait]),
+);
+const traitsFr = french("Traits");
+const traitFeatures = (references: Raw[]): FeatureInput[] =>
+  references.flatMap((ref) => {
+    const trait = traits.get(ref.index);
+    return trait ? [raceTrait(trait, traitsFr.get(ref.index))] : [];
+  });
+
+// Races
+const racesFr = french("Races");
+for (const race of english("Races")) {
+  const translated = racesFr.get(race.index);
+  const languages: FeatureInput = {
+    id: "languages",
+    name: text("Languages", "Langues"),
+    description: describe(race, translated, "language_desc"),
+    effects: (race.languages ?? []).map((language: Raw) => ({
+      type: "grant" as const,
+      kind: "language",
+      value: language.index,
+    })),
+    choices: race.language_options ? [languageChoice(race.language_options, "languages")] : [],
+  };
+  const abilityScores = abilityScoreFeature(race);
+  entries.push({
+    type: "race",
+    id: `race:${race.index}`,
+    revision: REVISION,
+    name: nameOf(race, translated),
+    data: {
+      speed: race.speed,
+      size: kebab(race.size),
+      features: [
+        ...(abilityScores ? [abilityScores] : []),
+        compact(languages),
+        ...traitFeatures(race.traits ?? []),
+      ],
+    },
+  });
+}
+
+// Sous-races
+const subracesFr = french("Subraces");
+for (const subrace of english("Subraces")) {
+  const translated = subracesFr.get(subrace.index);
+  const abilityScores = abilityScoreFeature(subrace);
+  entries.push({
+    type: "subrace",
+    id: `subrace:${subrace.index}`,
+    revision: REVISION,
+    name: nameOf(subrace, translated),
+    data: compact({
+      raceId: `race:${subrace.race.index}`,
+      description: describe(subrace, translated),
+      features: [
+        ...(abilityScores ? [abilityScores] : []),
+        ...traitFeatures(subrace.racial_traits ?? []),
+      ],
+    }),
+  });
+}
+
+// Historiques
+const backgroundsFr = french("Backgrounds");
+for (const background of english("Backgrounds")) {
+  const translated = backgroundsFr.get(background.index);
+  const features: FeatureInput[] = [
+    {
+      id: "proficiencies",
+      name: text("Proficiencies", "Maîtrises"),
+      effects: proficiencyEffects(background.starting_proficiencies ?? []),
+      choices: background.language_options
+        ? [languageChoice(background.language_options, "languages")]
+        : [],
+    },
+  ];
+  if (background.feature) {
+    features.push(
+      compact({
+        id: "feature",
+        name: text(background.feature.name, translated?.feature?.name),
+        description: describe(background.feature, translated?.feature),
+      }),
+    );
+  }
+  entries.push({
+    type: "background",
+    id: `background:${background.index}`,
+    revision: REVISION,
+    name: nameOf(background, translated),
+    data: { features },
+  });
+}
+
+// Classes et sous-classes
+const features = english("Features").filter((feature) => !feature.parent);
+const featuresFr = french("Features");
+const byLevel = (a: Raw, b: Raw): number => a.level - b.level;
+
+/** Progression de lanceur de sorts de chaque classe du SRD. */
+const PROGRESSIONS: Record<string, "full" | "half" | "pact"> = {
+  bard: "full",
+  cleric: "full",
+  druid: "full",
+  sorcerer: "full",
+  wizard: "full",
+  paladin: "half",
+  ranger: "half",
+  warlock: "pact",
+};
+
+const classesFr = french("Classes");
+for (const cls of english("Classes")) {
+  const translated = classesFr.get(cls.index);
+  const multiclass: Raw = cls.multi_classing ?? {};
+  const progression = PROGRESSIONS[cls.index];
+
+  // Maîtrises de départ : accordées seulement si c'est la première classe.
+  const starting: FeatureInput = {
+    id: "starting-proficiencies",
+    name: text("Proficiencies", "Maîtrises"),
+    only: "starting",
+    effects: proficiencyEffects([...(cls.proficiencies ?? []), ...(cls.saving_throws ?? [])]),
+    choices: (cls.proficiency_choices ?? []).map((choice: Raw, index: number) =>
+      proficiencyChoice(choice, `proficiencies-${index + 1}`),
+    ),
+  };
+  // Maîtrises réduites quand la classe est prise en multiclassage.
+  const multiclassing: FeatureInput = {
+    id: "multiclass-proficiencies",
+    name: text("Multiclass Proficiencies", "Maîtrises de multiclassage"),
+    only: "multiclass",
+    effects: proficiencyEffects(multiclass.proficiencies ?? []),
+    choices: (multiclass.proficiency_choices ?? []).map((choice: Raw, index: number) =>
+      proficiencyChoice(choice, `proficiencies-${index + 1}`),
+    ),
+  };
+  const hasMulticlassing =
+    (multiclassing.effects?.length ?? 0) > 0 || (multiclassing.choices?.length ?? 0) > 0;
+
+  entries.push({
+    type: "class",
+    id: `class:${cls.index}`,
+    revision: REVISION,
+    name: nameOf(cls, translated),
+    data: compact({
+      hitDie: cls.hit_die,
+      spellcasting:
+        progression && cls.spellcasting
+          ? { ability: cls.spellcasting.spellcasting_ability.index, progression }
+          : undefined,
+      features: [
+        starting,
+        ...(hasMulticlassing ? [multiclassing] : []),
+        ...features
+          .filter((feature) => feature.class.index === cls.index && !feature.subclass)
+          .sort(byLevel)
+          .map((feature) => classFeature(feature, featuresFr.get(feature.index))),
+      ],
+    }),
+  });
+}
+
+const subclassesFr = french("Subclasses");
+for (const subclass of english("Subclasses")) {
+  const translated = subclassesFr.get(subclass.index);
+  entries.push({
+    type: "subclass",
+    id: `subclass:${subclass.index}`,
+    revision: REVISION,
+    name: nameOf(subclass, translated),
+    data: compact({
+      classId: `class:${subclass.class.index}`,
+      description: describe(subclass, translated),
+      features: features
+        .filter((feature) => feature.subclass?.index === subclass.index)
+        .sort(byLevel)
+        .map((feature) => classFeature(feature, featuresFr.get(feature.index))),
+    }),
+  });
+}
+
+// Dons
+const featsFr = french("Feats");
+for (const feat of english("Feats")) {
+  const translated = featsFr.get(feat.index);
+  entries.push({
+    type: "feat",
+    id: `feat:${feat.index}`,
+    revision: REVISION,
+    name: nameOf(feat, translated),
+    data: compact({ description: describe(feat, translated) }),
+  });
+}
+
+// Sorts
+const spellsFr = french("Spells");
+for (const spell of english("Spells")) {
+  const translated = spellsFr.get(spell.index);
+  entries.push({
+    type: "spell",
+    id: `spell:${spell.index}`,
+    revision: REVISION,
+    name: nameOf(spell, translated),
+    data: compact({
+      level: spell.level,
+      school: spell.school.index,
+      castingTime: text(spell.casting_time, translated?.casting_time),
+      range: text(spell.range, translated?.range),
+      duration: text(spell.duration, translated?.duration),
+      components: spell.components,
+      material: describe(spell, translated, "material"),
+      concentration: spell.concentration || undefined,
+      ritual: spell.ritual || undefined,
+      description: describe(spell, translated) ?? text(""),
+      higherLevels: describe(spell, translated, "higher_level"),
+      classes: (spell.classes ?? []).map((cls: Raw) => `class:${cls.index}`),
+    }),
+  });
+}
+
+// Équipement
+const equipmentFr = french("Equipment");
+for (const item of english("Equipment")) {
+  const translated = equipmentFr.get(item.index);
+  const common = {
+    description: describe(item, translated),
+    weight: item.weight,
+    cost: item.cost ? { quantity: item.cost.quantity, unit: item.cost.unit } : undefined,
+  };
+  let data: Extract<Dnd5eContentInput, { type: "item" }>["data"];
+  if (item.equipment_category.index === "weapon") {
+    data = {
+      kind: "weapon",
+      category: item.weapon_category.toLowerCase(),
+      ranged: item.weapon_range === "Ranged" || undefined,
+      damage: item.damage
+        ? { dice: item.damage.damage_dice, type: item.damage.damage_type.index }
+        : undefined,
+      versatileDice: item.two_handed_damage?.damage_dice,
+      range: item.range ? compact({ normal: item.range.normal, long: item.range.long }) : undefined,
+      properties: (item.properties ?? []).map((property: Raw) => property.index),
+      ...common,
+    };
+  } else if (item.armor_category === "Shield") {
+    data = { kind: "shield", ac: item.armor_class.base, ...common };
+  } else if (item.equipment_category.index === "armor") {
+    const armorClass: Raw = item.armor_class;
+    data = {
+      kind: "armor",
+      category: item.armor_category.toLowerCase(),
+      ac: armorClass.base,
+      // Pas de Dextérité : plafond à 0. Sinon le plafond de la source, s'il existe.
+      dexCap: armorClass.dex_bonus ? armorClass.max_bonus : 0,
+      strMinimum: item.str_minimum || undefined,
+      stealthDisadvantage: item.stealth_disadvantage || undefined,
+      ...common,
+    };
+  } else {
+    // Matériel, outils, montures : la sous-famille précise la famille quand elle existe.
+    const family: string =
+      item.gear_category?.index ??
+      (item.tool_category ? kebab(item.tool_category) : undefined) ??
+      (item.vehicle_category ? kebab(item.vehicle_category) : undefined) ??
+      item.equipment_category.index;
+    data = { kind: "gear", category: family, ...common };
+  }
+  entries.push({
+    type: "item",
+    id: `item:${item.index}`,
+    revision: REVISION,
+    name: nameOf(item, translated),
+    data: compact(data),
+  });
+}
+
+// Objets magiques : texte seul, sans effets calculés pour l'instant.
+for (const item of english("Magic-Items")) {
+  // La première ligne résume le type, la rareté et l'harmonisation.
+  const summary: string = item.desc?.[0] ?? "";
+  entries.push({
+    type: "item",
+    id: `item:${item.index}`,
+    revision: REVISION,
+    name: nameOf(item),
+    data: compact({
+      kind: "gear" as const,
+      category: `magic-${item.equipment_category.index}`,
+      description: describe(item),
+      rarity: kebab(item.rarity.name),
+      requiresAttunement: /requires attunement/i.test(summary) || undefined,
+    }),
+  });
+}
+
+// ─── Validation et écriture ──────────────────────────────────────────────────
+
+const seen = new Set<string>();
+const byType = new Map<string, Dnd5eContentInput[]>();
+for (const entry of entries) {
+  if (seen.has(entry.id)) throw new Error(`Identifiant en double : ${entry.id}`);
+  seen.add(entry.id);
+  const result = contentEntrySchema.safeParse(entry);
+  if (!result.success) {
+    throw new Error(`Entrée invalide ${entry.id} : ${result.error.message}`);
+  }
+  byType.set(entry.type, [...(byType.get(entry.type) ?? []), entry]);
+}
+
+mkdirSync(OUTPUT, { recursive: true });
+for (const [type, list] of byType) {
+  // Une entrée par ligne : fichiers compacts, et différences lisibles dans Git.
+  const lines = list.map((entry) => JSON.stringify(entry)).join(",\n");
+  writeFileSync(new URL(`${type}.json`, OUTPUT), `[\n${lines}\n]\n`);
+  console.log(`${type}.json : ${list.length} entrées`);
+}
