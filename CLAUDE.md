@@ -7,12 +7,16 @@ L'architecture et les décisions de conception sont dans
 
 - `main` : branche d'intégration. On n'y pousse jamais directement : tout passe
   par une merge request.
-- `prod` : version stable.
-- Une branche par fonctionnalité, nommée `feature-{nom}`.
+- `prod` : version stable. On y arrive uniquement par merge request depuis
+  `main`, et chaque passage en `prod` reçoit un tag de version (`v0.1.0`).
+- `main` et `prod` sont protégées sur la forge : pas de push direct, pipeline
+  verte exigée avant fusion.
+- Une branche par sujet, nommée `feature-{nom}`, `fix-{nom}` ou `docs-{nom}`.
 
 ## Commits
 
-- Le message commence par `feat:`, `fix:` ou `docs:`.
+- Le message commence par `feat:`, `fix:`, `docs:`, `chore:`, `refactor:` ou
+  `test:`.
 - Aucune mention de Claude dans un commit : pas de ligne `Co-Authored-By`, pas
   de signature.
 
