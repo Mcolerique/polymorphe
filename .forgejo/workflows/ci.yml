@@ -2,6 +2,7 @@
 #
 # Étapes, dans l'ordre : lint -> test -> quality -> build.
 # Chaque étape ne démarre que si la précédente a réussi (clé `needs`).
+# Les dépendances sont mises en cache entre les étapes et entre les exécutions.
 # Le déploiement automatique n'est pas encore en place.
 name: CI
 
@@ -26,6 +27,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Installer pnpm
         run: npm install --global pnpm@${{ env.PNPM_VERSION }}
+      # Cache du magasin pnpm : la clé dépend du lockfile, donc le cache est
+      # réutilisé tant que les dépendances ne changent pas.
+      - name: Localiser le magasin pnpm
+        run: echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+      - name: Restaurer le cache pnpm
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PNPM_STORE }}
+          key: pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
+          # À défaut de correspondance exacte, repartir du cache le plus récent.
+          restore-keys: pnpm-store-
       - name: Installer les dépendances
         run: pnpm install --frozen-lockfile
       - name: Lint
@@ -41,6 +53,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Installer pnpm
         run: npm install --global pnpm@${{ env.PNPM_VERSION }}
+      # Cache du magasin pnpm : la clé dépend du lockfile, donc le cache est
+      # réutilisé tant que les dépendances ne changent pas.
+      - name: Localiser le magasin pnpm
+        run: echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+      - name: Restaurer le cache pnpm
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PNPM_STORE }}
+          key: pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
+          # À défaut de correspondance exacte, repartir du cache le plus récent.
+          restore-keys: pnpm-store-
       - name: Installer les dépendances
         run: pnpm install --frozen-lockfile
       - name: Tests
@@ -56,6 +79,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Installer pnpm
         run: npm install --global pnpm@${{ env.PNPM_VERSION }}
+      # Cache du magasin pnpm : la clé dépend du lockfile, donc le cache est
+      # réutilisé tant que les dépendances ne changent pas.
+      - name: Localiser le magasin pnpm
+        run: echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+      - name: Restaurer le cache pnpm
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PNPM_STORE }}
+          key: pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
+          # À défaut de correspondance exacte, repartir du cache le plus récent.
+          restore-keys: pnpm-store-
       - name: Installer les dépendances
         run: pnpm install --frozen-lockfile
       - name: Vérification des types
@@ -73,6 +107,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Installer pnpm
         run: npm install --global pnpm@${{ env.PNPM_VERSION }}
+      # Cache du magasin pnpm : la clé dépend du lockfile, donc le cache est
+      # réutilisé tant que les dépendances ne changent pas.
+      - name: Localiser le magasin pnpm
+        run: echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+      - name: Restaurer le cache pnpm
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PNPM_STORE }}
+          key: pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
+          # À défaut de correspondance exacte, repartir du cache le plus récent.
+          restore-keys: pnpm-store-
       - name: Installer les dépendances
         run: pnpm install --frozen-lockfile
       - name: Build
