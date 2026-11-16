@@ -31,7 +31,14 @@ les décisions prises avant le début du développement.
   recalcule entièrement à chaque changement.
 - Chaque valeur calculée sort sous la forme `{ total, parts: [{ source, value }] }`
   pour afficher le détail du calcul.
-- Toute valeur peut être surchargée à la main (valeur forcée ou bonus divers).
+- Toute valeur peut être surchargée à la main : une valeur forcée (`overrides`)
+  ou un effet ajouté hors contenu (`customEffects`), par exemple une maîtrise
+  accordée par le MJ.
+- Dans le détail d'un calcul, `source` est un identifiant stable
+  (`class:bard#expertise`, `ability:dex`) que l'interface traduit à l'affichage.
+- Le calcul ne plante jamais sur un contenu incomplet : il renvoie des
+  avertissements (`warnings`) et la liste des choix sans réponse
+  (`pendingChoices`).
 
 ### Limites assumées
 
@@ -140,7 +147,8 @@ type Dnd5eCharacter = {
     resourcesUsed:  Record<string, number>;
     deathSaves; conditions; inspiration;
   };
-  overrides: Override[];
+  customEffects: { label: string; effect: Effect }[];   // ajouts manuels
+  overrides: { target: string; value: number }[];       // valeurs forcées
 };
 
 type LevelEntry = {
@@ -201,7 +209,10 @@ d'effets déclaratifs, validés par Zod.
 5. Magie : emplacements (table multiclasse), DD, bonus d'attaque
 6. Attaques : une ligne par arme équipée
 7. Ressources : maximums et recharges
-8. Surcharges manuelles
+8. Contrôles : effets et valeurs forcées visant une cible inconnue
+
+Une valeur forcée s'applique au moment où sa cible est calculée, et non à la
+fin : forcer une caractéristique se répercute ainsi sur tout ce qui en dépend.
 
 Une formule ne lit que les valeurs des étapes précédentes, ce qui exclut les
 dépendances circulaires.
