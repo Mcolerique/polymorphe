@@ -277,6 +277,7 @@ export const fun: Dnd5eCharacter = characterSchema.parse({
     ref: { id: "race:changeling", revision: 1 },
     choices: { ability: ["dex"], skills: ["insight", "persuasion"], languages: ["orc"] },
   },
+  subrace: null,
   background: {
     ref: { id: "background:entertainer", revision: 1 },
     choices: { instrument: ["flute"] },

@@ -125,7 +125,7 @@ describe("fiche de Fun (Barde 5 / Ensorceleur 1)", () => {
     expect(whip.attack.total).toBe(5);
     // La fiche d'origine indiquait 1d4+3 : la Dextérité ne donne que +2.
     expect(whip.damage).toMatchObject({ dice: "1d4", type: "slashing" });
-    expect(whip.damage.bonus.total).toBe(2);
+    expect(whip.damage!.bonus.total).toBe(2);
   });
 
   it("calcule l'inspiration bardique, rechargée au repos court depuis le niveau 5", () => {

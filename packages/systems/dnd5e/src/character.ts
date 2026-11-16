@@ -71,6 +71,8 @@ export const characterSchema = z.object({
   /** Scores de base, avant tout bonus de race ou de niveau. */
   abilities: z.record(z.enum(ABILITIES), z.number().int().min(1).max(30)),
   race: originSchema.nullable(),
+  /** Sous-race (nain des collines, haut-elfe…), pour les races qui en ont. */
+  subrace: originSchema.nullable(),
   background: originSchema.nullable(),
   /** Un élément par niveau, dans l'ordre où ils ont été pris. */
   levels: z.array(levelEntrySchema).max(20),
@@ -116,6 +118,7 @@ export function createCharacter(): Dnd5eCharacter {
     identity: { name: "", description: "", backstory: "", notes: "" },
     abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     race: null,
+    subrace: null,
     background: null,
     levels: [],
     spells: [],
