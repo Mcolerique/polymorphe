@@ -1,0 +1,7 @@
+# Paquets du monorepo : bibliothèques partagées, systèmes de jeu, applications.
+packages:
+  - "packages/*"
+  - "packages/systems/*"
+  - "apps/*"
+allowBuilds:
+  esbuild: true

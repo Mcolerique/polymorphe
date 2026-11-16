@@ -1,0 +1,23 @@
+{
+  // Options TypeScript communes à tous les paquets du monorepo.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    // Les paquets sont consommés directement depuis leurs sources .ts :
+    // tsc ne sert qu'à vérifier les types, jamais à produire des fichiers.
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    // Uniquement de la syntaxe effaçable, pour que Node exécute le TS tel quel.
+    "erasableSyntaxOnly": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  }
+}
