@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@polymorphe/core": "workspace:*",
+    "immer": "^11.2.10",
     "zod": "^4.6.7"
   }
 }

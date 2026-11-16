@@ -327,6 +327,7 @@ export const fun: Dnd5eCharacter = characterSchema.parse({
     hp: { current: 40, temp: 0 },
     hitDiceUsed: {},
     spellSlotsUsed: {},
+    pactSlotsUsed: 0,
     resourcesUsed: {},
     deathSaves: { successes: 0, failures: 0 },
     conditions: [],

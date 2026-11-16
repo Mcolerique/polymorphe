@@ -56,6 +56,8 @@ const spellEntrySchema = z.object({
   prepared: z.boolean(),
 });
 
+export type SpellEntry = z.infer<typeof spellEntrySchema>;
+
 /** Race ou historique : une référence et les réponses à ses choix. */
 const originSchema = z.object({ ref: refSchema, choices: choicesSchema });
 
@@ -92,6 +94,8 @@ export const characterSchema = z.object({
     hitDiceUsed: z.record(z.string(), z.number().int().nonnegative()),
     /** Emplacements de sorts dépensés, par niveau d'emplacement. */
     spellSlotsUsed: z.record(z.string(), z.number().int().nonnegative()),
+    /** Emplacements de magie de pacte dépensés (ils se rechargent au repos court). */
+    pactSlotsUsed: z.number().int().nonnegative(),
     /** Utilisations dépensées de chaque ressource. */
     resourcesUsed: z.record(z.string(), z.number().int().nonnegative()),
     deathSaves: z.object({
@@ -128,6 +132,7 @@ export function createCharacter(): Dnd5eCharacter {
       hp: { current: 0, temp: 0 },
       hitDiceUsed: {},
       spellSlotsUsed: {},
+      pactSlotsUsed: 0,
       resourcesUsed: {},
       deathSaves: { successes: 0, failures: 0 },
       conditions: [],

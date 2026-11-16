@@ -1,0 +1,349 @@
+/**
+ * Actions : toutes les modifications possibles d'un personnage D&D 5e.
+ *
+ * L'interface n'écrit jamais dans la fiche. Elle décrit ce que l'utilisateur
+ * veut faire par une action, et `reduce` renvoie le nouveau personnage sans
+ * toucher à l'ancien. On y gagne l'annulation et un seul endroit où tenir les
+ * données cohérentes.
+ *
+ * Principe : guider sans interdire. Une action garde les données bien formées
+ * (pas de PV négatifs, pas plus d'emplacements dépensés qu'il n'en existe)
+ * mais ne juge pas la légalité des choix du joueur. Une action impossible
+ * (objet inconnu, emplacement déjà vide) est ignorée et renvoie le personnage
+ * tel quel.
+ */
+import { produce } from "immer";
+import type { ContentPack, Ref } from "@polymorphe/core";
+import type { Dnd5eCharacter, ItemInstance, LevelEntry, SpellEntry } from "./character.ts";
+import { compute } from "./compute.ts";
+import type { Dnd5eContentEntry } from "./content.ts";
+import type { Effect } from "./effects.ts";
+import type { Ability } from "./rules.ts";
+
+/** À qui appartient un choix : la race, la sous-race, l'historique ou un niveau pris. */
+export type ChoiceOwner =
+  { kind: "race" | "subrace" | "background" } | { kind: "level"; index: number };
+
+export type Dnd5eAction =
+  // ── Identité et bases ──
+  | {
+      type: "setIdentity";
+      field: "name" | "portrait" | "description" | "backstory" | "notes";
+      value: string;
+    }
+  | { type: "setAbility"; ability: Ability; score: number }
+  /** Changer de race efface la sous-race et les réponses aux anciens choix. */
+  | { type: "setRace"; ref: Ref | null }
+  | { type: "setSubrace"; ref: Ref | null }
+  | { type: "setBackground"; ref: Ref | null }
+  | { type: "setChoice"; owner: ChoiceOwner; choiceId: string; values: string[] }
+  // ── Niveaux ──
+  | { type: "addLevel"; class: Ref; hp: LevelEntry["hp"] }
+  | { type: "removeLastLevel" }
+  | { type: "setLevelHp"; index: number; hp: LevelEntry["hp"] }
+  /** Pose la sous-classe sur un niveau, et la retire des autres niveaux de la même classe. */
+  | { type: "setSubclass"; levelIndex: number; ref: Ref | null }
+  // ── Inventaire ──
+  | { type: "addItem"; instanceId: string; ref: Ref; quantity?: number }
+  | { type: "removeItem"; instanceId: string }
+  | {
+      type: "updateItem";
+      instanceId: string;
+      changes: Partial<Omit<ItemInstance, "instanceId" | "ref">>;
+    }
+  | { type: "setCurrency"; unit: keyof Dnd5eCharacter["currency"]; amount: number }
+  // ── Points de vie ──
+  /** Les PV temporaires absorbent les dégâts en premier. */
+  | { type: "takeDamage"; amount: number }
+  /** Soigne sans dépasser le maximum. */
+  | { type: "heal"; amount: number }
+  | { type: "setTempHp"; amount: number }
+  | { type: "setDeathSaves"; successes: number; failures: number }
+  // ── Ressources de partie ──
+  | { type: "spendSpellSlot"; level: number }
+  | { type: "restoreSpellSlot"; level: number }
+  | { type: "spendPactSlot" }
+  | { type: "restorePactSlot" }
+  | { type: "spendResource"; id: string; amount?: number }
+  | { type: "restoreResource"; id: string; amount?: number }
+  | { type: "spendHitDie"; die: string }
+  | { type: "restoreHitDie"; die: string }
+  | { type: "setInspiration"; value: boolean }
+  | { type: "setCondition"; condition: string; active: boolean }
+  | { type: "shortRest" }
+  | { type: "longRest" }
+  // ── Sorts ──
+  | { type: "addSpell"; spell: SpellEntry }
+  | { type: "removeSpell"; index: number }
+  | { type: "setSpellPrepared"; index: number; prepared: boolean }
+  // ── Ajustements manuels ──
+  | { type: "addCustomEffect"; label: string; effect: Effect }
+  | { type: "removeCustomEffect"; index: number }
+  /** `null` retire la valeur forcée et rend la main au calcul. */
+  | { type: "setOverride"; target: string; value: number | null };
+
+/** Borne un entier entre un minimum et un maximum. */
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(Math.trunc(value), min), max);
+}
+
+/**
+ * Change un compteur de dépenses sans sortir de `[0, max]`. Un compteur à zéro
+ * est retiré : « rien de dépensé » s'écrit toujours de la même façon, par
+ * l'absence de la clé.
+ */
+function adjustUsed(used: Record<string, number>, key: string, delta: number, max: number): void {
+  const current = used[key] ?? 0;
+  const next = clamp(current + delta, 0, Math.max(max, 0));
+  if (next === current) return;
+  if (next === 0) delete used[key];
+  else used[key] = next;
+}
+
+export function reduce(
+  character: Dnd5eCharacter,
+  action: Dnd5eAction,
+  content: ContentPack<Dnd5eContentEntry>,
+): Dnd5eCharacter {
+  // Les maximums (PV, emplacements, ressources) viennent de la fiche calculée
+  // avant l'action. Elle n'est calculée que si l'action en a besoin.
+  let computed: ReturnType<typeof compute> | undefined;
+  const sheet = () => (computed ??= compute(character, content));
+
+  // Immer applique les modifications sur un brouillon et renvoie un nouvel
+  // objet ; si rien n'a changé, il renvoie le personnage d'origine.
+  return produce(character, (draft) => {
+    const { state } = draft;
+    switch (action.type) {
+      case "setIdentity":
+        draft.identity[action.field] = action.value;
+        break;
+
+      case "setAbility":
+        draft.abilities[action.ability] = clamp(action.score, 1, 30);
+        break;
+
+      case "setRace":
+        draft.race = action.ref && { ref: action.ref, choices: {} };
+        draft.subrace = null;
+        break;
+
+      case "setSubrace":
+        draft.subrace = action.ref && { ref: action.ref, choices: {} };
+        break;
+
+      case "setBackground":
+        draft.background = action.ref && { ref: action.ref, choices: {} };
+        break;
+
+      case "setChoice": {
+        const { owner } = action;
+        const target = owner.kind === "level" ? draft.levels[owner.index] : draft[owner.kind];
+        if (target) target.choices[action.choiceId] = action.values;
+        break;
+      }
+
+      case "addLevel":
+        if (draft.levels.length < 20) {
+          draft.levels.push({ class: action.class, hp: action.hp, choices: {} });
+        }
+        break;
+
+      case "removeLastLevel":
+        draft.levels.pop();
+        break;
+
+      case "setLevelHp": {
+        const level = draft.levels[action.index];
+        if (level) level.hp = action.hp;
+        break;
+      }
+
+      case "setSubclass": {
+        const level = draft.levels[action.levelIndex];
+        if (!level) break;
+        for (const other of draft.levels) {
+          if (other.class.id === level.class.id) delete other.subclass;
+        }
+        if (action.ref) level.subclass = action.ref;
+        break;
+      }
+
+      case "addItem":
+        if (draft.inventory.some((item) => item.instanceId === action.instanceId)) break;
+        draft.inventory.push({
+          instanceId: action.instanceId,
+          ref: action.ref,
+          quantity: clamp(action.quantity ?? 1, 0, Number.MAX_SAFE_INTEGER),
+          equipped: false,
+          attuned: false,
+        });
+        break;
+
+      case "removeItem": {
+        const index = draft.inventory.findIndex((item) => item.instanceId === action.instanceId);
+        if (index === -1) break;
+        draft.inventory.splice(index, 1);
+        // Ce que l'objet contenait ne reste pas rangé dans un contenant disparu.
+        for (const item of draft.inventory) {
+          if (item.containerId === action.instanceId) delete item.containerId;
+        }
+        break;
+      }
+
+      case "updateItem": {
+        const item = draft.inventory.find(
+          (candidate) => candidate.instanceId === action.instanceId,
+        );
+        if (!item) break;
+        Object.assign(item, action.changes);
+        item.quantity = clamp(item.quantity, 0, Number.MAX_SAFE_INTEGER);
+        break;
+      }
+
+      case "setCurrency":
+        draft.currency[action.unit] = clamp(action.amount, 0, Number.MAX_SAFE_INTEGER);
+        break;
+
+      case "takeDamage": {
+        const damage = Math.max(Math.trunc(action.amount), 0);
+        const absorbed = Math.min(state.hp.temp, damage);
+        state.hp.temp -= absorbed;
+        state.hp.current = Math.max(state.hp.current - (damage - absorbed), 0);
+        break;
+      }
+
+      case "heal": {
+        const amount = Math.max(Math.trunc(action.amount), 0);
+        if (amount === 0) break;
+        // Revenir au-dessus de 0 PV met fin aux jets de sauvegarde contre la mort.
+        if (state.hp.current === 0) state.deathSaves = { successes: 0, failures: 0 };
+        state.hp.current = Math.min(state.hp.current + amount, sheet().hpMax.total);
+        break;
+      }
+
+      case "setTempHp":
+        state.hp.temp = clamp(action.amount, 0, Number.MAX_SAFE_INTEGER);
+        break;
+
+      case "setDeathSaves":
+        state.deathSaves = {
+          successes: clamp(action.successes, 0, 3),
+          failures: clamp(action.failures, 0, 3),
+        };
+        break;
+
+      case "spendSpellSlot":
+      case "restoreSpellSlot": {
+        const max = sheet().spellcasting.slots[action.level] ?? 0;
+        const delta = action.type === "spendSpellSlot" ? 1 : -1;
+        adjustUsed(state.spellSlotsUsed, String(action.level), delta, max);
+        break;
+      }
+
+      case "spendPactSlot":
+      case "restorePactSlot": {
+        const max = sheet().spellcasting.pact?.count ?? 0;
+        const delta = action.type === "spendPactSlot" ? 1 : -1;
+        state.pactSlotsUsed = clamp(state.pactSlotsUsed + delta, 0, max);
+        break;
+      }
+
+      case "spendResource":
+      case "restoreResource": {
+        const resource = sheet().resources.find((candidate) => candidate.id === action.id);
+        if (!resource) break;
+        const amount = Math.max(Math.trunc(action.amount ?? 1), 0);
+        const delta = action.type === "spendResource" ? amount : -amount;
+        adjustUsed(state.resourcesUsed, action.id, delta, resource.max.total);
+        break;
+      }
+
+      case "spendHitDie":
+      case "restoreHitDie": {
+        const max = sheet().hitDice[action.die];
+        if (max === undefined) break;
+        adjustUsed(state.hitDiceUsed, action.die, action.type === "spendHitDie" ? 1 : -1, max);
+        break;
+      }
+
+      case "setInspiration":
+        state.inspiration = action.value;
+        break;
+
+      case "setCondition": {
+        const index = state.conditions.indexOf(action.condition);
+        if (action.active && index === -1) state.conditions.push(action.condition);
+        if (!action.active && index !== -1) state.conditions.splice(index, 1);
+        break;
+      }
+
+      case "shortRest":
+        // Repos court : ressources qui s'y rechargent et magie de pacte. Les dés
+        // de vie se dépensent un par un, avec `spendHitDie` puis `heal`.
+        for (const resource of sheet().resources) {
+          if (resource.recharge === "short_rest") delete state.resourcesUsed[resource.id];
+        }
+        state.pactSlotsUsed = 0;
+        break;
+
+      case "longRest": {
+        state.hp.current = sheet().hpMax.total;
+        state.hp.temp = 0;
+        state.deathSaves = { successes: 0, failures: 0 };
+        state.spellSlotsUsed = {};
+        state.pactSlotsUsed = 0;
+        for (const resource of sheet().resources) {
+          if (resource.recharge === "short_rest" || resource.recharge === "long_rest") {
+            delete state.resourcesUsed[resource.id];
+          }
+        }
+        // On récupère la moitié de ses dés de vie (au moins un), les plus gros d'abord.
+        let toRecover = Math.max(Math.floor(sheet().level / 2), 1);
+        const dice = Object.keys(state.hitDiceUsed).sort(
+          (a, b) => Number(b.slice(1)) - Number(a.slice(1)),
+        );
+        for (const die of dice) {
+          const recovered = Math.min(state.hitDiceUsed[die] ?? 0, toRecover);
+          toRecover -= recovered;
+          adjustUsed(state.hitDiceUsed, die, -recovered, Number.MAX_SAFE_INTEGER);
+        }
+        break;
+      }
+
+      case "addSpell":
+        draft.spells.push(action.spell);
+        break;
+
+      case "removeSpell":
+        if (draft.spells[action.index]) draft.spells.splice(action.index, 1);
+        break;
+
+      case "setSpellPrepared": {
+        const spell = draft.spells[action.index];
+        if (spell) spell.prepared = action.prepared;
+        break;
+      }
+
+      case "addCustomEffect":
+        draft.customEffects.push({ label: action.label, effect: action.effect });
+        break;
+
+      case "removeCustomEffect":
+        if (draft.customEffects[action.index]) draft.customEffects.splice(action.index, 1);
+        break;
+
+      case "setOverride": {
+        const index = draft.overrides.findIndex((override) => override.target === action.target);
+        if (action.value === null) {
+          if (index !== -1) draft.overrides.splice(index, 1);
+        } else if (index === -1) {
+          draft.overrides.push({ target: action.target, value: action.value });
+        } else {
+          draft.overrides[index] = { target: action.target, value: action.value };
+        }
+        break;
+      }
+    }
+  });
+}
