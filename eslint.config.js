@@ -15,7 +15,7 @@ export default tseslint.config(
 
   // Code exécuté par Node : API et fichiers de configuration.
   {
-    files: ["apps/api/**/*.ts", "**/*.config.{js,ts}"],
+    files: ["apps/api/**/*.ts", "packages/content/**/*.ts", "**/*.config.{js,ts}"],
     languageOptions: { globals: globals.node },
   },
 
