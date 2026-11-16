@@ -239,7 +239,12 @@ describe("personnages construits avec le SRD", () => {
     expect(sheet.warnings).toEqual([]);
     expect(sheet.ac.total).toBe(18);
     expect(sheet.spellcasting.slots).toEqual({ 1: 4, 2: 2 });
-    expect(sheet.resources.find((resource) => resource.id === "lay-on-hands")?.max.total).toBe(25);
+    // L'imposition des mains est une réserve de points, pas des utilisations à l'unité.
+    expect(sheet.resources.find((resource) => resource.id === "lay-on-hands")).toMatchObject({
+      max: { total: 25 },
+      pool: true,
+    });
+    expect(sheet.resources.find((resource) => resource.id === "divine-sense")?.pool).toBe(false);
     // Demi-orc : Force +2, donc 17 (+3), plus la maîtrise de +3.
     expect(sheet.attacks[0]?.attack.total).toBe(6);
     expect(sheet.skills.intimidation.proficiency).toBe("full");
