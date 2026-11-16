@@ -22,6 +22,12 @@ import type { LocalizedText } from "@polymorphe/core";
 /** Colonne de date avec fuseau, remplie à la création de la ligne. */
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
+/** Réglages internes de l'application, rangés par clé. */
+export const appMeta = pgTable("app_meta", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
+
 /** Utilisateurs. L'authentification viendra remplir cette table ; en attendant, un seul compte local. */
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
