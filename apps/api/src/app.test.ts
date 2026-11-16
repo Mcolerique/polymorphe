@@ -74,9 +74,14 @@ describe("contenu", () => {
     expect(entries).toHaveLength(12);
   });
 
-  it("ne duplique rien quand la synchronisation est relancée", async () => {
+  it("n'écrit rien quand le contenu est déjà à jour", async () => {
     const system = systems.get("dnd5e")!;
-    await syncSystemContent(database.db, system.id, system.loadContent());
+    expect(await syncSystemContent(database.db, system.id, system.loadContent())).toBe(false);
+    // Un contenu différent est écrit, puis le contenu d'origine remis en place.
+    const [first, ...rest] = system.loadContent();
+    const changed = [{ ...first!, name: { en: "Changed" } }, ...rest];
+    expect(await syncSystemContent(database.db, system.id, changed)).toBe(true);
+    expect(await syncSystemContent(database.db, system.id, system.loadContent())).toBe(true);
     const { entries } = await body(app.request("/systems/dnd5e/content"));
     expect(entries).toHaveLength(957);
   });

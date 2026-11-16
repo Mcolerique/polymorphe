@@ -89,8 +89,8 @@ Avatar Legends).
 
 | Zone | Choix |
 |---|---|
-| Front | Vite, React, React Router (mode data), Zustand + Immer, TanStack Query, Tailwind + shadcn/ui |
-| API | Hono et son client typé (Hono RPC), Zod partagé avec le front |
+| Front | Vite, React, React Router (mode data), Tailwind. État de la fiche dans un hook React ; Zustand, TanStack Query ou shadcn/ui seront ajoutés si le besoin apparaît |
+| API | Hono, Zod partagé avec le front ; le front appelle l'API par un petit client `fetch` typé à la main |
 | Base | PostgreSQL en production, PGlite (PostgreSQL embarqué) en développement et en test, Drizzle |
 | Authentification | better-auth, inscription sur invitation |
 | Tests | Vitest, en priorité sur les moteurs de règles |
@@ -165,12 +165,32 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
 - Une sauvegarde est validée par le schéma du système, puis écrite seulement si
   la révision citée est la dernière. Sinon l'API répond 409 avec l'état actuel.
 - Les 20 dernières sauvegardes de chaque personnage sont conservées.
-- Le contenu officiel est resynchronisé depuis `packages/content` à chaque
-  démarrage.
+- Le contenu officiel est resynchronisé depuis `packages/content` au
+  démarrage, seulement si son empreinte a changé : un démarrage ordinaire
+  n'écrit rien.
+- La base embarquée (PGlite) est fermée proprement à l'arrêt de l'API, et un
+  fichier de verrou empêche deux processus d'ouvrir le même dossier : chacun
+  travaillerait sur sa copie en mémoire et le dernier fermé écraserait l'autre.
 - Tant que l'authentification n'existe pas, toutes les requêtes sont
   attribuées à un compte local unique.
 - Les migrations SQL (`apps/api/drizzle/`) sont générées par drizzle-kit et
   appliquées au démarrage.
+
+## Interface
+
+- Deux pages : la liste des personnages et la fiche (`apps/web/src/sheet/`).
+- La fiche charge le personnage et le contenu de son système, puis calcule tout
+  dans le navigateur avec `compute`. L'API n'est appelée que pour sauvegarder.
+- `useCharacterEditor` porte l'état : historique d'annulation, fiche calculée,
+  sauvegarde automatique après 0,8 s sans modification, nouvel essai en cas
+  d'échec, et arrêt avec proposition de recharger en cas de conflit.
+- Disposition : bandeau (nom, annuler, repos), ligne des valeurs vitales,
+  caractéristiques regroupant sauvegarde et compétences, et onglets Combat,
+  Sorts, Inventaire, Capacités, Construction, Notes.
+- Cliquer une valeur calculée ouvre le détail de son calcul et permet de la
+  forcer.
+- L'interface est en français. Les identifiants du moteur et du contenu sont
+  traduits dans `apps/web/src/i18n.ts`.
 
 ## Personnage D&D 5e
 

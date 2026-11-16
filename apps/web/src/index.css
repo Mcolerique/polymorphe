@@ -1,2 +1,8 @@
 /* Point d'entrée des styles : Tailwind fournit les classes utilitaires. */
 @import "tailwindcss";
+
+/* Fond de page légèrement teinté, pour que les cartes blanches s'en détachent. */
+body {
+  background-color: var(--color-neutral-100);
+  color: var(--color-neutral-900);
+}

@@ -1,10 +1,11 @@
 /**
  * Contenu de jeu en base : synchronisation du contenu officiel et lecture.
  */
+import { createHash } from "node:crypto";
 import { and, eq, or, sql } from "drizzle-orm";
 import type { ContentEntry } from "@polymorphe/core";
 import type { Database } from "./database.ts";
-import { contentEntries, contentRevisions } from "./db/schema.ts";
+import { appMeta, contentEntries, contentRevisions } from "./db/schema.ts";
 
 /** Nombre de lignes par requête d'insertion. */
 const BATCH = 200;
@@ -15,46 +16,65 @@ const BATCH = 200;
  * Appelé au démarrage. Contrairement au contenu du workshop, dont les
  * révisions sont immuables, le contenu officiel suit la version du code : une
  * révision existante est réécrite si sa conversion a changé.
+ *
+ * Une empreinte du contenu est gardée en base : tant qu'elle ne change pas,
+ * rien n'est écrit. Un démarrage ordinaire ne touche donc pas aux données, ce
+ * qui le rend rapide et sans risque s'il est interrompu.
+ *
+ * @returns vrai si le contenu a été écrit, faux s'il était déjà à jour
  */
 export async function syncSystemContent(
   db: Database,
   systemId: string,
   entries: readonly ContentEntry[],
-): Promise<void> {
-  for (let start = 0; start < entries.length; start += BATCH) {
-    const batch = entries.slice(start, start + BATCH);
-    await db
-      .insert(contentEntries)
-      .values(
-        batch.map((entry) => ({
-          systemId,
-          id: entry.id,
-          type: entry.type,
-          ownerId: null,
-          visibility: "system",
-          currentRevision: entry.revision,
-        })),
-      )
-      .onConflictDoUpdate({
-        target: [contentEntries.systemId, contentEntries.id],
-        set: { type: sql`excluded.type`, currentRevision: sql`excluded.current_revision` },
-      });
-    await db
-      .insert(contentRevisions)
-      .values(
-        batch.map((entry) => ({
-          systemId,
-          entryId: entry.id,
-          revision: entry.revision,
-          name: entry.name,
-          data: entry.data,
-        })),
-      )
-      .onConflictDoUpdate({
-        target: [contentRevisions.systemId, contentRevisions.entryId, contentRevisions.revision],
-        set: { name: sql`excluded.name`, data: sql`excluded.data` },
-      });
-  }
+): Promise<boolean> {
+  const key = `content:${systemId}`;
+  const fingerprint = createHash("sha256").update(JSON.stringify(entries)).digest("hex");
+  const [stored] = await db.select().from(appMeta).where(eq(appMeta.key, key));
+  if (stored?.value === fingerprint) return false;
+
+  // Tout ou rien : une interruption ne laisse pas le contenu à moitié écrit.
+  await db.transaction(async (tx) => {
+    for (let start = 0; start < entries.length; start += BATCH) {
+      const batch = entries.slice(start, start + BATCH);
+      await tx
+        .insert(contentEntries)
+        .values(
+          batch.map((entry) => ({
+            systemId,
+            id: entry.id,
+            type: entry.type,
+            ownerId: null,
+            visibility: "system",
+            currentRevision: entry.revision,
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [contentEntries.systemId, contentEntries.id],
+          set: { type: sql`excluded.type`, currentRevision: sql`excluded.current_revision` },
+        });
+      await tx
+        .insert(contentRevisions)
+        .values(
+          batch.map((entry) => ({
+            systemId,
+            entryId: entry.id,
+            revision: entry.revision,
+            name: entry.name,
+            data: entry.data,
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [contentRevisions.systemId, contentRevisions.entryId, contentRevisions.revision],
+          set: { name: sql`excluded.name`, data: sql`excluded.data` },
+        });
+    }
+    await tx
+      .insert(appMeta)
+      .values({ key, value: fingerprint })
+      .onConflictDoUpdate({ target: appMeta.key, set: { value: fingerprint } });
+  });
+  return true;
 }
 
 /**

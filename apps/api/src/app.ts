@@ -2,8 +2,9 @@
  * Application HTTP de l'API.
  *
  * Elle est séparée du démarrage du serveur (index.ts) pour pouvoir être testée
- * sans ouvrir de port. Les routes sont chaînées pour que leur type soit
- * exporté (`AppType`) : le front en tire un client typé de bout en bout.
+ * sans ouvrir de port. Les routes sont chaînées pour que leur type reste
+ * exportable (`AppType`) ; pour l'instant le front utilise un client écrit à
+ * la main.
  */
 import { zValidator } from "@hono/zod-validator";
 import { and, desc, eq, lte } from "drizzle-orm";
@@ -270,5 +271,5 @@ export function createApp(db: Database) {
   );
 }
 
-/** Type des routes, pour le client typé du front. */
+/** Type des routes, pour un futur client généré à partir de l'API. */
 export type AppType = ReturnType<typeof createApp>;

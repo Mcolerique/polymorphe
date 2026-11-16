@@ -145,6 +145,16 @@ describe("fiche de Fun (Barde 5 / Ensorceleur 1)", () => {
     ).toEqual(["common", "orc"]);
   });
 
+  it("liste tous les choix avec l'endroit où leurs réponses sont stockées", () => {
+    const expertise = sheet.choices.find((offered) => offered.source === "class:bard#expertise");
+    // L'expertise est une aptitude de barde 3 : ses réponses sont sur le troisième niveau pris.
+    expect(expertise).toMatchObject({
+      owner: { kind: "level", index: 2 },
+      values: ["performance", "persuasion"],
+    });
+    expect(sheet.choices.filter((offered) => offered.owner.kind === "race")).toHaveLength(3);
+  });
+
   it("signale les choix restés sans réponse", () => {
     expect(sheet.pendingChoices).toEqual([
       { source: "race:changeling#languages", choiceId: "languages", expected: 2, chosen: 1 },

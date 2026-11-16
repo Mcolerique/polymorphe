@@ -65,9 +65,12 @@ function paragraphs(value: unknown): string | undefined {
   return undefined;
 }
 
+/** Noms français que la traduction source a laissés en anglais. */
+const FRENCH_NAME_FIXES: Record<string, string> = { Fighter: "Guerrier" };
+
 /** Nom localisé d'une entrée source. */
 function nameOf(entry: Raw, translated?: Raw): LocalizedText {
-  return text(entry.name, translated?.name);
+  return text(entry.name, FRENCH_NAME_FIXES[entry.name] ?? translated?.name);
 }
 
 /** Texte localisé d'un champ de description, s'il est renseigné. */

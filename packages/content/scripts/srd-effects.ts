@@ -23,6 +23,15 @@ const resource = (id: string, max: string, recharge: string): EffectInput => ({
   recharge,
 });
 
+/** Raccourci : une réserve de points, dépensés par montants libres. */
+const pool = (id: string, max: string, recharge: string): EffectInput => ({
+  type: "resource",
+  id,
+  max,
+  recharge,
+  pool: true,
+});
+
 export const SRD_EFFECTS: Record<string, EffectInput[]> = {
   // ── Barbare ──
   rage: [resource("rage", "2 + step(class.barbarian.level, 3, 6, 12, 17)", "long_rest")],
@@ -71,7 +80,7 @@ export const SRD_EFFECTS: Record<string, EffectInput[]> = {
 
   // ── Paladin ──
   "divine-sense": [resource("divine-sense", "1 + mod.cha", "long_rest")],
-  "lay-on-hands": [resource("lay-on-hands", "5 * class.paladin.level", "long_rest")],
+  "lay-on-hands": [pool("lay-on-hands", "5 * class.paladin.level", "long_rest")],
   "channel-divinity": [resource("channel-divinity", "1", "short_rest")],
 
   // ── Ensorceleur ──
