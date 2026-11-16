@@ -9,4 +9,5 @@ export * from "./computed.ts";
 export * from "./content.ts";
 export * from "./effects.ts";
 export * from "./formula.ts";
+export * from "./history.ts";
 export * from "./system.ts";
