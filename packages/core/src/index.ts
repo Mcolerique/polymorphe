@@ -1,10 +1,12 @@
 /**
  * @polymorphe/core
  *
- * Socle commun à tous les systèmes de jeu : contrat `SystemModule`, moteur
- * d'effets et langage de formules. TypeScript pur, sans dépendance à React,
- * pour être utilisable aussi bien par le front que par l'API.
- *
- * Le contenu arrive à l'étape 1 (voir docs/ARCHITECTURE.md).
+ * Socle commun à tous les systèmes de jeu : contrat `SystemModule`, effets
+ * déclaratifs, langage de formules et enveloppe du contenu. TypeScript pur,
+ * sans dépendance à React, pour être utilisable par le front comme par l'API.
  */
-export {};
+export * from "./computed.ts";
+export * from "./content.ts";
+export * from "./effects.ts";
+export * from "./formula.ts";
+export * from "./system.ts";
