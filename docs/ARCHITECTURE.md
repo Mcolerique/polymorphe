@@ -90,8 +90,8 @@ Avatar Legends).
 | Zone | Choix |
 |---|---|
 | Front | Vite, React, React Router (mode data), Zustand + Immer, TanStack Query, Tailwind + shadcn/ui |
-| API | Hono, tRPC, Zod partagé avec le front |
-| Base | PostgreSQL, Drizzle |
+| API | Hono et son client typé (Hono RPC), Zod partagé avec le front |
+| Base | PostgreSQL en production, PGlite (PostgreSQL embarqué) en développement et en test, Drizzle |
 | Authentification | better-auth, inscription sur invitation |
 | Tests | Vitest, en priorité sur les moteurs de règles |
 | Déploiement | docker-compose : app (API + front compilé), Postgres, Caddy (HTTPS) ; `pg_dump` planifié |
@@ -145,6 +145,32 @@ content_revisions  (entry_id, n° de révision, data JSONB)
 
 Le champ `revision` d'un personnage évite qu'un onglet périmé écrase une
 version plus récente.
+
+## API
+
+L'API stocke les personnages et sert le contenu. Elle ne calcule pas les
+fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
+
+| Route | Rôle |
+|---|---|
+| `GET /systems/:systemId/content` | Contenu visible (officiel, publié, privé de l'utilisateur), filtrable par `type` |
+| `GET /characters` | Liste des personnages, sans les documents |
+| `POST /characters` | Crée un personnage vierge pour un système |
+| `GET /characters/:id` | Lit un personnage |
+| `PUT /characters/:id` | Sauvegarde ; le corps cite la révision lue |
+| `DELETE /characters/:id` | Supprime |
+| `GET /characters/:id/history` | Dernières sauvegardes |
+| `POST /characters/:id/history/:revision/restore` | Restaure une sauvegarde comme nouvelle version |
+
+- Une sauvegarde est validée par le schéma du système, puis écrite seulement si
+  la révision citée est la dernière. Sinon l'API répond 409 avec l'état actuel.
+- Les 20 dernières sauvegardes de chaque personnage sont conservées.
+- Le contenu officiel est resynchronisé depuis `packages/content` à chaque
+  démarrage.
+- Tant que l'authentification n'existe pas, toutes les requêtes sont
+  attribuées à un compte local unique.
+- Les migrations SQL (`apps/api/drizzle/`) sont générées par drizzle-kit et
+  appliquées au démarrage.
 
 ## Personnage D&D 5e
 

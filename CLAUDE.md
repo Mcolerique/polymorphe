@@ -42,5 +42,8 @@ Le déploiement automatique n'est pas encore en place.
 Node est installé via fnm et n'est disponible que dans fish : lancer les
 commandes avec `fish -lc '…'`. À la racine : `pnpm lint`, `pnpm typecheck`,
 `pnpm test`, `pnpm build`, `pnpm dev`. Pour régénérer le contenu du SRD :
-`pnpm --filter @polymorphe/content srd:fetch` puis `srd:convert`. TypeScript reste en 6.x tant que
+`pnpm --filter @polymorphe/content srd:fetch` puis `srd:convert`. Après une
+modification du schéma de base (`apps/api/src/db/schema.ts`) :
+`pnpm --filter @polymorphe/api db:generate`. En développement, la base est un
+PGlite dans `apps/api/.data/` (non versionné). TypeScript reste en 6.x tant que
 typescript-eslint ne prend pas en charge la 7.
