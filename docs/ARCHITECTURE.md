@@ -1,0 +1,227 @@
+# Polymorphe — architecture
+
+Gestionnaire de fiches de personnage de JDR multi-systèmes. Ce document consigne
+les décisions prises avant le début du développement.
+
+## Objectifs
+
+- Fiche dont les valeurs dérivées se recalculent automatiquement à chaque action.
+- Montée de niveau assistée (import des capacités, emplacements de sorts).
+- Gestion de l'inventaire.
+- Plusieurs systèmes de jeu, faciles à ajouter : D&D 5e (2014) d'abord, puis
+  Cyberpunk RED et Avatar Legends.
+- Un workshop pour créer et partager du contenu (objets, races, monstres, sorts ;
+  classes et sous-classes plus tard).
+
+## Contexte d'utilisation
+
+- Environ 50 utilisateurs au maximum (amis), jamais en simultané sur une même fiche.
+- Pas de partage de fiche ni de vue MJ.
+- PC uniquement. Plus tard, éventuellement une app allégée de consultation
+  sur mobile.
+- Hébergement personnel, en conteneurs Docker.
+- Inscription sur invitation. Deux rôles : admin et utilisateur.
+
+## Principe central : on stocke les choix, on calcule le reste
+
+- **Stocké** : caractéristiques de base, choix faits à chaque niveau, inventaire,
+  état courant (PV actuels, emplacements utilisés…).
+- **Jamais stocké** : les valeurs dérivées (modificateurs, compétences, CA,
+  nombre d'emplacements…). Une fonction pure `compute(personnage, contenu)` les
+  recalcule entièrement à chaque changement.
+- Chaque valeur calculée sort sous la forme `{ total, parts: [{ source, value }] }`
+  pour afficher le détail du calcul.
+- Toute valeur peut être surchargée à la main (valeur forcée ou bonus divers).
+
+### Limites assumées
+
+- Les bonus situationnels (« avantage contre le charme ») ne sont pas calculés :
+  ils s'affichent comme rappels à côté de la valeur concernée.
+- Pas de contrôle strict de légalité : l'app propose les choix valides mais
+  n'interdit rien.
+
+## Organisation du code
+
+Monorepo TypeScript (pnpm workspaces) :
+
+```
+packages/
+  core/            contrat SystemModule, moteur d'effets, formules (TS pur, sans React)
+  ui-kit/          composants de fiche réutilisables
+  systems/
+    dnd5e/         règles, composants de fiche, assistant de niveau, schéma Zod
+    cpr/
+    avatar/
+apps/
+  web/             React + React Router
+  api/             serveur
+```
+
+Chaque système implémente un contrat commun :
+
+```ts
+interface SystemModule<Data, Derived> {
+  id: string;
+  schema: ZodSchema<Data>;                 // validation + migrations par version
+  create(): Data;
+  compute(data: Data, content: ContentPack): Derived;
+  reduce(data: Data, action: Action): Data;   // toutes les modifications
+  advancement: AdvancementFlow<Data>;      // assistant de progression
+  Sheet: React.ComponentType<SheetProps<Data, Derived>>;
+}
+```
+
+Les règles sont du code propre à chaque système ; le contenu (sorts, classes,
+objets) est de la donnée. On ne cherche pas un moteur générique piloté
+uniquement par du JSON : les trois systèmes sont trop différents (niveaux et
+classes en 5e, points d'amélioration en Cyberpunk RED, croissance narrative en
+Avatar Legends).
+
+## Technologies
+
+| Zone | Choix |
+|---|---|
+| Front | Vite, React, React Router (mode data), Zustand + Immer, TanStack Query, Tailwind + shadcn/ui |
+| API | Hono, tRPC, Zod partagé avec le front |
+| Base | PostgreSQL, Drizzle |
+| Authentification | better-auth, inscription sur invitation |
+| Tests | Vitest, en priorité sur les moteurs de règles |
+| Déploiement | docker-compose : app (API + front compilé), Postgres, Caddy (HTTPS) ; `pg_dump` planifié |
+
+## Contenu et workshop
+
+Le contenu vit en base. Le SRD 5.1 (CC-BY-4.0) est un pack de contenu comme un
+autre, dont le propriétaire est « système ».
+
+- **Visibilité** : système (SRD), publié (workshop), privé.
+- **Publication immédiate** ; l'admin peut archiver ou supprimer.
+- **Révisions immuables** : un personnage référence une entrée et sa révision.
+  Une modification par l'auteur ne change pas les fiches existantes, qui
+  affichent « mise à jour disponible ». Une suppression est un archivage.
+- **Contre les doublons** : recherche avant création, tags, « dupliquer et adapter ».
+- **Identifiants stables** (`spell:fireball`) : règles et personnages référencent
+  l'identifiant, jamais le nom affiché.
+- **Textes localisables** : `name: { en, fr? }`, repli sur l'anglais. On part du
+  SRD anglais, la traduction française viendra ensuite.
+- Le contenu de Cyberpunk RED et d'Avatar Legends est sous copyright : saisie
+  pour usage privé, jamais publié avec le code.
+
+### Schéma de base
+
+```
+users, invites
+characters         (owner, system_id, schema_version, data JSONB, revision)
+character_history  (dernières versions, pour restaurer)
+content_entries    (system_id, type, slug, owner, visibilité)
+content_revisions  (entry_id, n° de révision, data JSONB)
+```
+
+Le champ `revision` d'un personnage évite qu'un onglet périmé écrase une
+version plus récente.
+
+## Personnage D&D 5e
+
+```ts
+type Ref = { id: string; revision: number };
+
+type Dnd5eCharacter = {
+  identity:   { name; portrait?; description; backstory; notes };
+  abilities:  { str; dex; con; int; wis; cha };    // scores de base, avant bonus
+  race:       { ref: Ref; choices: Choices };
+  background: { ref: Ref; choices: Choices };
+  levels:     LevelEntry[];                        // un par niveau, dans l'ordre de prise
+  spells:     SpellEntry[];
+  inventory:  ItemInstance[];
+  currency:   { pp; po; pe; pa; pc };
+  state: {
+    hp: { current; temp };
+    hitDiceUsed:    Record<string, number>;        // par type de dé
+    spellSlotsUsed: Record<number, number>;
+    resourcesUsed:  Record<string, number>;
+    deathSaves; conditions; inspiration;
+  };
+  overrides: Override[];
+};
+
+type LevelEntry = {
+  class: Ref;
+  subclass?: Ref;
+  hp: { mode: "average" | "rolled"; value: number };   // au choix à chaque niveau
+  choices: Choices;
+};
+
+type SpellEntry = {
+  spellRef: Ref;
+  source: { kind: "class"; classId: string } | { kind: "item" | "feat" | "race"; ref: Ref };
+  prepared: boolean;
+};
+
+type ItemInstance = {
+  ref: Ref; quantity: number;
+  equipped: boolean; attuned: boolean;
+  containerId?: string;
+  customName?: string; notes?: string;
+};
+```
+
+- Les choix sont définis par le contenu ; le personnage ne stocke que les réponses.
+- `levels` est une liste ordonnée : elle donne les dés de vie, les PV, les
+  emplacements multiclasse et les maîtrises de départ.
+- `state` regroupe ce qui bouge en partie ; un repos en remet une partie à zéro.
+- Les sorts de classe sont rattachés à leur classe (caractéristique
+  d'incantation) ; ceux venant d'un objet, d'un don ou d'une race sont une
+  source à part.
+
+## Effets
+
+Toute source (race, trait de classe, don, objet équipé) porte une liste
+d'effets déclaratifs, validés par Zod.
+
+```jsonc
+{ "type": "bonus", "target": "ac", "value": "1", "when": "attuned" }
+{ "type": "base", "target": "ac", "value": "10 + mod.dex + mod.con", "when": "no_armor" }
+{ "type": "proficiency", "target": "skill:persuasion", "level": "expertise" }
+{ "type": "resource", "id": "bardic-inspiration", "max": "max(1, mod.cha)", "recharge": "long_rest" }
+{ "type": "flag", "id": "jack-of-all-trades" }
+```
+
+- `bonus` s'additionne ; pour `base`, le moteur garde la meilleure formule.
+- `proficiency` : demi-maîtrise, maîtrise ou expertise.
+- `flag` active une mécanique codée dans le module du système.
+- S'y ajoutent les octrois simples : langue, sort, vitesse, résistance.
+- Les formules utilisent un mini-langage sûr (opérations, `min`, `max`,
+  `floor`, variables comme `mod.cha`, `prof`, `class.bard.level`). Jamais d'`eval`.
+
+## Ordre de calcul (5e)
+
+1. Collecte des sources : race, historique, traits des niveaux, objets équipés
+2. Caractéristiques : scores finaux, modificateurs
+3. Maîtrises : bonus de maîtrise, compétences, sauvegardes, outils
+4. Défense et vitalité : CA, PV max, vitesse, initiative
+5. Magie : emplacements (table multiclasse), DD, bonus d'attaque
+6. Attaques : une ligne par arme équipée
+7. Ressources : maximums et recharges
+8. Surcharges manuelles
+
+Une formule ne lit que les valeurs des étapes précédentes, ce qui exclut les
+dépendances circulaires.
+
+## Modifications par actions
+
+L'interface n'écrit jamais dans la fiche : elle envoie des actions
+(`setAbility`, `levelUp`, `equipItem`, `spendSlot`, `longRest`…) que le module
+du système valide et applique. On y gagne l'annulation (patches Immer) et un
+seul endroit pour les règles.
+
+## Ordre de construction
+
+1. `core` et moteur 5e sans interface, testés sur une fiche réelle
+   (Barde 5 / Ensorceleur 1)
+2. Import du SRD dans le format de contenu
+3. Fiche 5e : édition, sauvegarde, annulation
+4. Montée de niveau, puis inventaire
+5. Workshop
+6. Cyberpunk RED (premier vrai test du contrat `SystemModule`)
+7. Avatar Legends
+8. Plus tard : classes et sous-classes dans le workshop, traduction française,
+   vue mobile de consultation
