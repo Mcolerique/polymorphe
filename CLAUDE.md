@@ -28,3 +28,10 @@ L'architecture et les décisions de conception sont dans
 
 Étapes prévues : lint, test, quality, build, puis deploy si l'automatisation
 est possible.
+
+## Commandes
+
+Node est installé via fnm et n'est disponible que dans fish : lancer les
+commandes avec `fish -lc '…'`. À la racine : `pnpm lint`, `pnpm typecheck`,
+`pnpm test`, `pnpm build`, `pnpm dev`. TypeScript reste en 6.x tant que
+typescript-eslint ne prend pas en charge la 7.
