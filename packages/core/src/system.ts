@@ -9,12 +9,13 @@ import type { ContentEntry, ContentPack } from "./content.ts";
  *
  * @typeParam Data    ce qui est stocké pour un personnage (ses choix, son état)
  * @typeParam Derived la fiche calculée, jamais stockée
+ * @typeParam Action  les modifications possibles d'un personnage
  * @typeParam Entry   les entrées de contenu que le système sait lire
  *
- * Les actions (`reduce`), l'assistant de progression et les composants de
- * fiche s'ajouteront à ce contrat avec les étapes suivantes.
+ * L'assistant de progression et les composants de fiche s'ajouteront à ce
+ * contrat avec les étapes suivantes.
  */
-export interface SystemModule<Data, Derived, Entry extends ContentEntry = ContentEntry> {
+export interface SystemModule<Data, Derived, Action, Entry extends ContentEntry = ContentEntry> {
   /** Identifiant stable du système, stocké sur chaque personnage. */
   id: string;
   /** Version du format de `Data`, pour migrer les personnages existants. */
@@ -25,4 +26,10 @@ export interface SystemModule<Data, Derived, Entry extends ContentEntry = Conten
   create(): Data;
   /** Calcule la fiche complète. Fonction pure : mêmes entrées, même résultat. */
   compute(data: Data, content: ContentPack<Entry>): Derived;
+  /**
+   * Applique une modification et renvoie le nouveau personnage, sans toucher à
+   * l'ancien. Une action sans effet renvoie le même objet : c'est ce qui
+   * permet à l'historique de l'ignorer.
+   */
+  reduce(data: Data, action: Action, content: ContentPack<Entry>): Data;
 }

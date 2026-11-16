@@ -2,9 +2,10 @@
  * @polymorphe/dnd5e
  *
  * Système Donjons & Dragons 5e (édition 2014) : schéma du personnage, schéma
- * du contenu et calcul de la fiche.
+ * du contenu, calcul de la fiche et actions de modification.
  */
 import type { SystemModule } from "@polymorphe/core";
+import { reduce, type Dnd5eAction } from "./actions.ts";
 import {
   characterSchema,
   createCharacter,
@@ -14,6 +15,7 @@ import {
 import { compute, type Dnd5eDerived } from "./compute.ts";
 import type { Dnd5eContentEntry } from "./content.ts";
 
+export * from "./actions.ts";
 export * from "./character.ts";
 export * from "./compute.ts";
 export * from "./content.ts";
@@ -21,10 +23,11 @@ export * from "./effects.ts";
 export * from "./rules.ts";
 
 /** Le système D&D 5e, tel que l'application le charge. */
-export const dnd5e: SystemModule<Dnd5eCharacter, Dnd5eDerived, Dnd5eContentEntry> = {
+export const dnd5e: SystemModule<Dnd5eCharacter, Dnd5eDerived, Dnd5eAction, Dnd5eContentEntry> = {
   id: "dnd5e",
   schemaVersion: SCHEMA_VERSION,
   schema: characterSchema,
   create: createCharacter,
   compute,
+  reduce,
 };
