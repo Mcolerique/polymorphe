@@ -6,12 +6,10 @@
 # Le déploiement automatique n'est pas encore en place.
 name: CI
 
+# À chaque push, sur n'importe quelle branche. Une merge request n'a pas besoin
+# de déclencheur propre : elle affiche le résultat du dernier commit poussé.
 on:
-  # À chaque merge request, quelle que soit la branche cible.
-  pull_request:
-  # Après fusion, sur les deux branches protégées.
   push:
-    branches: [main, prod]
 
 # Version de pnpm : la même que le champ `packageManager` du package.json.
 env:
