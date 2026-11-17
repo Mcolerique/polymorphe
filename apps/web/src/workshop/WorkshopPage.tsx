@@ -14,12 +14,14 @@ const CREATE = [
   { type: "spell", label: "Créer un sort" },
   { type: "race", label: "Créer une race" },
   { type: "subrace", label: "Créer une sous-race" },
+  { type: "monster", label: "Créer un monstre" },
 ];
 
 const SCOPES = [
   { value: "community", label: "Communauté" },
   { value: "mine", label: "Mes créations" },
   { value: "archived", label: "Archives" },
+  { value: "all", label: "Tout, SRD compris" },
 ] as const;
 
 export function WorkshopPage() {
@@ -38,7 +40,7 @@ export function WorkshopPage() {
         .list(SYSTEM_ID, {
           type: type || undefined,
           q: query.trim() || undefined,
-          scope: scope === "archived" ? "mine" : (scope as "community" | "mine"),
+          scope: scope === "archived" ? "mine" : (scope as "community" | "mine" | "all"),
           archived: scope === "archived",
         })
         .then((next) => {
@@ -107,6 +109,7 @@ export function WorkshopPage() {
             { value: "spell", label: "Sorts" },
             { value: "race", label: "Races" },
             { value: "subrace", label: "Sous-races" },
+            { value: "monster", label: "Monstres" },
           ]}
         />
         <input

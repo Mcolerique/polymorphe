@@ -16,6 +16,7 @@ import { useSessionUser } from "../session.tsx";
 import { Button, Card, Select } from "../ui.tsx";
 import type { ItemData, SpellData } from "./editors.tsx";
 import { SIZES, type RaceData, type SubraceData } from "./raceEditors.tsx";
+import { StatBlock, type MonsterData } from "./monsters.tsx";
 import { EDITABLE } from "./WorkshopEditor.tsx";
 import { authorLabel, SYSTEM_ID, TYPE_NAMES, VISIBILITY_NAMES } from "./labels.ts";
 import { BONUS_TARGETS, CONDITIONS } from "./EffectsEditor.tsx";
@@ -260,6 +261,7 @@ export function WorkshopEntryPage() {
         {entry.type === "item" && <ItemDetails data={entry.data as ItemData} />}
         {entry.type === "spell" && <SpellDetails data={entry.data as SpellData} />}
         {entry.type === "race" && <RaceDetails data={entry.data as RaceData} />}
+        {entry.type === "monster" && <StatBlock data={entry.data as MonsterData} />}
         {entry.type === "subrace" && (
           <SubraceDetails
             data={entry.data as SubraceData}
