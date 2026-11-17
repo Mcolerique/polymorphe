@@ -225,7 +225,20 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   composant) et son workshop (types créables, éditeurs, contrôles, affichage
   des entrées). La création d'un personnage demande le jeu dès qu'il y en a
   plusieurs ; le workshop est rangé par système (`/workshop/:systemId/…`), les
-  anciennes adresses renvoyant vers D&D 5e.
+  anciennes adresses renvoyant vers D&D 5e. Un système peut exister sans
+  workshop : il n'apparaît alors pas dans le workshop.
+- Commun à toutes les fiches : `useCharacterEditor` reçoit le module du
+  système (calcul et actions) ; `sheet/common.tsx` regroupe l'état de la
+  sauvegarde, les messages de conflit, les raccourcis d'annulation et
+  l'annonce des nouvelles versions ; `ComputedValue` affiche le détail d'un
+  calcul.
+- Fiche Cyberpunk RED (`apps/web/src/cpr/`) : valeurs vitales (PS et blessure
+  grave, Humanité avec pertes et thérapies, Chance, sauvegarde contre la mort,
+  initiative, PA), CARAC et compétences à gauche, onglets Combat,
+  Cyberimplants, Inventaire, Progression et Notes. Deux modes : Création
+  (saisie libre, points comptés face aux 62 et 86 de la « Formule complète »)
+  et Partie (progression payée en PAM). Un personnage qui n'a jamais gagné de
+  PAM s'ouvre en Création.
 - La fiche charge le personnage et le contenu de son système, puis calcule tout
   dans le navigateur avec `compute`. L'API n'est appelée que pour sauvegarder.
 - `useCharacterEditor` porte l'état : historique d'annulation, fiche calculée,
