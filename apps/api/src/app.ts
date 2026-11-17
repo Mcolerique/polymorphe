@@ -18,6 +18,7 @@ import { adminRoutes, authRoutes, error, type AuthEnv } from "./authRoutes.ts";
 import type { Database } from "./database.ts";
 import { characterHistory, characters } from "./db/schema.ts";
 import { systems } from "./systems.ts";
+import { resolveRevisions, workshopRoutes } from "./workshopRoutes.ts";
 
 /** Nombre de sauvegardes conservées par personnage. */
 export const HISTORY_LIMIT = 20;
@@ -123,6 +124,8 @@ export function createApp(db: Database) {
       .use("/systems/*", requireUser)
       .use("/characters/*", requireUser)
       .use("/characters", requireUser)
+      .use("/workshop/*", requireUser)
+      .route("/workshop", workshopRoutes(db))
       // Sonde de vie : utilisée par Docker et par le proxy pour savoir si l'API répond.
       .get("/health", (c) => c.json({ status: "ok" }))
 
@@ -137,6 +140,32 @@ export function createApp(db: Database) {
           }
           const { type } = c.req.valid("query");
           return c.json({ entries: await listContent(db, systemId, c.get("userId"), type) });
+        },
+      )
+
+      // Révisions précises utilisées par une fiche, même remplacées ou archivées depuis.
+      .post(
+        "/systems/:systemId/content/resolve",
+        zValidator(
+          "json",
+          z.object({
+            refs: z
+              .array(z.object({ id: z.string().min(1), revision: z.number().int().positive() }))
+              .max(500),
+          }),
+        ),
+        async (c) => {
+          const systemId = c.req.param("systemId");
+          if (!systems.has(systemId)) {
+            return c.json(error("unknown-system", "Système de jeu inconnu."), 404);
+          }
+          const entries = await resolveRevisions(
+            db,
+            systemId,
+            c.get("userId"),
+            c.req.valid("json").refs,
+          );
+          return c.json({ entries });
         },
       )
 
