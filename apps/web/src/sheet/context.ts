@@ -14,6 +14,8 @@ export type SheetContextValue = CharacterEditor & {
   entries: readonly Dnd5eContentEntry[];
   /** Retrouve une entrée par son identifiant, à sa révision courante. */
   find(id: string): Dnd5eContentEntry | undefined;
+  /** Ouvre l'assistant de montée de niveau. */
+  openLevelUp(): void;
 };
 
 export const SheetContext = createContext<SheetContextValue | null>(null);

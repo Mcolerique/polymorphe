@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { isValidFormula, type Ref } from "@polymorphe/core";
-import { ABILITIES, type Dnd5eContentEntry, type OfferedChoice } from "@polymorphe/dnd5e";
-import { ABILITY_NAMES, localize, optionLabel } from "../../i18n.ts";
-import { Button, CommitInput, CommitNumber, SectionTitle, Select } from "../../ui.tsx";
+import { ABILITIES, type Dnd5eContentEntry } from "@polymorphe/dnd5e";
+import { ABILITY_NAMES, localize } from "../../i18n.ts";
+import { Button, CommitNumber, SectionTitle, Select } from "../../ui.tsx";
+import { ChoiceList } from "../choices.tsx";
 import { useSheet } from "../context.ts";
-import { entryName, sourceLabel } from "../labels.ts";
+import { entryName } from "../labels.ts";
 
 /** Options d'une liste déroulante pour les entrées d'un type, triées par nom. */
 function useEntryOptions(
@@ -16,90 +17,6 @@ function useEntryOptions(
     .filter((entry) => entry.type === type && filter(entry))
     .map((entry) => ({ value: entry.id, label: localize(entry.name) }))
     .sort((a, b) => a.label.localeCompare(b.label, "fr"));
-}
-
-/**
- * Précise sur quoi porte un choix quand son nom ne le dit pas : une même
- * capacité « Maîtrises » peut offrir des compétences et des instruments.
- */
-function choiceHint(offered: OfferedChoice): string {
-  const [effect] = offered.choice.effects;
-  if (effect?.type === "grant" && effect.kind === "language") return "langues";
-  const families = new Set((offered.choice.options ?? []).map((option) => option.split(":")[0]));
-  if (families.size !== 1) return "";
-  if (families.has("skill"))
-    return effect?.type === "proficiency" && effect.level === "expertise" ? "" : "compétences";
-  if (families.has("tool")) return "outils ou instruments";
-  return "";
-}
-
-/** Les réponses à un choix : une liste déroulante ou un champ libre par réponse attendue. */
-function ChoiceEditor({ offered }: { offered: OfferedChoice }) {
-  const { dispatch, find } = useSheet();
-  const { choice, values, owner } = offered;
-
-  /** Libellé d'une option : un objet ou un sort porte son nom, le reste est traduit. */
-  const label = (option: string): string => {
-    const [family, name] = option.split(":");
-    if (name && find(`item:${name}`) && family !== "skill") return entryName(find, `item:${name}`);
-    if (find(option)) return entryName(find, option);
-    return optionLabel(option);
-  };
-
-  /** Remplace la réponse d'un emplacement et enregistre la liste sans les vides. */
-  const setSlot = (slot: number, value: string) => {
-    const next = Array.from({ length: choice.count }, (_, index) =>
-      index === slot ? value : (values[index] ?? ""),
-    ).filter(Boolean);
-    dispatch({ type: "setChoice", owner, choiceId: choice.id, values: next });
-  };
-
-  return (
-    <li className="py-1">
-      <p className="text-sm">
-        {sourceLabel(find, offered.source)}
-        {choiceHint(offered) && (
-          <span className="text-xs text-neutral-500"> · {choiceHint(offered)}</span>
-        )}
-        {values.length < choice.count && (
-          <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">
-            {choice.count - values.length} à choisir
-          </span>
-        )}
-      </p>
-      <div className="mt-1 flex flex-wrap gap-2">
-        {Array.from({ length: choice.count }, (_, slot) => {
-          const current = values[slot] ?? "";
-          if (!choice.options) {
-            return (
-              <CommitInput
-                key={slot}
-                aria-label={`Réponse ${slot + 1}`}
-                placeholder="Saisie libre"
-                value={current}
-                onCommit={(value) => setSlot(slot, value.trim())}
-              />
-            );
-          }
-          // Une réponse déjà prise ailleurs n'est plus proposée, sauf choix répétable.
-          const options = choice.options
-            .filter((option) => choice.repeatable || option === current || !values.includes(option))
-            .map((option) => ({ value: option, label: label(option) }))
-            .sort((a, b) => a.label.localeCompare(b.label, "fr"));
-          return (
-            <Select
-              key={slot}
-              aria-label={`Réponse ${slot + 1}`}
-              placeholder="À choisir"
-              value={current}
-              onChange={(value) => setSlot(slot, value)}
-              options={options}
-            />
-          );
-        })}
-      </div>
-    </li>
-  );
 }
 
 /** Formulaire d'ajout d'un ajustement manuel : bonus chiffré ou maîtrise. */
@@ -179,8 +96,7 @@ function CustomEffectForm() {
 
 /** Onglet de construction : tout ce qui définit le personnage, hors partie. */
 export function BuildTab() {
-  const { character, sheet, dispatch, find } = useSheet();
-  const [newClass, setNewClass] = useState("");
+  const { character, sheet, dispatch, find, openLevelUp } = useSheet();
 
   const races = useEntryOptions("race");
   const subraces = useEntryOptions(
@@ -188,25 +104,12 @@ export function BuildTab() {
     (entry) => entry.type === "subrace" && entry.data.raceId === character.race?.ref.id,
   );
   const backgrounds = useEntryOptions("background");
-  const classes = useEntryOptions("class");
   const subclasses = useEntryOptions("subclass");
 
   /** Référence vers la révision courante d'une entrée, ou `null` pour l'option vide. */
   const refOf = (id: string): Ref | null => {
     const entry = find(id);
     return entry ? { id: entry.id, revision: entry.revision } : null;
-  };
-
-  const addLevel = () => {
-    const entry = find(newClass);
-    if (entry?.type !== "class") return;
-    const die = entry.data.hitDie;
-    dispatch({
-      type: "addLevel",
-      class: { id: entry.id, revision: entry.revision },
-      // Dé de vie maximal au tout premier niveau, moyenne ensuite. Modifiable après coup.
-      hp: { mode: "average", value: character.levels.length === 0 ? die : die / 2 + 1 },
-    });
   };
 
   // Rang de chaque niveau dans sa classe, et sous-classe en cours de chaque classe.
@@ -266,9 +169,7 @@ export function BuildTab() {
 
       <SectionTitle>Niveaux</SectionTitle>
       {character.levels.length === 0 && (
-        <p className="text-sm text-neutral-500">
-          Ajoutez un premier niveau pour choisir la classe.
-        </p>
+        <p className="text-sm text-neutral-500">Montez au niveau 1 pour choisir la classe.</p>
       )}
       <ol className="text-sm">
         {character.levels.map((level, index) => {
@@ -312,15 +213,8 @@ export function BuildTab() {
         })}
       </ol>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <Select
-          aria-label="Classe du nouveau niveau"
-          placeholder="Classe"
-          value={newClass}
-          onChange={setNewClass}
-          options={classes}
-        />
-        <Button onClick={addLevel} disabled={!newClass || character.levels.length >= 20}>
-          Ajouter un niveau
+        <Button onClick={openLevelUp} disabled={character.levels.length >= 20}>
+          Monter de niveau
         </Button>
         <Button
           variant="ghost"
@@ -337,11 +231,12 @@ export function BuildTab() {
           Les choix offerts par la race, l'historique et les classes apparaîtront ici.
         </p>
       )}
-      <ul>
-        {sheet.choices.map((offered) => (
-          <ChoiceEditor key={`${offered.source}/${offered.choice.id}`} offered={offered} />
-        ))}
-      </ul>
+      <ChoiceList
+        choices={sheet.choices}
+        onChange={(offered, values) =>
+          dispatch({ type: "setChoice", owner: offered.owner, choiceId: offered.key, values })
+        }
+      />
 
       <SectionTitle>Ajustements manuels</SectionTitle>
       <p className="text-xs text-neutral-500">

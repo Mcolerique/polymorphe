@@ -35,12 +35,21 @@ export function sourceLabel(find: Find, source: string): string {
   if (family === "proficiency") return PROFICIENCY_NAMES[name as ProficiencyLevel] ?? source;
   if (family === "resource") return RESOURCE_NAMES[name] ?? humanize(name);
 
-  // Une capacité : `class:bard#expertise` donne « Barde : Expertise ».
-  const [entryId = source, featureId] = source.split("#");
+  // Une capacité : `class:bard#expertise` donne « Barde : Expertise ». Une
+  // option de choix ajoute son nom : `class:fighter#fighting-style/defense`
+  // donne « Style de combat : Défense ».
+  const [entryId = source, path] = source.split("#");
+  const [featureId, optionId] = (path ?? "").split("/");
   const entry = find(entryId);
   if (!entry) return humanize(slugOf(entryId));
   if (featureId && "features" in entry.data) {
     const feature = entry.data.features.find((candidate) => candidate.id === featureId);
+    const option = optionId
+      ? feature?.choices
+          .flatMap((choice) => choice.features ?? [])
+          .find((candidate) => candidate.id === optionId)
+      : undefined;
+    if (option) return localize(option.name);
     if (feature) return `${localize(entry.name)} : ${localize(feature.name)}`;
   }
   return localize(entry.name);
