@@ -7,6 +7,7 @@
  */
 import { z } from "zod";
 import { refSchema } from "@polymorphe/core";
+import { contentEntrySchema } from "./content.ts";
 import { effectSchema } from "./effects.ts";
 import {
   CREATION,
@@ -112,6 +113,13 @@ export const characterSchema = z.object({
   customEffects: z.array(z.object({ label: z.string(), effect: effectSchema })),
   /** Valeurs forcées : remplacent le résultat du calcul pour une cible chiffrée. */
   overrides: z.array(z.object({ target: z.string().min(1), value: z.number() })),
+  /**
+   * Objets et implants créés pour ce personnage, absents du contenu. Ils se
+   * présentent comme des entrées ordinaires (identifiant `weapon:homebrew-…`)
+   * et peuvent être publiés dans le workshop plus tard. Les personnages
+   * enregistrés avant leur arrivée n'ont pas ce champ, d'où la valeur par défaut.
+   */
+  homebrew: z.array(contentEntrySchema).default([]),
 });
 export type CprCharacter = z.infer<typeof characterSchema>;
 
@@ -162,5 +170,11 @@ export function createCharacter(): CprCharacter {
     },
     customEffects: [],
     overrides: [],
+    homebrew: [],
   };
+}
+
+/** Vrai pour l'identifiant d'une entrée maison : `gear:homebrew-…`. */
+export function isHomebrewId(id: string): boolean {
+  return /^[a-z]+:homebrew-/.test(id);
 }

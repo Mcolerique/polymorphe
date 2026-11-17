@@ -2,9 +2,10 @@
  * Tests du moteur Cyberpunk RED, sur du contenu inventé (`fixtures/street.ts`).
  */
 import { describe, expect, it } from "vitest";
-import { reduce, type CprAction } from "./actions.ts";
+import { collectRefs, reduce, type CprAction } from "./actions.ts";
 import { characterSchema, createCharacter, type CprCharacter } from "./character.ts";
 import { compute } from "./compute.ts";
+import { contentEntrySchema, type EntryOf } from "./content.ts";
 import { ref, STREET } from "./fixtures/street.ts";
 import { hitPoints } from "./rules.ts";
 
@@ -303,5 +304,77 @@ describe("état de partie", () => {
     expect(sheetOf(character).warnings).toEqual([
       { code: "missing-content", detail: "weapon:nope@1" },
     ]);
+  });
+});
+
+describe("objets maison", () => {
+  const blade = contentEntrySchema.parse({
+    type: "weapon",
+    id: "weapon:homebrew-lame",
+    revision: 1,
+    name: { en: "Lame maison" },
+    data: { skill: "melee_weapon", damage: "3d6", rof: 2, attackBonus: 2 },
+  }) as EntryOf<"weapon">;
+  const eye = contentEntrySchema.parse({
+    type: "cyberware",
+    id: "cyberware:homebrew-oeil",
+    revision: 1,
+    name: { en: "Œil maison" },
+    data: {
+      category: "external",
+      humanityLoss: { fixed: 4 },
+      effects: [{ type: "bonus", target: "skill:perception", value: "2" }],
+    },
+  }) as EntryOf<"cyberware">;
+
+  it("une arme maison va dans l'inventaire et compte dans les attaques", () => {
+    const character = build({ type: "addHomebrew", entry: blade, instanceId: "b" });
+    expect(character.inventory).toMatchObject([{ instanceId: "b", ref: { id: blade.id } }]);
+    expect(sheetOf(character).weapons[0]?.attack.total).toBe(8);
+    // Absente du contenu partagé : elle n'est pas à charger.
+    expect(collectRefs(character)).toEqual([]);
+  });
+
+  it("un implant maison se pose, avec sa perte d'Humanité et ses effets", () => {
+    const character = build({ type: "addHomebrew", entry: eye, instanceId: "e", humanityLoss: 3 });
+    const sheet = sheetOf(character);
+    expect(sheet.humanity.current.total).toBe(57);
+    expect(skill(character, "perception")?.total.total).toBe(10);
+    expect(sheet.warnings).toEqual([]);
+  });
+
+  it("la modification touche tous les exemplaires, sans changer de type", () => {
+    const character = build({ type: "addHomebrew", entry: blade, instanceId: "b" });
+    const sharper = { ...blade, data: { ...blade.data, attackBonus: 4 } };
+    expect(
+      sheetOf(reduce(character, { type: "updateHomebrew", entry: sharper }, STREET)).weapons[0]
+        ?.attack.total,
+    ).toBe(10);
+    const asGear = { ...blade, type: "gear" as const, data: { price: 0 } };
+    expect(reduce(character, { type: "updateHomebrew", entry: asGear }, STREET)).toBe(character);
+  });
+
+  it("publiée, elle est remplacée par l'entrée du workshop", () => {
+    const character = build(
+      { type: "addHomebrew", entry: eye, instanceId: "e" },
+      { type: "replaceHomebrew", homebrewId: eye.id, ref: ref("cyberware:test-ear") },
+    );
+    expect(character.homebrew).toEqual([]);
+    expect(character.cyberware[0]?.ref).toEqual(ref("cyberware:test-ear"));
+  });
+
+  it("disparaît quand son dernier exemplaire est retiré", () => {
+    const character = build(
+      { type: "addHomebrew", entry: blade, instanceId: "b" },
+      { type: "removeItem", instanceId: "b" },
+    );
+    expect(character.homebrew).toEqual([]);
+  });
+
+  it("refuse un identifiant qui n'est pas celui d'une entrée maison", () => {
+    const wrong = { ...blade, id: "weapon:lame" };
+    expect(build({ type: "addHomebrew", entry: wrong, instanceId: "b" })).toEqual(
+      createCharacter(),
+    );
   });
 });

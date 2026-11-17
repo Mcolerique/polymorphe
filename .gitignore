@@ -18,3 +18,7 @@ deploy/.env
 
 # Guide de déploiement propre au serveur personnel : gardé en local seulement
 docs/DEPLOY.md
+
+# Packs de contenu saisis à la main (tables des livres) : jamais versionnés,
+# importés depuis le workshop. Voir docs/PACKS.md.
+packs/

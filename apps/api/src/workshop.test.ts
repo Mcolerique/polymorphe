@@ -401,3 +401,81 @@ describe("Cyberpunk RED", () => {
     expect((await send("POST", "/workshop/cpr/entries", ring, alice)).status).toBe(400);
   });
 });
+
+describe("import d'un pack", () => {
+  /** Un petit pack inventé : une arme et une armure. */
+  const pack = [
+    {
+      type: "weapon",
+      name: { en: "Lame de pack", fr: "Lame de pack" },
+      tags: ["pack"],
+      data: { skill: "melee_weapon", damage: "2d6", rof: 2 },
+    },
+    {
+      type: "armor",
+      name: { en: "Gilet de pack", fr: "Gilet de pack" },
+      data: { location: "body", sp: 8 },
+    },
+  ];
+  const statuses = (result: { report: { status: string }[] }) =>
+    result.report.map((item) => item.status);
+
+  it("annonce ce qui sera créé sans rien écrire en simulation", async () => {
+    const response = await send(
+      "POST",
+      "/workshop/cpr/import",
+      { entries: pack, dryRun: true },
+      bob,
+    );
+    expect(response.status).toBe(200);
+    const result = await body(response);
+    expect(statuses(result)).toEqual(["created", "created"]);
+    // Le rapport nomme chaque entrée en texte, pour l'affichage.
+    expect(result.report.map((item: { name: unknown }) => item.name)).toEqual([
+      "Lame de pack",
+      "Gilet de pack",
+    ]);
+    const mine = await body(get("/workshop/cpr/entries?scope=mine", bob));
+    expect(mine.entries).toEqual([]);
+  });
+
+  it("crée les entrées, publiées par défaut", async () => {
+    const result = await body(send("POST", "/workshop/cpr/import", { entries: pack }, bob));
+    expect(statuses(result)).toEqual(["created", "created"]);
+    const mine = await body(get("/workshop/cpr/entries?scope=mine", bob));
+    expect(mine.entries.map((entry: { visibility: string }) => entry.visibility)).toEqual([
+      "published",
+      "published",
+    ]);
+  });
+
+  it("reconnaît les entrées déjà importées et ne révise que ce qui a changé", async () => {
+    const again = await body(send("POST", "/workshop/cpr/import", { entries: pack }, bob));
+    expect(statuses(again)).toEqual(["unchanged", "unchanged"]);
+
+    const changed = [pack[0], { ...pack[1], data: { location: "body", sp: 9 } }];
+    const result = await body(send("POST", "/workshop/cpr/import", { entries: changed }, bob));
+    expect(statuses(result)).toEqual(["unchanged", "updated"]);
+    const armor = await body(get(`/workshop/cpr/entries/${result.report[1].id}`, bob));
+    expect(armor.entry).toMatchObject({ currentRevision: 2, data: { sp: 9 } });
+  });
+
+  it("refuse tout le pack si une entrée est invalide ou en double", async () => {
+    const broken = [
+      { ...pack[0], name: { en: "Nouvelle lame" } },
+      { ...pack[1], data: { location: "pieds", sp: 1 } },
+      { ...pack[1], name: { en: "nouvelle LAME" }, type: "weapon", data: pack[0]!.data },
+    ];
+    const response = await send("POST", "/workshop/cpr/import", { entries: broken }, bob);
+    expect(response.status).toBe(400);
+    expect(statuses(await body(response))).toEqual(["created", "invalid", "invalid"]);
+    const mine = await body(get("/workshop/cpr/entries?scope=mine&q=nouvelle", bob));
+    expect(mine.entries).toEqual([]);
+  });
+
+  it("n'accepte que les types du workshop du système", async () => {
+    const response = await send("POST", "/workshop/cpr/import", { entries: [{ ...ring }] }, bob);
+    expect(response.status).toBe(400);
+    expect((await body(response)).report[0].status).toBe("invalid");
+  });
+});

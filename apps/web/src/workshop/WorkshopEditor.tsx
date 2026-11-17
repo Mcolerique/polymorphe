@@ -207,7 +207,7 @@ export function WorkshopEditor() {
             <input
               aria-label="Mots-clés"
               className={fieldClass}
-              placeholder="eberron, maison, protection"
+              placeholder="maison, campagne, protection"
               value={tags}
               onChange={(event) => setTags(event.target.value)}
             />

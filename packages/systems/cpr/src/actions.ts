@@ -14,9 +14,15 @@
  */
 import { produce } from "immer";
 import type { ContentPack, Ref } from "@polymorphe/core";
-import type { CprCharacter, CyberwareInstance, ItemInstance, Specialty } from "./character.ts";
-import { compute } from "./compute.ts";
-import type { CprContentEntry } from "./content.ts";
+import {
+  isHomebrewId,
+  type CprCharacter,
+  type CyberwareInstance,
+  type ItemInstance,
+  type Specialty,
+} from "./character.ts";
+import { compute, withHomebrew } from "./compute.ts";
+import { INVENTORY_TYPES, type CprContentEntry } from "./content.ts";
 import type { Effect } from "./effects.ts";
 import {
   MAX_LEVEL,
@@ -98,6 +104,26 @@ export type CprAction =
   | { type: "setDeathSavePenalty"; value: number }
   | { type: "addCriticalInjury"; text: string }
   | { type: "removeCriticalInjury"; index: number }
+  // ── Objets maison ──
+  /**
+   * Crée une entrée maison (identifiant `<type>:homebrew-…`) et l'ajoute : à
+   * l'inventaire pour une arme, une armure ou de l'équipement ; posée, avec
+   * l'Humanité perdue et son implant de base, pour un cyberimplant.
+   */
+  | {
+      type: "addHomebrew";
+      entry: CprContentEntry;
+      instanceId: string;
+      humanityLoss?: number;
+      parentId?: string;
+    }
+  /** Remplace une entrée maison : tous ses exemplaires en profitent. */
+  | { type: "updateHomebrew"; entry: CprContentEntry }
+  /**
+   * L'entrée maison a été publiée dans le workshop : ses exemplaires pointent
+   * désormais vers l'entrée publiée, et la copie maison disparaît.
+   */
+  | { type: "replaceHomebrew"; homebrewId: string; ref: Ref }
   /** Fait passer toutes les références à une entrée vers une autre révision. */
   | { type: "updateContentRef"; id: string; revision: number }
   | { type: "addCustomEffect"; label: string; effect: Effect }
@@ -110,12 +136,21 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-/** Toutes les références à du contenu que le personnage utilise. */
+/**
+ * Toutes les références à du contenu partagé que le personnage utilise. Les
+ * entrées maison, rangées dans le personnage, n'en font pas partie.
+ */
 export function collectRefs(character: CprCharacter): Ref[] {
   return [
     ...character.inventory.map((item) => item.ref),
     ...character.cyberware.map((implant) => implant.ref),
-  ];
+  ].filter((ref) => !isHomebrewId(ref.id));
+}
+
+/** Retire les entrées maison dont il ne reste aucun exemplaire. */
+function dropUnusedHomebrew(draft: CprCharacter): void {
+  const used = new Set([...draft.inventory, ...draft.cyberware].map((holder) => holder.ref.id));
+  draft.homebrew = draft.homebrew.filter((entry) => used.has(entry.id));
 }
 
 export function reduce(
@@ -235,6 +270,7 @@ export function reduce(
 
       case "removeItem":
         draft.inventory = draft.inventory.filter((item) => item.instanceId !== action.instanceId);
+        dropUnusedHomebrew(draft);
         break;
 
       case "updateItem": {
@@ -253,7 +289,7 @@ export function reduce(
         const item = draft.inventory.find(
           (candidate) => candidate.instanceId === action.instanceId,
         );
-        const entry = item && content.get(item.ref);
+        const entry = item && withHomebrew(character, content).get(item.ref);
         if (!item || entry?.type !== "armor") break;
         // Le PA ne descend pas sous 0.
         item.ablation = Math.min(entry.data.sp, item.ablation + Math.max(1, action.amount ?? 1));
@@ -288,7 +324,59 @@ export function reduce(
           (implant) =>
             implant.instanceId !== action.instanceId && implant.parentId !== action.instanceId,
         );
+        dropUnusedHomebrew(draft);
         break;
+
+      case "addHomebrew": {
+        const { entry } = action;
+        if (!entry.id.startsWith(`${entry.type}:homebrew-`)) break;
+        const taken = [...draft.inventory, ...draft.cyberware].some(
+          (holder) => holder.instanceId === action.instanceId,
+        );
+        if (taken) break;
+        if (!draft.homebrew.some((existing) => existing.id === entry.id)) {
+          draft.homebrew.push(entry);
+        }
+        const ref = { id: entry.id, revision: entry.revision };
+        if (entry.type === "cyberware") {
+          draft.cyberware.push({
+            instanceId: action.instanceId,
+            ref,
+            humanityLoss: Math.max(
+              0,
+              Math.round(action.humanityLoss ?? entry.data.humanityLoss.fixed),
+            ),
+            ...(action.parentId && { parentId: action.parentId }),
+          });
+        } else if ((INVENTORY_TYPES as readonly string[]).includes(entry.type)) {
+          draft.inventory.push({
+            instanceId: action.instanceId,
+            ref,
+            quantity: 1,
+            equipped: false,
+            ablation: 0,
+          });
+        }
+        break;
+      }
+
+      case "updateHomebrew": {
+        const index = draft.homebrew.findIndex((entry) => entry.id === action.entry.id);
+        // Le type ne change pas : les exemplaires sont rangés selon lui.
+        if (index === -1 || draft.homebrew[index]!.type !== action.entry.type) break;
+        // La révision ne change pas : l'entrée n'appartient qu'à ce personnage.
+        draft.homebrew[index] = { ...action.entry, revision: draft.homebrew[index]!.revision };
+        break;
+      }
+
+      case "replaceHomebrew": {
+        if (!draft.homebrew.some((entry) => entry.id === action.homebrewId)) break;
+        for (const holder of [...draft.inventory, ...draft.cyberware]) {
+          if (holder.ref.id === action.homebrewId) holder.ref = action.ref;
+        }
+        draft.homebrew = draft.homebrew.filter((entry) => entry.id !== action.homebrewId);
+        break;
+      }
 
       case "updateCyberware": {
         const implant = draft.cyberware.find(

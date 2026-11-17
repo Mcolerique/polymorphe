@@ -150,11 +150,27 @@ function lookup<Type extends CprContentEntry["type"]>(
   return entry as EntryOf<Type>;
 }
 
+/**
+ * Le contenu vu par un personnage : ses entrées maison d'abord, puis le
+ * contenu partagé.
+ */
+export function withHomebrew(
+  character: CprCharacter,
+  shared: ContentPack<CprContentEntry>,
+): ContentPack<CprContentEntry> {
+  if (character.homebrew.length === 0) return shared;
+  const homebrew = new Map(
+    character.homebrew.map((entry) => [`${entry.id}@${entry.revision}`, entry]),
+  );
+  return { get: (ref) => homebrew.get(`${ref.id}@${ref.revision}`) ?? shared.get(ref) };
+}
+
 export function compute(
   character: CprCharacter,
-  content: ContentPack<CprContentEntry>,
+  sharedContent: ContentPack<CprContentEntry>,
 ): CprDerived {
   const warnings: Warning[] = [];
+  const content = withHomebrew(character, sharedContent);
   const overrides = new Map(character.overrides.map(({ target, value }) => [target, value]));
   const usedOverrides = new Set<string>();
 

@@ -173,6 +173,7 @@ draconique) sont enregistrées comme simples choix.
 | `POST /workshop/:systemId/entries` | Création |
 | `PUT /workshop/:systemId/entries/:id` | Nouvelle révision (auteur) |
 | `POST …/:id/visibility`, `POST …/:id/archive` | Publier, archiver |
+| `POST /workshop/:systemId/import` | Import d'un pack, avec simulation (`dryRun`) |
 
 ### Schéma de base
 
@@ -455,9 +456,22 @@ inventé (`src/fixtures/street.ts`).
   (`setSkill`, `setRole`), sans PAM, et la progression (`improveSkill`,
   `improveRole`), un niveau à la fois, payée en PAM : 20 × niveau visé, double
   pour une compétence (x2), 60 × rang pour un rôle.
+- Entrées maison : une arme, une armure, de l'équipement ou un cyberimplant
+  absents du contenu se créent depuis la fiche (mêmes éditeurs que le
+  workshop). Rangées dans le personnage (`homebrew`, identifiants
+  `<type>:homebrew-…`), elles passent avant le contenu partagé et peuvent être
+  publiées dans le workshop ; la fiche pointe alors vers l'entrée publiée.
 - Contrôles des implants, en avertissement : option sans implant de base de
   sa catégorie, implant de base trop chargé, plus de 7 implants en
   cyberfashion, internes ou externes.
+
+### Packs de contenu
+
+Import en masse d'entrées du workshop depuis des fichiers JSON gardés hors du
+dépôt (dossier `packs/`, ignoré par Git) : `POST /workshop/:systemId/import`,
+avec simulation (`dryRun`), mise à jour des entrées de même type et de même nom
+de l'importateur, et refus de tout le pack à la première erreur. Format et
+marche à suivre dans [PACKS.md](PACKS.md).
 
 ## Ordre de construction
 

@@ -178,7 +178,14 @@ function Sheet({ stored, entries, extra }: Loaded) {
   const [tab, setTab] = useState<TabId>(stored.data.roles.length === 0 ? "progression" : "combat");
 
   const value = useMemo<CprSheetContextValue>(
-    () => ({ ...editor, content, entries, find: (id) => byId.get(id), mode }),
+    () => ({
+      ...editor,
+      content,
+      entries,
+      // Les entrées maison du personnage passent avant le contenu partagé.
+      find: (id) => editor.character.homebrew.find((entry) => entry.id === id) ?? byId.get(id),
+      mode,
+    }),
     [editor, content, entries, byId, mode],
   );
   const Panel = TABS.find((candidate) => candidate.id === tab)?.Panel ?? CombatTab;
