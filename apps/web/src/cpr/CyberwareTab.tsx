@@ -3,12 +3,14 @@
  * base, et la pose d'un nouvel implant avec sa perte d'Humanité.
  */
 import { useState } from "react";
-import type { EntryOf } from "@polymorphe/cpr";
+import { isHomebrewId, type EntryOf } from "@polymorphe/cpr";
 import { localize } from "../i18n.ts";
 import { Button, CommitNumber, cx, Select, SectionTitle } from "../ui.tsx";
 import { useCprSheet } from "./context.ts";
 import { CYBERWARE_CATEGORY_NAMES } from "./labels.ts";
+import { HomebrewForm } from "./HomebrewForm.tsx";
 import { Picker } from "./Picker.tsx";
+import { PublishHomebrew } from "./PublishHomebrew.tsx";
 
 type CyberwareEntry = EntryOf<"cyberware">;
 
@@ -64,13 +66,21 @@ function Install({ entry, onDone }: { entry: CyberwareEntry; onDone(): void }) {
         <Button
           variant="primary"
           onClick={() => {
-            dispatch({
-              type: "installCyberware",
+            const placement = {
               instanceId: crypto.randomUUID(),
-              ref: { id: entry.id, revision: entry.revision },
               humanityLoss: loss,
               ...(entry.data.requiresFoundation && parentId && { parentId }),
-            });
+            };
+            // Un implant créé sur la fiche s'enregistre avec sa pose.
+            dispatch(
+              isHomebrewId(entry.id)
+                ? { type: "addHomebrew", entry, ...placement }
+                : {
+                    type: "installCyberware",
+                    ref: { id: entry.id, revision: entry.revision },
+                    ...placement,
+                  },
+            );
             onDone();
           }}
         >
@@ -90,7 +100,16 @@ function Install({ entry, onDone }: { entry: CyberwareEntry; onDone(): void }) {
 }
 
 /** Une ligne d'implant, avec ses options en dessous. */
-function Implant({ instanceId, depth = 0 }: { instanceId: string; depth?: number }) {
+function Implant({
+  instanceId,
+  depth = 0,
+  onEdit,
+}: {
+  instanceId: string;
+  depth?: number;
+  /** Ouvre la modification d'un implant maison. */
+  onEdit(entryId: string): void;
+}) {
   const { character, sheet, dispatch } = useCprSheet();
   const line = sheet.cyberware.find((candidate) => candidate.instanceId === instanceId);
   if (!line) return null;
@@ -104,6 +123,11 @@ function Implant({ instanceId, depth = 0 }: { instanceId: string; depth?: number
     <li className={depth > 0 ? "ml-5" : undefined}>
       <div className="flex items-center gap-2 border-t border-neutral-100 py-1 text-sm">
         <span className="shrink-0 font-medium">{localize(line.name)}</span>
+        {isHomebrewId(line.itemId) && (
+          <span className="shrink-0 rounded bg-neutral-100 px-1 text-xs text-neutral-600">
+            maison
+          </span>
+        )}
         <span className="min-w-0 flex-1 truncate text-xs text-neutral-500">
           {CYBERWARE_CATEGORY_NAMES[line.category]}
         </span>
@@ -128,6 +152,14 @@ function Implant({ instanceId, depth = 0 }: { instanceId: string; depth?: number
             }
           />
         </label>
+        {isHomebrewId(line.itemId) && (
+          <>
+            <Button variant="ghost" className="shrink-0" onClick={() => onEdit(line.itemId)}>
+              Modifier
+            </Button>
+            <PublishHomebrew entryId={line.itemId} />
+          </>
+        )}
         <Button
           variant="ghost"
           aria-label={`Retirer ${localize(line.name)}`}
@@ -140,7 +172,12 @@ function Implant({ instanceId, depth = 0 }: { instanceId: string; depth?: number
       {children.length > 0 && (
         <ul>
           {children.map((child) => (
-            <Implant key={child.instanceId} instanceId={child.instanceId} depth={depth + 1} />
+            <Implant
+              key={child.instanceId}
+              instanceId={child.instanceId}
+              depth={depth + 1}
+              onEdit={onEdit}
+            />
           ))}
         </ul>
       )}
@@ -149,8 +186,11 @@ function Implant({ instanceId, depth = 0 }: { instanceId: string; depth?: number
 }
 
 export function CyberwareTab() {
-  const { sheet } = useCprSheet();
+  const { sheet, character, dispatch } = useCprSheet();
   const [chosen, setChosen] = useState<CyberwareEntry>();
+  // `null` : formulaire fermé ; `""` : création ; sinon l'implant maison modifié.
+  const [editing, setEditing] = useState<string | null>(null);
+  const edited = editing ? character.homebrew.find((entry) => entry.id === editing) : undefined;
   const known = new Set(sheet.cyberware.map((line) => line.instanceId));
   // En tête, les implants qui ne sont l'option d'aucun autre implant posé.
   const roots = sheet.cyberware.filter((line) => !line.parentId || !known.has(line.parentId));
@@ -166,9 +206,21 @@ export function CyberwareTab() {
       ) : (
         <ul>
           {roots.map((line) => (
-            <Implant key={line.instanceId} instanceId={line.instanceId} />
+            <Implant key={line.instanceId} instanceId={line.instanceId} onEdit={setEditing} />
           ))}
         </ul>
+      )}
+      {editing && (
+        <HomebrewForm
+          key={editing}
+          types={["cyberware"]}
+          {...(edited && { entry: edited })}
+          onCancel={() => setEditing(null)}
+          onSubmit={(entry) => {
+            dispatch({ type: "updateHomebrew", entry });
+            setEditing(null);
+          }}
+        />
       )}
       {limit.map((warning) => (
         <p key={warning.detail} className="mt-1 text-xs text-amber-700">
@@ -188,6 +240,22 @@ export function CyberwareTab() {
             `${CYBERWARE_CATEGORY_NAMES[entry.data.category]} · PH ${lossHint(entry)} · ${entry.data.price} ED`
           }
           onPick={setChosen}
+        />
+      )}
+      {!chosen && editing !== "" && (
+        <Button className="mt-2" onClick={() => setEditing("")}>
+          Créer un implant absent de la liste
+        </Button>
+      )}
+      {editing === "" && (
+        <HomebrewForm
+          types={["cyberware"]}
+          onCancel={() => setEditing(null)}
+          onSubmit={(entry) => {
+            // L'implant créé passe à la pose : Humanité perdue, implant de base.
+            setEditing(null);
+            setChosen(entry as CyberwareEntry);
+          }}
         />
       )}
     </>
