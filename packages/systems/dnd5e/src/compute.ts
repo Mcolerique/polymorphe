@@ -23,7 +23,13 @@ import {
 } from "@polymorphe/core";
 import type { Dnd5eCharacter, ItemInstance, LevelEntry } from "./character.ts";
 import type { ChoiceOwner } from "./actions.ts";
-import type { Choice, Dnd5eContentEntry, EntryOf, Feature } from "./content.ts";
+import {
+  parseEntryAnswer,
+  type Choice,
+  type Dnd5eContentEntry,
+  type EntryOf,
+  type Feature,
+} from "./content.ts";
 import type { Effect, Flag } from "./effects.ts";
 import {
   ABILITIES,
@@ -66,6 +72,12 @@ export type OfferedChoice = {
   featureName: LocalizedText;
   /** Où les réponses sont stockées, pour l'action `setChoice`. */
   owner: ChoiceOwner;
+  /**
+   * Clé des réponses chez ce propriétaire. C'est l'identifiant du choix, sauf
+   * pour un choix porté par un don : la clé est alors préfixée par le choix
+   * qui a désigné le don, pour que deux dons ne se mélangent pas.
+   */
+  key: string;
   choice: Choice;
   values: string[];
 };
@@ -184,11 +196,18 @@ export function compute(
   };
 
   /** Active une capacité : ses effets fixes, puis ceux des choix déjà faits. */
+  /**
+   * Active une capacité : ses effets fixes, puis ce qu'apportent les réponses
+   * déjà données à ses choix.
+   *
+   * @param prefix préfixe des clés de réponse, pour les capacités d'un don
+   */
   const addFeature = (
     entryId: string,
     feature: Feature,
     owner: ChoiceOwner,
     answers: Record<string, string[]>,
+    prefix = "",
   ) => {
     const source = `${entryId}#${feature.id}`;
     features.push({
@@ -197,22 +216,66 @@ export function compute(
       ...(feature.description ? { description: feature.description } : {}),
     });
     for (const effect of feature.effects) collected.push({ effect, source });
+
+    // Un choix est complet quand il a toutes ses réponses ; un groupe
+    // d'alternatives l'est dès que l'un de ses choix l'est.
+    const complete = new Map<string, boolean>();
+    const incomplete: { key: string; choice: Choice; chosen: number }[] = [];
+
     for (const choice of feature.choices) {
-      const chosen = (answers[choice.id] ?? []).slice(0, choice.count);
-      choices.push({ source, featureName: feature.name, owner, choice, values: chosen });
-      if (chosen.length < choice.count) {
-        pendingChoices.push({
-          source,
-          choiceId: choice.id,
-          expected: choice.count,
-          chosen: chosen.length,
-        });
+      const key = prefix + choice.id;
+      const chosen = (answers[key] ?? []).slice(0, choice.count);
+      choices.push({ source, featureName: feature.name, owner, key, choice, values: chosen });
+      const done = chosen.length >= choice.count;
+      if (choice.group) {
+        complete.set(choice.group, (complete.get(choice.group) ?? false) || done);
       }
+      if (!done) incomplete.push({ key, choice, chosen: chosen.length });
+
       for (const answer of chosen) {
         for (const template of choice.effects) {
           collected.push({ effect: instantiate(template, answer), source });
         }
+        // Option qui apporte sa propre capacité (style de combat…).
+        const option = choice.features?.find((candidate) => candidate.id === answer);
+        if (option) {
+          const optionSource = `${source}/${option.id}`;
+          features.push({
+            id: optionSource,
+            name: option.name,
+            ...(option.description ? { description: option.description } : {}),
+          });
+          for (const effect of option.effects) collected.push({ effect, source: optionSource });
+        }
+        // Entrée de contenu désignée (un don) : toutes ses capacités s'ajoutent.
+        if (choice.entryType) {
+          const ref = parseEntryAnswer(answer);
+          const entry = ref && lookup(ref, choice.entryType);
+          if (entry) {
+            features.push({
+              id: entry.id,
+              name: entry.name,
+              ...(entry.data.description ? { description: entry.data.description } : {}),
+            });
+            for (const entryFeature of entry.data.features) {
+              addFeature(entry.id, entryFeature, owner, answers, `${key}/${entry.id}/`);
+            }
+          }
+        }
       }
+    }
+
+    // Un choix d'un groupe déjà résolu par une autre alternative n'est pas en attente.
+    for (const { key, choice, chosen } of incomplete) {
+      if (choice.group && complete.get(choice.group)) continue;
+      // Un groupe non résolu n'est signalé qu'une fois, par son premier choix.
+      if (
+        choice.group &&
+        incomplete.find((other) => other.choice.group === choice.group)?.key !== key
+      ) {
+        continue;
+      }
+      pendingChoices.push({ source, choiceId: key, expected: choice.count, chosen });
     }
   };
 
@@ -340,6 +403,7 @@ export function compute(
     if (effect.when === "no_armor" && armor) continue;
     if (effect.when === "no_shield" && shield) continue;
     if (effect.when === "no_armor_or_shield" && (armor || shield)) continue;
+    if (effect.when === "armor" && !armor) continue;
     switch (effect.type) {
       case "bonus":
       case "base": {

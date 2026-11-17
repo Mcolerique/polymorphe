@@ -20,6 +20,7 @@ export * from "./character.ts";
 export * from "./compute.ts";
 export * from "./content.ts";
 export * from "./effects.ts";
+export * from "./progression.ts";
 export * from "./rules.ts";
 
 /** Le système D&D 5e, tel que l'application le charge. */

@@ -12,7 +12,7 @@
  * (objet inconnu, emplacement déjà vide) est ignorée et renvoie le personnage
  * tel quel.
  */
-import { produce } from "immer";
+import { current, produce } from "immer";
 import type { ContentPack, Ref } from "@polymorphe/core";
 import type { Dnd5eCharacter, ItemInstance, LevelEntry, SpellEntry } from "./character.ts";
 import { compute } from "./compute.ts";
@@ -39,6 +39,18 @@ export type Dnd5eAction =
   | { type: "setChoice"; owner: ChoiceOwner; choiceId: string; values: string[] }
   // ── Niveaux ──
   | { type: "addLevel"; class: Ref; hp: LevelEntry["hp"] }
+  /**
+   * Montée de niveau complète, en une seule étape d'historique : le niveau,
+   * sa sous-classe éventuelle et les réponses à ses choix. Les PV actuels
+   * augmentent d'autant que le maximum.
+   */
+  | {
+      type: "levelUp";
+      class: Ref;
+      hp: LevelEntry["hp"];
+      subclass?: Ref;
+      choices: Record<string, string[]>;
+    }
   | { type: "removeLastLevel" }
   | { type: "setLevelHp"; index: number; hp: LevelEntry["hp"] }
   /** Pose la sous-classe sur un niveau, et la retire des autres niveaux de la même classe. */
@@ -148,6 +160,21 @@ export function reduce(
           draft.levels.push({ class: action.class, hp: action.hp, choices: {} });
         }
         break;
+
+      case "levelUp": {
+        if (draft.levels.length >= 20) break;
+        draft.levels.push({
+          class: action.class,
+          hp: action.hp,
+          choices: action.choices,
+          ...(action.subclass ? { subclass: action.subclass } : {}),
+        });
+        // Le calcul se fait sur l'état final, hors du brouillon d'Immer.
+        const after = compute(current(draft), content);
+        const gained = after.hpMax.total - sheet().hpMax.total;
+        state.hp.current = Math.max(state.hp.current + gained, 0);
+        break;
+      }
 
       case "removeLastLevel":
         draft.levels.pop();

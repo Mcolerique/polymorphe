@@ -36,8 +36,15 @@ import {
  * - `no_armor` : le personnage ne porte pas d'armure
  * - `no_shield` : le personnage ne porte pas de bouclier
  * - `no_armor_or_shield` : ni armure ni bouclier
+ * - `armor` : le personnage porte une armure (style de combat Défense)
  */
-export const whenSchema = z.enum(["attuned", "no_armor", "no_shield", "no_armor_or_shield"]);
+export const whenSchema = z.enum([
+  "attuned",
+  "no_armor",
+  "no_shield",
+  "no_armor_or_shield",
+  "armor",
+]);
 export type When = z.infer<typeof whenSchema>;
 
 /** Champ commun ajouté à tous les effets. */
