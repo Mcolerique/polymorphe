@@ -1,0 +1,96 @@
+/**
+ * Éléments communs aux formulaires de compte : champ étiqueté et envoi avec
+ * affichage de l'erreur renvoyée par l'API.
+ */
+import { useState, type FormEvent, type ReactNode } from "react";
+import { ApiError } from "../api.ts";
+import { Button, Card } from "../ui.tsx";
+
+export function Field({
+  label,
+  name,
+  type = "text",
+  autoComplete,
+  hint,
+}: {
+  label: string;
+  name: string;
+  type?: string;
+  autoComplete?: string;
+  hint?: string;
+}) {
+  return (
+    <label className="flex flex-col gap-1 text-sm">
+      <span className="font-medium">{label}</span>
+      <input
+        name={name}
+        type={type}
+        autoComplete={autoComplete}
+        required
+        className="rounded-md border border-neutral-300 px-2 py-1.5 focus:border-neutral-500 focus:outline-none"
+      />
+      {hint && <span className="text-xs text-neutral-500">{hint}</span>}
+    </label>
+  );
+}
+
+/**
+ * Formulaire de compte : lit les champs, appelle `onSubmit` et affiche le
+ * message d'erreur de l'API en cas d'échec.
+ */
+export function AccountForm({
+  title,
+  intro,
+  submitLabel,
+  onSubmit,
+  children,
+}: {
+  title: string;
+  intro?: ReactNode;
+  submitLabel: string;
+  onSubmit(values: Record<string, string>): Promise<void>;
+  children: ReactNode;
+}) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const values = Object.fromEntries(
+      [...new FormData(event.currentTarget)].map(([key, value]) => [key, String(value)]),
+    );
+    setBusy(true);
+    setError("");
+    try {
+      await onSubmit(values);
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError
+          ? cause.message
+          : "Le serveur ne répond pas. Réessayez plus tard.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className="mx-auto max-w-sm p-6 pt-16">
+      <Card className="p-5">
+        <h1 className="mb-1 text-xl font-bold">{title}</h1>
+        {intro && <div className="mb-4 text-sm text-neutral-600">{intro}</div>}
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          {children}
+          {error && (
+            <p role="alert" className="text-sm text-red-700">
+              {error}
+            </p>
+          )}
+          <Button variant="primary" type="submit" disabled={busy} className="py-1.5">
+            {busy ? "Un instant…" : submitLabel}
+          </Button>
+        </form>
+      </Card>
+    </main>
+  );
+}

@@ -54,7 +54,76 @@ async function request<Result>(method: string, path: string, body?: unknown): Pr
   return payload as Result;
 }
 
+/** L'utilisateur connecté. */
+export type SessionUser = { id: string; name: string; email: string; role: "admin" | "user" };
+
+/** Une invitation, telle que l'administration la liste. */
+export type Invite = {
+  id: string;
+  note: string;
+  createdAt: string;
+  expiresAt: string;
+  usedAt: string | null;
+  usedBy: string | null;
+};
+
+/** Un compte, tel que l'administration le liste. */
+export type UserSummary = {
+  id: string;
+  name: string;
+  email: string;
+  role: "admin" | "user";
+  createdAt: string;
+};
+
 export const api = {
+  // ── Comptes ──
+  status(): Promise<{ user: SessionUser | null; setupRequired: boolean }> {
+    return request("GET", "/auth/status");
+  },
+  async setup(account: { name: string; email: string; password: string }): Promise<void> {
+    await request("POST", "/auth/setup", account);
+  },
+  async login(credentials: { email: string; password: string }): Promise<void> {
+    await request("POST", "/auth/login", credentials);
+  },
+  async logout(): Promise<void> {
+    await request("POST", "/auth/logout");
+  },
+  /** Vérifie qu'un lien d'invitation est encore valable (sinon `ApiError` 404). */
+  async checkInvite(token: string): Promise<void> {
+    await request("GET", `/auth/invites/${encodeURIComponent(token)}`);
+  },
+  async register(account: {
+    token: string;
+    name: string;
+    email: string;
+    password: string;
+  }): Promise<void> {
+    await request("POST", "/auth/register", account);
+  },
+  async changePassword(passwords: { current: string; next: string }): Promise<void> {
+    await request("POST", "/auth/password", passwords);
+  },
+
+  // ── Administration ──
+  async invites(): Promise<Invite[]> {
+    return (await request<{ invites: Invite[] }>("GET", "/admin/invites")).invites;
+  },
+  /** Crée une invitation ; le jeton n'est connu qu'à ce moment-là. */
+  createInvite(
+    note: string,
+  ): Promise<{ invite: { id: string; expiresAt: string }; token: string }> {
+    return request("POST", "/admin/invites", { note });
+  },
+  async revokeInvite(id: string): Promise<void> {
+    await request("DELETE", `/admin/invites/${id}`);
+  },
+  async users(): Promise<UserSummary[]> {
+    return (await request<{ users: UserSummary[] }>("GET", "/admin/users")).users;
+  },
+
+  // ── Contenu et personnages ──
   /** Contenu de jeu visible pour un système, à sa révision courante. */
   async content<Entry extends ContentEntry>(systemId: string): Promise<Entry[]> {
     const { entries } = await request<{ entries: Entry[] }>("GET", `/systems/${systemId}/content`);

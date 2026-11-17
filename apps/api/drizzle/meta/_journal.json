@@ -15,6 +15,13 @@
       "when": 1794867222636,
       "tag": "0001_awesome_shadow_king",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794905738521,
+      "tag": "0002_loud_proteus",
+      "breakpoints": true
     }
   ]
 }
