@@ -8,6 +8,7 @@ import { Button, Card, CommitInput, cx } from "../ui.tsx";
 import { Abilities } from "./Abilities.tsx";
 import { SheetContext, useSheet, type SheetContextValue } from "./context.ts";
 import { entryName } from "./labels.ts";
+import { LevelUp } from "./LevelUp.tsx";
 import { ShortRest } from "./ShortRest.tsx";
 import { BuildTab } from "./tabs/BuildTab.tsx";
 import { CombatTab } from "./tabs/CombatTab.tsx";
@@ -46,7 +47,8 @@ const STATUS_LABELS: Record<SaveStatus, string> = {
 
 /** Bandeau : identité, annulation, repos et état de la sauvegarde. */
 function Header({ onShortRest }: { onShortRest(): void }) {
-  const { character, sheet, status, dispatch, undo, redo, canUndo, canRedo, find } = useSheet();
+  const { character, sheet, status, dispatch, undo, redo, canUndo, canRedo, find, openLevelUp } =
+    useSheet();
 
   // « Barde 5 · Ensorceleur 1 · Changelin · Artiste »
   const summary = [
@@ -115,6 +117,14 @@ function Header({ onShortRest }: { onShortRest(): void }) {
       </Button>
       <Button onClick={onShortRest}>Repos court</Button>
       <Button onClick={() => dispatch({ type: "longRest" })}>Repos long</Button>
+      <Button
+        variant="primary"
+        onClick={openLevelUp}
+        disabled={character.levels.length >= 20}
+        title={character.levels.length >= 20 ? "Niveau maximum atteint" : undefined}
+      >
+        Monter de niveau
+      </Button>
     </header>
   );
 }
@@ -163,17 +173,28 @@ function Sheet({ stored, entries }: Loaded) {
   const [tab, setTab] = useState<TabId>(stored.data.levels.length === 0 ? "build" : "combat");
 
   const value = useMemo<SheetContextValue>(
-    () => ({ ...editor, content, entries, find: (id) => byId.get(id) }),
+    () => ({
+      ...editor,
+      content,
+      entries,
+      find: (id) => byId.get(id),
+      openLevelUp: () => setPanel("level"),
+    }),
     [editor, content, entries, byId],
   );
-  const [resting, setResting] = useState(false);
+  // Un seul panneau ouvert à la fois : repos court ou montée de niveau.
+  const [panel, setPanel] = useState<"rest" | "level" | null>(null);
   const Panel = TABS.find((candidate) => candidate.id === tab)?.Panel ?? CombatTab;
 
   return (
     <SheetContext.Provider value={value}>
       <main className="mx-auto flex max-w-7xl flex-col gap-3 p-4">
-        <Header onShortRest={() => setResting(true)} />
-        {resting && <ShortRest onClose={() => setResting(false)} />}
+        <Header onShortRest={() => setPanel("rest")} />
+        {panel === "rest" && <ShortRest onClose={() => setPanel(null)} />}
+        {/* La clé recrée l'assistant à chaque ouverture : il repart d'un brouillon vierge. */}
+        {panel === "level" && (
+          <LevelUp key={editor.character.levels.length} onClose={() => setPanel(null)} />
+        )}
         <Notices onOpenBuild={() => setTab("build")} />
         <Vitals />
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">

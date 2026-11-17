@@ -64,6 +64,12 @@ export const SRD_EFFECTS: Record<string, EffectInput[]> = {
   "indomitable-2-uses": [resource("indomitable", "2", "long_rest")],
   "indomitable-3-uses": [resource("indomitable", "3", "long_rest")],
 
+  // ── Styles de combat (Défense : +1 à la CA en armure) ──
+  // Les autres styles dépendent de l'arme tenue ou de la situation : texte seul.
+  "fighter-fighting-style-defense": [{ type: "bonus", target: "ac", value: "1", when: "armor" }],
+  "fighting-style-defense": [{ type: "bonus", target: "ac", value: "1", when: "armor" }],
+  "ranger-fighting-style-defense": [{ type: "bonus", target: "ac", value: "1", when: "armor" }],
+
   // ── Moine ──
   "monk-unarmored-defense": [
     { type: "base", target: "ac", value: "10 + mod.dex + mod.wis", when: "no_armor_or_shield" },

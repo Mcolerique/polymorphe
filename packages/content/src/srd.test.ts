@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import { slugOf } from "@polymorphe/core";
 import {
   ABILITIES,
+  compareSheets,
   compute,
   createCharacter,
+  entryAnswer,
+  meetsPrerequisites,
+  reduce,
   SKILLS,
   type Dnd5eCharacter,
   type Dnd5eContentEntry,
@@ -84,7 +88,13 @@ describe("contenu du SRD", () => {
   });
 
   it("applique tous les effets écrits à la main à une capacité existante", () => {
-    const featureIds = new Set(allFeatures().map((feature) => feature.id));
+    // Les effets peuvent viser une capacité ou une option de choix (style de combat).
+    const featureIds = new Set(
+      allFeatures().flatMap((feature) => [
+        feature.id,
+        ...feature.choices.flatMap((choice) => (choice.features ?? []).map((option) => option.id)),
+      ]),
+    );
     expect(Object.keys(SRD_EFFECTS).filter((id) => !featureIds.has(id))).toEqual([]);
   });
 
@@ -248,5 +258,109 @@ describe("personnages construits avec le SRD", () => {
     // Demi-orc : Force +2, donc 17 (+3), plus la maîtrise de +3.
     expect(sheet.attacks[0]?.attack.total).toBe(6);
     expect(sheet.skills.intimidation.proficiency).toBe("full");
+  });
+});
+
+describe("options à effets, dons et montée de niveau", () => {
+  /** Guerrier humain de niveau donné, en cotte de mailles. */
+  const fighter = (levels: number): Dnd5eCharacter =>
+    build({
+      race: "race:human",
+      classId: "class:fighter",
+      levels,
+      hitDie: 10,
+      abilities: { str: 15, dex: 12, con: 14, int: 10, wis: 10, cha: 8 },
+      equipped: ["item:chain-mail"],
+    });
+
+  it("applique le style de combat Défense, seulement en armure", () => {
+    const character = fighter(1);
+    character.levels[0]!.choices = { option: ["fighter-fighting-style-defense"] };
+    const armored = compute(character, pack);
+    expect(armored.ac.total).toBe(17);
+    expect(armored.features.map((feature) => feature.id)).toContain(
+      "class:fighter#fighter-fighting-style/fighter-fighting-style-defense",
+    );
+    character.inventory = [];
+    expect(compute(character, pack).ac.total).toBe(11);
+  });
+
+  it("donne au drakéide la résistance de son ascendance", () => {
+    const character = build({
+      race: "race:dragonborn",
+      classId: "class:fighter",
+      levels: 1,
+      hitDie: 10,
+      abilities: { str: 15, dex: 12, con: 14, int: 10, wis: 10, cha: 8 },
+    });
+    character.race!.choices = { option: ["draconic-ancestry-red"] };
+    const sheet = compute(character, pack);
+    expect(sheet.grants).toContainEqual(
+      expect.objectContaining({ kind: "resistance", value: "fire" }),
+    );
+  });
+
+  it("accepte un don à la place de l'amélioration de caractéristiques", () => {
+    const character = fighter(4);
+    const before = compute(character, pack);
+    // Le groupe d'alternatives n'est signalé qu'une fois.
+    expect(
+      before.pendingChoices.filter((choice) => choice.source.includes("ability-score-improvement")),
+    ).toHaveLength(1);
+
+    character.levels[3]!.choices = { feat: [entryAnswer({ id: "feat:grappler", revision: 1 })] };
+    const after = compute(character, pack);
+    expect(after.features.map((feature) => feature.id)).toContain("feat:grappler");
+    expect(
+      after.pendingChoices.filter((choice) => choice.source.includes("ability-score-improvement")),
+    ).toEqual([]);
+    expect(after.abilities.str.score.total).toBe(16);
+  });
+
+  it("monte de niveau en une action et décrit ce qui change", () => {
+    const character = build({
+      race: "race:human",
+      classId: "class:wizard",
+      levels: 2,
+      hitDie: 6,
+      abilities: { str: 8, dex: 14, con: 13, int: 15, wis: 12, cha: 10 },
+    });
+    character.state.hp.current = 10;
+    const before = compute(character, pack);
+    const leveled = reduce(
+      character,
+      {
+        type: "levelUp",
+        class: { id: "class:wizard", revision: 1 },
+        hp: { mode: "rolled", value: 3 },
+        choices: {},
+      },
+      pack,
+    );
+    const after = compute(leveled, pack);
+    // 3 au dé + 2 de Constitution : les PV actuels suivent le maximum.
+    expect(after.hpMax.total - before.hpMax.total).toBe(5);
+    expect(leveled.state.hp.current).toBe(15);
+
+    const changes = compareSheets(before, after);
+    expect(changes.level).toEqual({ before: 2, after: 3 });
+    expect(changes.slots).toEqual([
+      { level: 1, before: 3, after: 4 },
+      { level: 2, before: 0, after: 2 },
+    ]);
+    expect(changes.proficiencyBonus).toBeUndefined();
+  });
+
+  it("vérifie les prérequis de multiclassage", () => {
+    const classes = new Map(
+      entries.flatMap((entry) => (entry.type === "class" ? [[entry.id, entry]] : [])),
+    );
+    const fighterPrerequisites = classes.get("class:fighter")!.data.multiclassPrerequisites;
+    const monkPrerequisites = classes.get("class:monk")!.data.multiclassPrerequisites;
+    const scores = { str: 8, dex: 13, con: 10, int: 10, wis: 12, cha: 10 };
+    // Guerrier : Force ou Dextérité 13. Moine : Dextérité et Sagesse 13.
+    expect(meetsPrerequisites(fighterPrerequisites, scores)).toBe(true);
+    expect(meetsPrerequisites(monkPrerequisites, scores)).toBe(false);
+    expect(classes.get("class:wizard")!.data.subclassLevel).toBe(2);
   });
 });

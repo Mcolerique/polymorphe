@@ -9,6 +9,24 @@ import { contentEntryBaseSchema, localizedTextSchema } from "@polymorphe/core";
 import { effectSchema } from "./effects.ts";
 import { ABILITIES, CASTER_PROGRESSIONS } from "./rules.ts";
 
+/** Prérequis de caractéristique : `{ ability: "cha", minimum: 13 }`. */
+const abilityMinimumSchema = z.object({ ability: z.enum(ABILITIES), minimum: z.number().int() });
+
+/**
+ * Prérequis de caractéristiques : chaque élément de la liste doit être
+ * rempli, et un élément l'est si l'un de ses minimums est atteint. Le
+ * guerrier demande ainsi `[[Force 13, Dextérité 13]]` : l'un ou l'autre.
+ */
+export const prerequisitesSchema = z.array(z.array(abilityMinimumSchema)).default([]);
+
+/** Une option de choix qui apporte ses propres effets. Pas de choix imbriqué. */
+export const optionFeatureSchema = z.object({
+  id: z.string().min(1),
+  name: localizedTextSchema,
+  description: localizedTextSchema.optional(),
+  effects: z.array(effectSchema).default([]),
+});
+
 /**
  * Un choix laissé au joueur. Le contenu décrit le choix, le personnage ne
  * stocke que les réponses.
@@ -18,8 +36,18 @@ import { ABILITIES, CASTER_PROGRESSIONS } from "./rules.ts";
  * `{ type: "proficiency", target: "$choice", level: "expertise" }` avec des
  * options comme `skill:persuasion`.
  *
- * Un choix sans effets ne fait qu'enregistrer la réponse (style de combat,
- * ascendance draconique) : la fiche l'affiche, le calcul n'en tient pas compte.
+ * Une réponse peut aussi apporter des capacités entières :
+ * - `features` : chaque option est une petite capacité avec ses effets (styles
+ *   de combat, ascendance draconique) ;
+ * - `entryType` : chaque option est une entrée de contenu, par exemple un don,
+ *   dont toutes les capacités s'ajoutent. La réponse s'écrit alors
+ *   `identifiant@révision` (voir `entryAnswer`).
+ *
+ * Des choix qui partagent un même `group` sont des alternatives : en répondre
+ * à un seul suffit (améliorer ses caractéristiques ou prendre un don).
+ *
+ * Un choix sans effets ni capacités ne fait qu'enregistrer la réponse : la
+ * fiche l'affiche, le calcul n'en tient pas compte.
  */
 export const choiceSchema = z.object({
   /** Unique au sein de l'entrée de contenu. */
@@ -32,8 +60,26 @@ export const choiceSchema = z.object({
   /** Vrai si une même réponse peut être donnée plusieurs fois (+2 à une caractéristique). */
   repeatable: z.boolean().default(false),
   effects: z.array(effectSchema).default([]),
+  /** Capacités apportées par chaque option ; les options sont alors leurs identifiants. */
+  features: z.array(optionFeatureSchema).optional(),
+  /** Type d'entrée de contenu parmi lesquelles choisir. */
+  entryType: z.enum(["feat"]).optional(),
+  /** Nom du groupe d'alternatives auquel ce choix appartient. */
+  group: z.string().optional(),
 });
 export type Choice = z.infer<typeof choiceSchema>;
+
+/** Réponse à un choix d'entrée de contenu : `feat:grappler@1`. */
+export function entryAnswer(ref: { id: string; revision: number }): string {
+  return `${ref.id}@${ref.revision}`;
+}
+
+/** Relit une réponse écrite par `entryAnswer`, ou `undefined` si elle est mal formée. */
+export function parseEntryAnswer(answer: string): { id: string; revision: number } | undefined {
+  const match = /^(.+)@(\d+)$/.exec(answer);
+  if (!match?.[1] || !match[2]) return undefined;
+  return { id: match[1], revision: Number(match[2]) };
+}
 
 /** Une capacité : trait racial, aptitude de classe, etc. */
 export const featureSchema = z.object({
@@ -96,6 +142,10 @@ const classSchema = contentEntryBaseSchema.extend({
     /** Nombre de faces du dé de vie : 6, 8, 10 ou 12. */
     hitDie: z.number().int().positive(),
     spellcasting: spellcastingSchema.optional(),
+    /** Niveau de classe auquel la sous-classe se choisit. */
+    subclassLevel: z.number().int().min(1).max(20).optional(),
+    /** Caractéristiques requises pour prendre cette classe en multiclassage. */
+    multiclassPrerequisites: prerequisitesSchema,
     features: z.array(featureSchema).default([]),
   }),
 });
@@ -112,11 +162,12 @@ const subclassSchema = contentEntryBaseSchema.extend({
   }),
 });
 
-/** Un don. Son branchement dans le calcul viendra avec la montée de niveau. */
+/** Un don : ses capacités s'ajoutent quand un choix d'entrée le désigne. */
 const featSchema = contentEntryBaseSchema.extend({
   type: z.literal("feat"),
   data: z.object({
     description: localizedTextSchema.optional(),
+    prerequisites: prerequisitesSchema,
     features: z.array(featureSchema).default([]),
   }),
 });
