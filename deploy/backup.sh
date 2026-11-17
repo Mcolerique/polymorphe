@@ -10,7 +10,7 @@
 # déduplique bien mieux un texte qui change peu d'un jour à l'autre.
 #
 # À lancer juste avant restic, idéalement en tête du script de sauvegarde :
-#   /opt/stacks/polymorphe/backup.sh
+#   /chemin/de/la/pile/backup.sh
 #
 # Restaurer (application arrêtée) :
 #   docker exec -i polymorphe-db psql -U polymorphe polymorphe < backups/polymorphe.sql

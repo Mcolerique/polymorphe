@@ -1,4 +1,4 @@
-# Pile de production de Polymorphe, à placer dans /opt/stacks/polymorphe.
+# Pile de production de Polymorphe, à placer dans le dossier de la pile.
 #
 # - app : l'application (API et front), sur 127.0.0.1:3020 ; Caddy la publie.
 # - db  : PostgreSQL, ses données dans ./db.
