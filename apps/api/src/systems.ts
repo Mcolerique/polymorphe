@@ -8,6 +8,7 @@
 import type { z } from "zod";
 import type { ContentEntry, SystemModule } from "@polymorphe/core";
 import { loadDnd5eSrd } from "@polymorphe/content";
+import { avatar, contentEntrySchema as avatarContentSchema } from "@polymorphe/avatar";
 import { contentEntrySchema as cprContentSchema, cpr } from "@polymorphe/cpr";
 import { contentEntrySchema, dnd5e } from "@polymorphe/dnd5e";
 
@@ -46,6 +47,17 @@ const SYSTEMS: StoredSystem[] = [
     loadContent: () => [],
     contentSchema: cprContentSchema,
     workshopTypes: ["weapon", "armor", "cyberware", "gear"],
+  },
+  {
+    id: avatar.id,
+    schemaVersion: avatar.schemaVersion,
+    schema: avatar.schema,
+    create: avatar.create,
+    nameOf: (data) => avatar.nameOf(avatar.schema.parse(data)),
+    // Aucun contenu libre de droits : livrets et techniques viennent du workshop.
+    loadContent: () => [],
+    contentSchema: avatarContentSchema,
+    workshopTypes: ["playbook", "technique"],
   },
 ];
 

@@ -214,6 +214,9 @@ importers:
       '@hono/zod-validator':
         specifier: ^0.9.1
         version: 0.9.1(hono@4.13.18)(zod@4.6.7)
+      '@polymorphe/avatar':
+        specifier: workspace:*
+        version: link:../../packages/systems/avatar
       '@polymorphe/content':
         specifier: workspace:*
         version: link:../../packages/content
@@ -310,6 +313,18 @@ importers:
 
   packages/core:
     dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/systems/avatar:
+    dependencies:
+      '@polymorphe/core':
+        specifier: workspace:*
+        version: link:../../core
+      immer:
+        specifier: ^11.2.10
+        version: 11.2.10
       zod:
         specifier: ^4.6.7
         version: 4.6.7

@@ -27,8 +27,8 @@ Une liste d'entrées, ou un objet qui précise le système :
 ```
 
 - `type` : un type que le workshop du système sait créer (Cyberpunk RED :
-  `weapon`, `armor`, `cyberware`, `gear` ; D&D 5e : `item`, `spell`, `race`,
-  `subrace`, `monster`).
+  `weapon`, `armor`, `cyberware`, `gear` ; Avatar Legends : `playbook`,
+  `technique` ; D&D 5e : `item`, `spell`, `race`, `subrace`, `monster`).
 - `name` : un texte, ou `{ "en": "…", "fr": "…" }`.
 - `tags` : facultatif.
 - `data` : les champs de l'éditeur du workshop. Les champs facultatifs ont une
@@ -51,6 +51,16 @@ pour un bonus, `{ "type": "base", "target": "skill:pick_lock", "value": "3" }`
 pour une puce de compétence. Cibles : `stat:<carac>`, `skill:<compétence>`,
 `initiative`, `hp`, `humanity`, `armor:head`, `armor:body` (identifiants dans
 `packages/systems/cpr/src/rules.ts`).
+
+## Avatar Legends : champs de `data`
+
+| Type        | Champs principaux |
+| ----------- | ----------------- |
+| `playbook`  | `stats` (`creativity`, `focus`, `harmony`, `passion`), `principles` (deux textes, le premier côté positif de l'équilibre), `feature` (`name`, `description`), `moves` (`id`, `name`, `description`, `effects`), `demeanors`, `historyQuestions`, `connections`, `momentOfBalance`, `growthQuestion`, `description` |
+| `technique` | `approach` (`defend_maneuver`, `advance_attack`, `evade_observe`), `training` (`water`, `earth`, `fire`, `air`, `weapons`, `technology`, `universal`, `group`), `rare`, `description` |
+
+Une manœuvre qui augmente une caractéristique porte l'effet
+`{ "type": "bonus", "target": "stat:passion", "value": "1" }`.
 
 ## Import
 
