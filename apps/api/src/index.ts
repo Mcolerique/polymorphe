@@ -1,5 +1,5 @@
 import { serve } from "@hono/node-server";
-import { createApp } from "./app.ts";
+import { createServer } from "./server.ts";
 import { syncSystemContent } from "./content.ts";
 import { openDatabase } from "./database.ts";
 import { systems } from "./systems.ts";
@@ -8,6 +8,8 @@ import { systems } from "./systems.ts";
 // - PORT : port d'écoute (3000 par défaut)
 // - DATABASE_URL : serveur PostgreSQL (production)
 // - PGLITE_DIR : dossier de la base embarquée quand DATABASE_URL est absent
+// - STATIC_DIR : dossier du front compilé ; s'il est donné (production), l'API
+//   passe sous `/api` et le front est servi par le même processus
 const port = Number(process.env.PORT ?? 3000);
 const database = await openDatabase({
   url: process.env.DATABASE_URL,
@@ -36,6 +38,7 @@ for (const system of systems.values()) {
   if (written) console.log(`Contenu officiel mis à jour : ${system.id}`);
 }
 
-running.server = serve({ fetch: createApp(database.db).fetch, port }, (info) => {
-  console.log(`API Polymorphe à l'écoute sur http://localhost:${info.port}`);
+const app = createServer(database.db, process.env.STATIC_DIR);
+running.server = serve({ fetch: app.fetch, port }, (info) => {
+  console.log(`Polymorphe à l'écoute sur http://localhost:${info.port}`);
 });
