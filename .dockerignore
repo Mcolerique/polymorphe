@@ -1,0 +1,11 @@
+# Ce qui n'a rien à faire dans l'image : dépendances et compilations locales
+# (refaites dans l'image), données de développement, historique Git.
+**/node_modules
+**/dist
+**/.data
+**/.cache
+**/coverage
+.git
+.forgejo
+.claude
+deploy/.env

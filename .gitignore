@@ -12,3 +12,6 @@ coverage/
 
 # Base de données locale de développement (PGlite)
 .data/
+
+# Secrets de déploiement
+deploy/.env
