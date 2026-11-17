@@ -136,8 +136,13 @@ draconique) sont enregistrées comme simples choix.
 ### Workshop
 
 - Création guidée par formulaires : objets (divers, armes, armures, boucliers,
-  contenants, avec leurs effets), sorts, races et sous-races. Les monstres
-  suivront.
+  contenants, avec leurs effets), sorts, races, sous-races et monstres.
+- Monstres : un bloc de statistiques complet (CA, PV, vitesses, caractéristiques,
+  sauvegardes, compétences, résistances, sens, langues, facteur de puissance,
+  capacités, actions, réactions, actions légendaires). Le moteur ne les calcule
+  pas ; les modificateurs et le bonus de maîtrise se déduisent à l'affichage.
+  Les 334 monstres du SRD sont importés (en anglais) pour être consultés ou
+  dupliqués. Ils ne sont pas envoyés aux fiches (`exclude=monster`).
 - Les capacités (traits raciaux) se décrivent avec leurs effets et leurs choix.
   Les choix suivent des modèles : bonus de caractéristique, compétences,
   langues, outils, options avec leurs propres effets, ou choix sans effet. Un
