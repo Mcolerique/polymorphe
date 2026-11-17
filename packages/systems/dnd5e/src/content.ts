@@ -117,6 +117,7 @@ const raceSchema = contentEntryBaseSchema.extend({
     speed: z.number().int().nonnegative().default(30),
     /** Catégorie de taille : `medium`, `small`… */
     size: z.string().optional(),
+    description: localizedTextSchema.optional(),
     features: z.array(featureSchema).default([]),
   }),
 });

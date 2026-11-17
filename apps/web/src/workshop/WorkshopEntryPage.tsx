@@ -10,17 +10,27 @@ import {
   type LoaderFunctionArgs,
 } from "react-router";
 import { api } from "../api.ts";
-import { invalidateContent } from "../content.ts";
+import { invalidateContent, loadContent } from "../content.ts";
 import { CATEGORY_NAMES, DAMAGE_TYPES, humanize, localize, WEAPON_PROPERTIES } from "../i18n.ts";
 import { useSessionUser } from "../session.tsx";
 import { Button, Card, Select } from "../ui.tsx";
 import type { ItemData, SpellData } from "./editors.tsx";
+import { SIZES, type RaceData, type SubraceData } from "./raceEditors.tsx";
+import { EDITABLE } from "./WorkshopEditor.tsx";
 import { authorLabel, SYSTEM_ID, TYPE_NAMES, VISIBILITY_NAMES } from "./labels.ts";
 import { BONUS_TARGETS, CONDITIONS } from "./EffectsEditor.tsx";
 
 export async function entryLoader({ params, request }: LoaderFunctionArgs) {
   const revision = Number(new URL(request.url).searchParams.get("revision")) || undefined;
-  return api.workshop.get(SYSTEM_ID, params.id ?? "", revision);
+  const loaded = await api.workshop.get(SYSTEM_ID, params.id ?? "", revision);
+  // Une sous-race affiche le nom de sa race parente.
+  let parentName: string | undefined;
+  if (loaded.entry.type === "subrace") {
+    const raceId = (loaded.entry.data as SubraceData).raceId;
+    const parent = (await loadContent(SYSTEM_ID)).find((entry) => entry.id === raceId);
+    parentName = parent ? localize(parent.name) : undefined;
+  }
+  return { ...loaded, parentName };
 }
 
 /** Résumé lisible d'un objet. */
@@ -100,6 +110,66 @@ function ItemDetails({ data }: { data: ItemData }) {
   );
 }
 
+/** Liste lisible des capacités d'une race ou d'une sous-race. */
+function FeatureList({ features }: { features: RaceData["features"] }) {
+  return (
+    <ul className="mt-2 flex flex-col gap-2 text-sm">
+      {features.map((feature) => (
+        <li key={feature.id}>
+          <span className="font-medium">{localize(feature.name)}</span>
+          {feature.level > 1 && (
+            <span className="text-xs text-neutral-500"> · dès le niveau {feature.level}</span>
+          )}
+          {(feature.effects.length > 0 || feature.choices.length > 0) && (
+            <span className="text-xs text-neutral-500">
+              {" "}
+              · {feature.effects.length} effet{feature.effects.length > 1 ? "s" : ""},{" "}
+              {feature.choices.length} choix
+            </span>
+          )}
+          {feature.description && (
+            <p className="whitespace-pre-line text-neutral-700">{localize(feature.description)}</p>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Résumé lisible d'une race. */
+function RaceDetails({ data }: { data: RaceData }) {
+  return (
+    <>
+      <p className="text-sm text-neutral-600">
+        Vitesse {Math.round(data.speed * 0.3 * 10) / 10} m
+        {data.size &&
+          ` · taille ${(SIZES.find((size) => size.value === data.size)?.label ?? data.size).toLowerCase()}`}
+      </p>
+      {data.description && (
+        <p className="mt-2 text-sm whitespace-pre-line text-neutral-700">
+          {localize(data.description)}
+        </p>
+      )}
+      <FeatureList features={data.features} />
+    </>
+  );
+}
+
+/** Résumé lisible d'une sous-race. */
+function SubraceDetails({ data, raceName }: { data: SubraceData; raceName: string }) {
+  return (
+    <>
+      <p className="text-sm text-neutral-600">Sous-race de : {raceName}</p>
+      {data.description && (
+        <p className="mt-2 text-sm whitespace-pre-line text-neutral-700">
+          {localize(data.description)}
+        </p>
+      )}
+      <FeatureList features={data.features} />
+    </>
+  );
+}
+
 /** Résumé lisible d'un sort. */
 function SpellDetails({ data }: { data: SpellData }) {
   return (
@@ -127,11 +197,11 @@ function SpellDetails({ data }: { data: SpellData }) {
 }
 
 export function WorkshopEntryPage() {
-  const { entry, revisions } = useLoaderData<typeof entryLoader>();
+  const { entry, revisions, parentName } = useLoaderData<typeof entryLoader>();
   const user = useSessionUser();
   const navigate = useNavigate();
   const revalidator = useRevalidator();
-  const editable = entry.type === "item" || entry.type === "spell";
+  const editable = EDITABLE.includes(entry.type);
   const canArchive = entry.visibility !== "system" && (entry.mine || user.role === "admin");
 
   /** Applique une action puis recharge la page et le contenu des fiches. */
@@ -189,6 +259,13 @@ export function WorkshopEntryPage() {
 
         {entry.type === "item" && <ItemDetails data={entry.data as ItemData} />}
         {entry.type === "spell" && <SpellDetails data={entry.data as SpellData} />}
+        {entry.type === "race" && <RaceDetails data={entry.data as RaceData} />}
+        {entry.type === "subrace" && (
+          <SubraceDetails
+            data={entry.data as SubraceData}
+            raceName={parentName ?? "race inconnue"}
+          />
+        )}
 
         <div className="mt-4 flex flex-wrap gap-2 border-t border-neutral-200 pt-3">
           {entry.mine && editable && (

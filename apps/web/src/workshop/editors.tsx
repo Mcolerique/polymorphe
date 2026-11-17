@@ -459,7 +459,7 @@ export function ItemEditor({ data, onChange }: { data: ItemData; onChange(data: 
           Effets quand l'objet est équipé
           {data.requiresAttunement && " (pensez à la condition « Si harmonisé »)"}
         </p>
-        <EffectsEditor effects={data.effects} onChange={(effects) => set({ effects })} />
+        <EffectsEditor forItem effects={data.effects} onChange={(effects) => set({ effects })} />
       </div>
     </div>
   );
