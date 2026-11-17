@@ -17,6 +17,7 @@
     "@hono/zod-validator": "^0.9.1",
     "@polymorphe/content": "workspace:*",
     "@polymorphe/core": "workspace:*",
+    "@polymorphe/cpr": "workspace:*",
     "@polymorphe/dnd5e": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.18",

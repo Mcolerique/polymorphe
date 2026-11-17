@@ -19,6 +19,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/core/package.json packages/core/
 COPY packages/content/package.json packages/content/
 COPY packages/systems/dnd5e/package.json packages/systems/dnd5e/
+COPY packages/systems/cpr/package.json packages/systems/cpr/
 RUN pnpm install --frozen-lockfile
 
 # Puis le code, et la compilation du front et de l'API.
