@@ -45,6 +45,7 @@ const STATUS_LABELS: Record<SaveStatus, string> = {
   saving: "Enregistrement…",
   error: "Échec de l'enregistrement, nouvel essai…",
   conflict: "Modifié ailleurs",
+  unauthenticated: "Session expirée",
 };
 
 /** Bandeau : identité, annulation, repos et état de la sauvegarde. */
@@ -106,7 +107,8 @@ function Header({ onShortRest }: { onShortRest(): void }) {
           "text-xs",
           status === "saved" && "text-neutral-400",
           (status === "dirty" || status === "saving") && "text-neutral-600",
-          (status === "error" || status === "conflict") && "text-red-700",
+          (status === "error" || status === "conflict" || status === "unauthenticated") &&
+            "text-red-700",
         )}
       >
         {STATUS_LABELS[status]}
@@ -133,7 +135,7 @@ function Header({ onShortRest }: { onShortRest(): void }) {
 
 /** Messages qui demandent l'attention : conflit, choix en attente, contenu en défaut. */
 function Notices({ onOpenBuild }: { onOpenBuild(): void }) {
-  const { sheet, status } = useSheet();
+  const { sheet, status, retry } = useSheet();
   const pending = sheet.pendingChoices.reduce(
     (sum, choice) => sum + (choice.expected - choice.chosen),
     0,
@@ -147,6 +149,20 @@ function Notices({ onOpenBuild }: { onOpenBuild(): void }) {
             version : vos modifications non enregistrées ici seront perdues.
           </span>
           <Button onClick={() => window.location.reload()}>Recharger</Button>
+        </div>
+      )}
+      {status === "unauthenticated" && (
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span>
+            Votre session a expiré : les dernières modifications ne sont pas enregistrées.
+            Reconnectez-vous dans un autre onglet, puis revenez ici et cliquez sur « Réessayer ».
+          </span>
+          <span className="flex shrink-0 gap-2">
+            <a className="underline" href="/login" target="_blank" rel="noreferrer">
+              Se reconnecter
+            </a>
+            <Button onClick={retry}>Réessayer</Button>
+          </span>
         </div>
       )}
       {pending > 0 && (

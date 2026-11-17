@@ -35,8 +35,9 @@ const RETRY_DELAY = 5000;
  * - `saving` : envoi en cours
  * - `error` : le dernier envoi a échoué, un nouvel essai est programmé
  * - `conflict` : le personnage a été modifié ailleurs ; il faut recharger
+ * - `unauthenticated` : la session a expiré ; il faut se reconnecter
  */
-export type SaveStatus = "saved" | "dirty" | "saving" | "error" | "conflict";
+export type SaveStatus = "saved" | "dirty" | "saving" | "error" | "conflict" | "unauthenticated";
 
 export function useCharacterEditor(
   initial: StoredCharacter<Dnd5eCharacter>,
@@ -45,7 +46,9 @@ export function useCharacterEditor(
   const [history, setHistory] = useState(() => createHistory(initial.data));
   // Dernier état confirmé par le serveur, et sa révision.
   const [saved, setSaved] = useState({ revision: initial.revision, data: initial.data });
-  const [phase, setPhase] = useState<"idle" | "saving" | "error" | "conflict">("idle");
+  const [phase, setPhase] = useState<"idle" | "saving" | "error" | "conflict" | "unauthenticated">(
+    "idle",
+  );
 
   const character = history.present;
   const sheet = useMemo(() => compute(character, content), [character, content]);
@@ -59,6 +62,7 @@ export function useCharacterEditor(
   const unsaved = character !== saved.data;
   let status: SaveStatus = "saved";
   if (phase === "conflict") status = "conflict";
+  else if (phase === "unauthenticated") status = "unauthenticated";
   else if (phase === "saving") status = "saving";
   else if (unsaved) status = phase === "error" ? "error" : "dirty";
 
@@ -66,7 +70,9 @@ export function useCharacterEditor(
   // repousse l'envoi) et à la fin de chaque envoi (pour envoyer ce qui a
   // changé entre-temps).
   useEffect(() => {
-    if (!unsaved || phase === "saving" || phase === "conflict") return;
+    if (!unsaved || phase === "saving" || phase === "conflict" || phase === "unauthenticated") {
+      return;
+    }
     const timer = setTimeout(
       async () => {
         setPhase("saving");
@@ -75,8 +81,9 @@ export function useCharacterEditor(
           setSaved({ revision: result.revision, data: character });
           setPhase("idle");
         } catch (error) {
-          const conflict = error instanceof ApiError && error.code === "conflict";
-          setPhase(conflict ? "conflict" : "error");
+          if (error instanceof ApiError && error.code === "conflict") setPhase("conflict");
+          else if (error instanceof ApiError && error.status === 401) setPhase("unauthenticated");
+          else setPhase("error");
         }
       },
       phase === "error" ? RETRY_DELAY : SAVE_DELAY,
@@ -99,6 +106,8 @@ export function useCharacterEditor(
     dispatch,
     undo: useCallback(() => setHistory(undo), []),
     redo: useCallback(() => setHistory(redo), []),
+    /** Relance la sauvegarde après une reconnexion. */
+    retry: useCallback(() => setPhase("idle"), []),
     canUndo: canUndo(history),
     canRedo: canRedo(history),
   };
