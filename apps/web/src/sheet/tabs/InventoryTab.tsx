@@ -12,7 +12,7 @@ import { ContentPicker } from "../ContentPicker.tsx";
 import { useSheet } from "../context.ts";
 import { HomebrewItemForm, POUNDS_TO_KG } from "../HomebrewItemForm.tsx";
 import { entryName } from "../labels.ts";
-import { SYSTEM_ID } from "../../workshop/labels.ts";
+import { DND5E_ID } from "../../workshop/labels.ts";
 
 /** Monnaies, de la plus forte à la plus faible. */
 const COINS: { unit: keyof Dnd5eCharacter["currency"]; label: string }[] = [
@@ -184,7 +184,7 @@ function PublishButton({ entryId }: { entryId: string }) {
     if (!confirmed) return;
     setState("busy");
     try {
-      const created = await api.workshop.create(SYSTEM_ID, {
+      const created = await api.workshop.create(DND5E_ID, {
         type: "item",
         name: entry.name,
         data: entry.data,
@@ -193,7 +193,7 @@ function PublishButton({ entryId }: { entryId: string }) {
       });
       // La fiche recharge le contenu pour connaître la nouvelle entrée avant
       // d'y faire pointer ses exemplaires.
-      invalidateContent(SYSTEM_ID);
+      invalidateContent(DND5E_ID);
       await revalidator.revalidate();
       dispatch({
         type: "replaceHomebrew",

@@ -1,8 +1,8 @@
 /** Libellés propres au workshop. */
 import type { WorkshopSummary } from "../api.ts";
 
-/** Système de jeu du workshop : un seul pour l'instant. */
-export const SYSTEM_ID = "dnd5e";
+/** Identifiant du système D&D 5e, pour les écrans qui lui sont propres. */
+export const DND5E_ID = "dnd5e";
 
 export const TYPE_NAMES: Record<string, string> = {
   item: "Objet",
@@ -16,11 +16,15 @@ export const TYPE_NAMES: Record<string, string> = {
   monster: "Monstre",
 };
 
-/** Origine d'une entrée : contenu officiel, ou son auteur. */
+/**
+ * Origine d'une entrée : contenu officiel, ou son auteur. `officialLabel`
+ * nomme le contenu livré avec l'application, propre à chaque système.
+ */
 export function authorLabel(
   entry: Pick<WorkshopSummary, "visibility" | "ownerName" | "mine">,
+  officialLabel = "Contenu officiel",
 ): string {
-  if (entry.visibility === "system") return "Contenu officiel (SRD)";
+  if (entry.visibility === "system") return officialLabel;
   if (entry.mine) return "Vous";
   return entry.ownerName ?? "Auteur supprimé";
 }
