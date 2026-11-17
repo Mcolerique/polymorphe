@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { createContentPack } from "@polymorphe/core";
 import { collectRefs, dnd5e, type Dnd5eCharacter, type Dnd5eContentEntry } from "@polymorphe/dnd5e";
@@ -17,7 +17,14 @@ import { FeaturesTab } from "./tabs/FeaturesTab.tsx";
 import { InventoryTab } from "./tabs/InventoryTab.tsx";
 import { NotesTab } from "./tabs/NotesTab.tsx";
 import { SpellsTab } from "./tabs/SpellsTab.tsx";
-import { useCharacterEditor, type SaveStatus } from "./useCharacterEditor.ts";
+import {
+  ContentUpdates,
+  findUpdates,
+  SaveNotices,
+  SaveStatusBadge,
+  useUndoShortcuts,
+} from "./common.tsx";
+import { useCharacterEditor } from "./useCharacterEditor.ts";
 import { Vitals } from "./Vitals.tsx";
 
 /**
@@ -48,15 +55,6 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-const STATUS_LABELS: Record<SaveStatus, string> = {
-  saved: "Enregistré",
-  dirty: "Modifications en attente",
-  saving: "Enregistrement…",
-  error: "Échec de l'enregistrement, nouvel essai…",
-  conflict: "Modifié ailleurs",
-  unauthenticated: "Session expirée",
-};
-
 /** Bandeau : identité, annulation, repos et état de la sauvegarde. */
 function Header({ onShortRest }: { onShortRest(): void }) {
   const { character, sheet, status, dispatch, undo, redo, canUndo, canRedo, find, openLevelUp } =
@@ -73,21 +71,7 @@ function Header({ onShortRest }: { onShortRest(): void }) {
     character.background && entryName(find, character.background.ref.id),
   ].filter(Boolean);
 
-  // Ctrl+Z et Ctrl+Maj+Z (ou Ctrl+Y), sauf pendant la saisie dans un champ.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey)) return;
-      const element = event.target as HTMLElement | null;
-      if (element && ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName)) return;
-      const key = event.key.toLowerCase();
-      if (key === "z" && !event.shiftKey) undo();
-      else if (key === "y" || (key === "z" && event.shiftKey)) redo();
-      else return;
-      event.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [undo, redo]);
+  useUndoShortcuts(undo, redo);
 
   return (
     <header className="flex flex-wrap items-center gap-3">
@@ -110,18 +94,7 @@ function Header({ onShortRest }: { onShortRest(): void }) {
           {summary.length > 0 ? summary.join(" · ") : "Personnage à construire"}
         </p>
       </div>
-      <span
-        role="status"
-        className={cx(
-          "text-xs",
-          status === "saved" && "text-neutral-400",
-          (status === "dirty" || status === "saving") && "text-neutral-600",
-          (status === "error" || status === "conflict" || status === "unauthenticated") &&
-            "text-red-700",
-        )}
-      >
-        {STATUS_LABELS[status]}
-      </span>
+      <SaveStatusBadge status={status} />
       <Button onClick={undo} disabled={!canUndo} title="Annuler (Ctrl+Z)">
         Annuler
       </Button>
@@ -142,45 +115,20 @@ function Header({ onShortRest }: { onShortRest(): void }) {
   );
 }
 
-/**
- * Annonce les entrées de contenu qui ont une révision plus récente que celle
- * utilisée par la fiche (un objet du workshop modifié par son auteur), et
- * permet de passer à la nouvelle version, entrée par entrée.
- */
-function ContentUpdates() {
+/** Nouvelles versions des entrées de contenu utilisées par la fiche. */
+function Dnd5eContentUpdates() {
   const { character, find, dispatch } = useSheet();
-  const updates = collectRefs(character).flatMap((ref) => {
-    const latest = find(ref.id);
-    return latest && latest.revision > ref.revision
-      ? [{ id: ref.id, from: ref.revision, to: latest.revision, name: localize(latest.name) }]
-      : [];
+  const updates = findUpdates(collectRefs(character), (id) => {
+    const entry = find(id);
+    return entry && { revision: entry.revision, name: localize(entry.name) };
   });
-  // Une même entrée peut être citée à plusieurs révisions : on n'en garde qu'une ligne.
-  const unique = [...new Map(updates.map((update) => [update.id, update])).values()];
-  if (unique.length === 0) return null;
   return (
-    <div className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">
-      <p className="mb-1">Nouvelle version disponible :</p>
-      <ul>
-        {unique.map((update) => (
-          <li key={update.id} className="flex items-center justify-between gap-3 py-0.5">
-            <span>
-              {update.name}{" "}
-              <span className="text-xs">
-                (version {update.from} → {update.to})
-              </span>
-            </span>
-            <Button
-              onClick={() =>
-                dispatch({ type: "updateContentRef", id: update.id, revision: update.to })
-              }
-            >
-              Mettre à jour
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ContentUpdates
+      updates={updates}
+      onUpdate={(update) =>
+        dispatch({ type: "updateContentRef", id: update.id, revision: update.to })
+      }
+    />
   );
 }
 
@@ -193,30 +141,8 @@ function Notices({ onOpenBuild }: { onOpenBuild(): void }) {
   );
   return (
     <>
-      {status === "conflict" && (
-        <div className="flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span>
-            Ce personnage a été modifié dans un autre onglet. Rechargez pour repartir de la dernière
-            version : vos modifications non enregistrées ici seront perdues.
-          </span>
-          <Button onClick={() => window.location.reload()}>Recharger</Button>
-        </div>
-      )}
-      {status === "unauthenticated" && (
-        <div className="flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span>
-            Votre session a expiré : les dernières modifications ne sont pas enregistrées.
-            Reconnectez-vous dans un autre onglet, puis revenez ici et cliquez sur « Réessayer ».
-          </span>
-          <span className="flex shrink-0 gap-2">
-            <a className="underline" href="/login" target="_blank" rel="noreferrer">
-              Se reconnecter
-            </a>
-            <Button onClick={retry}>Réessayer</Button>
-          </span>
-        </div>
-      )}
-      <ContentUpdates />
+      <SaveNotices status={status} retry={retry} />
+      <Dnd5eContentUpdates />
       {pending > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <span>
@@ -248,7 +174,7 @@ function Sheet({ stored, entries, extra }: Loaded) {
     }
     return latest;
   }, [entries, extra]);
-  const editor = useCharacterEditor(stored, content);
+  const editor = useCharacterEditor(dnd5e, stored, content);
   // Un personnage sans niveau reste à construire : on ouvre l'onglet qui sert à ça.
   const [tab, setTab] = useState<TabId>(stored.data.levels.length === 0 ? "build" : "combat");
 

@@ -1,0 +1,195 @@
+/**
+ * Onglet Cyberimplants : les implants posés, rangés sous leur implant de
+ * base, et la pose d'un nouvel implant avec sa perte d'Humanité.
+ */
+import { useState } from "react";
+import type { EntryOf } from "@polymorphe/cpr";
+import { localize } from "../i18n.ts";
+import { Button, CommitNumber, cx, Select, SectionTitle } from "../ui.tsx";
+import { useCprSheet } from "./context.ts";
+import { CYBERWARE_CATEGORY_NAMES } from "./labels.ts";
+import { Picker } from "./Picker.tsx";
+
+type CyberwareEntry = EntryOf<"cyberware">;
+
+/** Perte d'Humanité proposée : la valeur fixe, avec les dés en rappel. */
+function lossHint(entry: CyberwareEntry): string {
+  const { fixed, dice } = entry.data.humanityLoss;
+  return dice ? `${fixed} (${dice})` : String(fixed);
+}
+
+/** Formulaire de pose, une fois l'implant choisi. */
+function Install({ entry, onDone }: { entry: CyberwareEntry; onDone(): void }) {
+  const { character, find, dispatch } = useCprSheet();
+  const [loss, setLoss] = useState(entry.data.humanityLoss.fixed);
+  // Implants de base de la même catégorie, pour une option.
+  const parents = character.cyberware.filter((implant) => {
+    const parent = find(implant.ref.id);
+    return (
+      parent?.type === "cyberware" &&
+      parent.data.foundation &&
+      parent.data.category === entry.data.category
+    );
+  });
+  const [parentId, setParentId] = useState(parents[0]?.instanceId ?? "");
+
+  return (
+    <div className="mt-2 rounded-lg border border-neutral-200 p-2 text-sm">
+      <p className="font-medium">{localize(entry.name)}</p>
+      <p className="text-xs text-neutral-500">
+        {CYBERWARE_CATEGORY_NAMES[entry.data.category]} · perte d'Humanité {lossHint(entry)}
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-1">
+          Humanité perdue
+          <CommitNumber
+            aria-label="Humanité perdue à la pose"
+            min={0}
+            value={loss}
+            onCommit={(value) => setLoss(Math.max(0, value))}
+          />
+        </label>
+        {entry.data.requiresFoundation && (
+          <Select
+            aria-label="Implant de base"
+            placeholder="Implant de base…"
+            value={parentId}
+            onChange={setParentId}
+            options={parents.map((implant) => ({
+              value: implant.instanceId,
+              label: localize(find(implant.ref.id)?.name ?? { en: implant.ref.id }),
+            }))}
+          />
+        )}
+        <Button
+          variant="primary"
+          onClick={() => {
+            dispatch({
+              type: "installCyberware",
+              instanceId: crypto.randomUUID(),
+              ref: { id: entry.id, revision: entry.revision },
+              humanityLoss: loss,
+              ...(entry.data.requiresFoundation && parentId && { parentId }),
+            });
+            onDone();
+          }}
+        >
+          Poser
+        </Button>
+        <Button variant="ghost" onClick={onDone}>
+          Annuler
+        </Button>
+      </div>
+      {entry.data.requiresFoundation && parents.length === 0 && (
+        <p className="mt-1 text-xs text-amber-700">
+          Cette option demande un implant de base de sa catégorie : posez-le d'abord.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Une ligne d'implant, avec ses options en dessous. */
+function Implant({ instanceId, depth = 0 }: { instanceId: string; depth?: number }) {
+  const { character, sheet, dispatch } = useCprSheet();
+  const line = sheet.cyberware.find((candidate) => candidate.instanceId === instanceId);
+  if (!line) return null;
+  const children = sheet.cyberware.filter((candidate) => candidate.parentId === instanceId);
+  const orphan = sheet.warnings.some(
+    (warning) => warning.code === "cyberware-parent" && warning.detail === instanceId,
+  );
+  const crowded = line.slots && line.slots.used > line.slots.max;
+  const stored = character.cyberware.find((implant) => implant.instanceId === instanceId);
+  return (
+    <li className={depth > 0 ? "ml-5" : undefined}>
+      <div className="flex items-center gap-2 border-t border-neutral-100 py-1 text-sm">
+        <span className="shrink-0 font-medium">{localize(line.name)}</span>
+        <span className="min-w-0 flex-1 truncate text-xs text-neutral-500">
+          {CYBERWARE_CATEGORY_NAMES[line.category]}
+        </span>
+        {line.slots && (
+          <span
+            className={cx("shrink-0 text-xs", crowded ? "text-red-700" : "text-neutral-500")}
+            title="Emplacements d'options occupés"
+          >
+            {line.slots.used}/{line.slots.max} empl.
+          </span>
+        )}
+        {orphan && <span className="shrink-0 text-xs text-amber-700">sans implant de base</span>}
+        <label className="flex shrink-0 items-center gap-1 text-xs text-neutral-500">
+          PH
+          <CommitNumber
+            aria-label={`Humanité perdue pour ${localize(line.name)}`}
+            className="w-12 py-0"
+            min={0}
+            value={stored?.humanityLoss ?? 0}
+            onCommit={(humanityLoss) =>
+              dispatch({ type: "updateCyberware", instanceId, changes: { humanityLoss } })
+            }
+          />
+        </label>
+        <Button
+          variant="ghost"
+          aria-label={`Retirer ${localize(line.name)}`}
+          title={children.length > 0 ? "Retire aussi les options posées dedans" : undefined}
+          onClick={() => dispatch({ type: "removeCyberware", instanceId })}
+        >
+          Retirer
+        </Button>
+      </div>
+      {children.length > 0 && (
+        <ul>
+          {children.map((child) => (
+            <Implant key={child.instanceId} instanceId={child.instanceId} depth={depth + 1} />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+export function CyberwareTab() {
+  const { sheet } = useCprSheet();
+  const [chosen, setChosen] = useState<CyberwareEntry>();
+  const known = new Set(sheet.cyberware.map((line) => line.instanceId));
+  // En tête, les implants qui ne sont l'option d'aucun autre implant posé.
+  const roots = sheet.cyberware.filter((line) => !line.parentId || !known.has(line.parentId));
+  const limit = sheet.warnings.filter((warning) => warning.code === "cyberware-limit");
+
+  return (
+    <>
+      <SectionTitle>Implants posés</SectionTitle>
+      {roots.length === 0 ? (
+        <p className="text-sm text-neutral-500">
+          Aucun cyberimplant : de la chair, rien que de la chair.
+        </p>
+      ) : (
+        <ul>
+          {roots.map((line) => (
+            <Implant key={line.instanceId} instanceId={line.instanceId} />
+          ))}
+        </ul>
+      )}
+      {limit.map((warning) => (
+        <p key={warning.detail} className="mt-1 text-xs text-amber-700">
+          Plus de 7 implants en{" "}
+          {CYBERWARE_CATEGORY_NAMES[warning.detail as keyof typeof CYBERWARE_CATEGORY_NAMES]}.
+        </p>
+      ))}
+      <SectionTitle>Poser un implant</SectionTitle>
+      {chosen ? (
+        <Install key={chosen.id} entry={chosen} onDone={() => setChosen(undefined)} />
+      ) : (
+        <Picker
+          types={["cyberware"]}
+          placeholder="Chercher un cyberimplant"
+          action="Choisir"
+          detail={(entry) =>
+            `${CYBERWARE_CATEGORY_NAMES[entry.data.category]} · PH ${lossHint(entry)} · ${entry.data.price} ED`
+          }
+          onPick={setChosen}
+        />
+      )}
+    </>
+  );
+}

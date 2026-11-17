@@ -13,7 +13,7 @@ import { api } from "../api.ts";
 import { invalidateContent } from "../content.ts";
 import { localize } from "../i18n.ts";
 import { useSessionUser } from "../session.tsx";
-import { findSystem, systemFromParams } from "../systems/index.ts";
+import { findWorkshopSystem, systemFromParams } from "../systems/index.ts";
 import { Button, Card, Select } from "../ui.tsx";
 import { isEditable } from "./WorkshopEditor.tsx";
 import { authorLabel, VISIBILITY_NAMES } from "./labels.ts";
@@ -27,7 +27,7 @@ export async function entryLoader({ params, request }: LoaderFunctionArgs) {
 
 export function WorkshopEntryPage() {
   const { entry, revisions, systemId } = useLoaderData<typeof entryLoader>();
-  const system = findSystem(systemId)!;
+  const system = findWorkshopSystem(systemId)!;
   const { workshop } = system;
   const base = `/workshop/${system.id}`;
   const entryPath = `${base}/entry/${encodeURIComponent(entry.id)}`;

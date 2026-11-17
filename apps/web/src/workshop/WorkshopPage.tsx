@@ -6,7 +6,7 @@ import { Link, redirect, useParams, useSearchParams } from "react-router";
 import { api, type WorkshopSummary } from "../api.ts";
 import { localize } from "../i18n.ts";
 import { Card, cx, Select } from "../ui.tsx";
-import { findSystem, systemFromParams, SYSTEMS } from "../systems/index.ts";
+import { findWorkshopSystem, systemFromParams, WORKSHOP_SYSTEMS } from "../systems/index.ts";
 import { authorLabel, VISIBILITY_NAMES } from "./labels.ts";
 
 /** Clé du navigateur qui retient le dernier système ouvert dans le workshop. */
@@ -20,7 +20,7 @@ export function workshopIndexLoader() {
   } catch {
     // Stockage indisponible (navigation privée) : on prend le premier système.
   }
-  const system = (last && findSystem(last)) || SYSTEMS[0]!;
+  const system = (last && findWorkshopSystem(last)) || WORKSHOP_SYSTEMS[0]!;
   return redirect(`/workshop/${system.id}`);
 }
 
@@ -103,9 +103,9 @@ export function WorkshopPage() {
         </div>
       </header>
 
-      {SYSTEMS.length > 1 && (
+      {WORKSHOP_SYSTEMS.length > 1 && (
         <nav aria-label="Système de jeu" className="mb-3 flex gap-1 border-b border-neutral-200">
-          {SYSTEMS.map((candidate) => (
+          {WORKSHOP_SYSTEMS.map((candidate) => (
             <Link
               key={candidate.id}
               to={`/workshop/${candidate.id}`}
