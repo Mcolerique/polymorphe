@@ -1,6 +1,17 @@
 import { createBrowserRouter, isRouteErrorResponse, Link, useRouteError } from "react-router";
 import { ApiError } from "./api.ts";
 import { homeLoader, HomePage } from "./pages/HomePage.tsx";
+import { AccountPage } from "./pages/AccountPage.tsx";
+import { adminDataLoader, AdminPage } from "./pages/AdminPage.tsx";
+import {
+  inviteLoader,
+  InvitePage,
+  loginLoader,
+  LoginPage,
+  setupLoader,
+  SetupPage,
+} from "./pages/AuthPages.tsx";
+import { adminLoader, protectedLoader, ProtectedLayout } from "./session.tsx";
 import { sheetLoader, SheetPage } from "./sheet/SheetPage.tsx";
 
 /** Affiché quand une page ne peut pas se charger : API arrêtée, personnage inconnu… */
@@ -26,11 +37,39 @@ function ErrorPage() {
 
 /** Table des routes de l'application (React Router en mode data). */
 export const router = createBrowserRouter([
-  { path: "/", element: <HomePage />, loader: homeLoader, errorElement: <ErrorPage /> },
+  // Pages publiques.
+  { path: "/setup", element: <SetupPage />, loader: setupLoader, errorElement: <ErrorPage /> },
+  { path: "/login", element: <LoginPage />, loader: loginLoader, errorElement: <ErrorPage /> },
   {
-    path: "/characters/:id",
-    element: <SheetPage />,
-    loader: sheetLoader,
+    path: "/invite/:token",
+    element: <InvitePage />,
+    loader: inviteLoader,
     errorElement: <ErrorPage />,
+  },
+  // Pages réservées aux comptes connectés.
+  {
+    id: "protected",
+    element: <ProtectedLayout />,
+    loader: protectedLoader,
+    errorElement: <ErrorPage />,
+    children: [
+      { path: "/", element: <HomePage />, loader: homeLoader, errorElement: <ErrorPage /> },
+      {
+        path: "/characters/:id",
+        element: <SheetPage />,
+        loader: sheetLoader,
+        errorElement: <ErrorPage />,
+      },
+      { path: "/account", element: <AccountPage /> },
+      {
+        path: "/admin",
+        element: <AdminPage />,
+        loader: async (args) => {
+          await adminLoader(args);
+          return adminDataLoader();
+        },
+        errorElement: <ErrorPage />,
+      },
+    ],
   },
 ]);
