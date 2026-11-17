@@ -76,6 +76,27 @@ export type UserSummary = {
   createdAt: string;
 };
 
+/** Une entrée du workshop, telle que les listes la renvoient. */
+export type WorkshopSummary = {
+  id: string;
+  type: string;
+  name: { en: string; fr?: string };
+  visibility: "system" | "published" | "private";
+  archived: boolean;
+  currentRevision: number;
+  tags: string[];
+  ownerId: string | null;
+  ownerName: string | null;
+  updatedAt: string;
+  mine: boolean;
+};
+
+/** Une entrée du workshop avec les données d'une révision. */
+export type WorkshopEntry = WorkshopSummary & { revision: number; data: unknown };
+
+/** Ce qu'un auteur envoie pour créer ou réviser une entrée. */
+export type WorkshopDraft = { name: { en: string; fr?: string }; data: unknown; tags: string[] };
+
 export const api = {
   // ── Comptes ──
   status(): Promise<{ user: SessionUser | null; setupRequired: boolean }> {
@@ -123,10 +144,78 @@ export const api = {
     return (await request<{ users: UserSummary[] }>("GET", "/admin/users")).users;
   },
 
+  // ── Workshop ──
+  workshop: {
+    async list(
+      systemId: string,
+      query: {
+        type?: string;
+        q?: string;
+        scope?: "community" | "mine" | "all";
+        archived?: boolean;
+      },
+    ): Promise<{ entries: WorkshopSummary[]; total: number }> {
+      const params = new URLSearchParams();
+      if (query.type) params.set("type", query.type);
+      if (query.q) params.set("q", query.q);
+      if (query.scope) params.set("scope", query.scope);
+      if (query.archived) params.set("archived", "true");
+      return request("GET", `/workshop/${systemId}/entries?${params}`);
+    },
+    get(
+      systemId: string,
+      id: string,
+      revision?: number,
+    ): Promise<{ entry: WorkshopEntry; revisions: { revision: number; createdAt: string }[] }> {
+      const query = revision ? `?revision=${revision}` : "";
+      return request("GET", `/workshop/${systemId}/entries/${encodeURIComponent(id)}${query}`);
+    },
+    async create(
+      systemId: string,
+      draft: WorkshopDraft & { type: string; visibility?: "private" | "published" },
+    ): Promise<WorkshopSummary> {
+      return (
+        await request<{ entry: WorkshopSummary }>("POST", `/workshop/${systemId}/entries`, draft)
+      ).entry;
+    },
+    async update(systemId: string, id: string, draft: WorkshopDraft): Promise<WorkshopSummary> {
+      return (
+        await request<{ entry: WorkshopSummary }>(
+          "PUT",
+          `/workshop/${systemId}/entries/${encodeURIComponent(id)}`,
+          draft,
+        )
+      ).entry;
+    },
+    async setVisibility(systemId: string, id: string, visibility: "private" | "published") {
+      await request("POST", `/workshop/${systemId}/entries/${encodeURIComponent(id)}/visibility`, {
+        visibility,
+      });
+    },
+    async setArchived(systemId: string, id: string, archived: boolean) {
+      await request("POST", `/workshop/${systemId}/entries/${encodeURIComponent(id)}/archive`, {
+        archived,
+      });
+    },
+  },
+
   // ── Contenu et personnages ──
   /** Contenu de jeu visible pour un système, à sa révision courante. */
   async content<Entry extends ContentEntry>(systemId: string): Promise<Entry[]> {
     const { entries } = await request<{ entries: Entry[] }>("GET", `/systems/${systemId}/content`);
+    return entries;
+  },
+
+  /** Révisions précises d'entrées de contenu, même remplacées ou archivées depuis. */
+  async resolveContent<Entry extends ContentEntry>(
+    systemId: string,
+    refs: readonly { id: string; revision: number }[],
+  ): Promise<Entry[]> {
+    const { entries } = await request<{ entries: Entry[] }>(
+      "POST",
+      `/systems/${systemId}/content/resolve`,
+      { refs },
+    );
     return entries;
   },
 

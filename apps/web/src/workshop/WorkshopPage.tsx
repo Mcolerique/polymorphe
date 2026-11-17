@@ -1,0 +1,170 @@
+/**
+ * Page d'accueil du workshop : le contenu partagé par les joueurs, et le sien.
+ */
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { api, type WorkshopSummary } from "../api.ts";
+import { localize } from "../i18n.ts";
+import { Card, cx, Select } from "../ui.tsx";
+import { authorLabel, SYSTEM_ID, TYPE_NAMES, VISIBILITY_NAMES } from "./labels.ts";
+
+const SCOPES = [
+  { value: "community", label: "Communauté" },
+  { value: "mine", label: "Mes créations" },
+  { value: "archived", label: "Archives" },
+] as const;
+
+export function WorkshopPage() {
+  // Les filtres vivent dans l'adresse : on peut y revenir avec « précédent ».
+  const [params, setParams] = useSearchParams();
+  const scope = params.get("scope") ?? "community";
+  const type = params.get("type") ?? "";
+  const [query, setQuery] = useState(params.get("q") ?? "");
+  const [result, setResult] = useState<{ entries: WorkshopSummary[]; total: number }>();
+  const [failed, setFailed] = useState(false);
+
+  // Recherche, relancée un instant après la dernière frappe.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      api.workshop
+        .list(SYSTEM_ID, {
+          type: type || undefined,
+          q: query.trim() || undefined,
+          scope: scope === "archived" ? "mine" : (scope as "community" | "mine"),
+          archived: scope === "archived",
+        })
+        .then((next) => {
+          setResult(next);
+          setFailed(false);
+        })
+        .catch(() => setFailed(true));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [scope, type, query]);
+
+  const setParam = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
+
+  return (
+    <main className="mx-auto max-w-4xl p-6">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Workshop</h1>
+          <p className="text-sm text-neutral-500">
+            Le contenu créé par les joueurs, utilisable dans toutes les fiches une fois publié.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link
+            to="/workshop/new/item"
+            className="rounded-md bg-neutral-900 px-3 py-1 text-sm text-white"
+          >
+            Créer un objet
+          </Link>
+          <Link
+            to="/workshop/new/spell"
+            className="rounded-md bg-neutral-900 px-3 py-1 text-sm text-white"
+          >
+            Créer un sort
+          </Link>
+        </div>
+      </header>
+
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div role="tablist" className="flex rounded-md border border-neutral-300 bg-white text-sm">
+          {SCOPES.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="tab"
+              aria-selected={scope === option.value}
+              onClick={() => setParam("scope", option.value === "community" ? "" : option.value)}
+              className={cx(
+                "px-3 py-1",
+                scope === option.value ? "bg-neutral-900 text-white" : "hover:bg-neutral-100",
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <Select
+          aria-label="Type de contenu"
+          placeholder="Tous les types"
+          value={type}
+          onChange={(value) => setParam("type", value)}
+          options={[
+            { value: "item", label: "Objets" },
+            { value: "spell", label: "Sorts" },
+          ]}
+        />
+        <input
+          type="search"
+          aria-label="Rechercher dans le workshop"
+          placeholder="Rechercher par nom ou mot-clé"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setParam("q", event.target.value);
+          }}
+          className="min-w-48 flex-1 rounded-md border border-neutral-300 px-2 py-1 text-sm"
+        />
+      </div>
+
+      {failed && (
+        <p className="text-sm text-red-700">Le workshop ne répond pas. Réessayez plus tard.</p>
+      )}
+      {result && result.entries.length === 0 && (
+        <Card className="text-center text-sm text-neutral-500">
+          {scope === "mine"
+            ? "Vous n'avez encore rien créé. Commencez par un objet ou un sort."
+            : scope === "archived"
+              ? "Aucune de vos créations n'est archivée."
+              : query.trim()
+                ? "Rien ne correspond à cette recherche."
+                : "Personne n'a encore rien publié. Soyez le premier !"}
+        </Card>
+      )}
+      {result && result.entries.length > 0 && (
+        <Card className="p-0">
+          <ul>
+            {result.entries.map((entry) => (
+              <li key={entry.id} className="border-b border-neutral-100 last:border-b-0">
+                <Link
+                  to={`/workshop/entry/${encodeURIComponent(entry.id)}`}
+                  className="flex flex-wrap items-center gap-2 px-3 py-2 hover:bg-neutral-50"
+                >
+                  <span className="min-w-40 flex-1 font-medium">{localize(entry.name)}</span>
+                  <span className="text-xs text-neutral-500">
+                    {TYPE_NAMES[entry.type] ?? entry.type}
+                  </span>
+                  <span className="text-xs text-neutral-500">{authorLabel(entry)}</span>
+                  <span
+                    className={cx(
+                      "rounded px-1.5 py-0.5 text-xs",
+                      entry.visibility === "private"
+                        ? "bg-neutral-100 text-neutral-600"
+                        : "bg-green-50 text-green-800",
+                    )}
+                  >
+                    {VISIBILITY_NAMES[entry.visibility]}
+                  </span>
+                  <span className="text-xs text-neutral-400">v{entry.currentRevision}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {result.total > result.entries.length && (
+            <p className="px-3 py-2 text-xs text-neutral-500">
+              {result.total} résultats : précisez la recherche pour voir les autres.
+            </p>
+          )}
+        </Card>
+      )}
+    </main>
+  );
+}

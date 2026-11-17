@@ -13,6 +13,9 @@ import {
 } from "./pages/AuthPages.tsx";
 import { adminLoader, protectedLoader, ProtectedLayout } from "./session.tsx";
 import { sheetLoader, SheetPage } from "./sheet/SheetPage.tsx";
+import { editEntryLoader, newEntryLoader, WorkshopEditor } from "./workshop/WorkshopEditor.tsx";
+import { entryLoader, WorkshopEntryPage } from "./workshop/WorkshopEntryPage.tsx";
+import { WorkshopPage } from "./workshop/WorkshopPage.tsx";
 
 /** Affiché quand une page ne peut pas se charger : API arrêtée, personnage inconnu… */
 function ErrorPage() {
@@ -61,6 +64,25 @@ export const router = createBrowserRouter([
         errorElement: <ErrorPage />,
       },
       { path: "/account", element: <AccountPage /> },
+      { path: "/workshop", element: <WorkshopPage />, errorElement: <ErrorPage /> },
+      {
+        path: "/workshop/new/:type",
+        element: <WorkshopEditor />,
+        loader: newEntryLoader,
+        errorElement: <ErrorPage />,
+      },
+      {
+        path: "/workshop/entry/:id",
+        element: <WorkshopEntryPage />,
+        loader: entryLoader,
+        errorElement: <ErrorPage />,
+      },
+      {
+        path: "/workshop/entry/:id/edit",
+        element: <WorkshopEditor />,
+        loader: editEntryLoader,
+        errorElement: <ErrorPage />,
+      },
       {
         path: "/admin",
         element: <AdminPage />,
