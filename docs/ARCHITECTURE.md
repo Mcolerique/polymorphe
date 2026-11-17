@@ -473,6 +473,39 @@ avec simulation (`dryRun`), mise à jour des entrées de même type et de même 
 de l'importateur, et refus de tout le pack à la première erreur. Format et
 marche à suivre dans [PACKS.md](PACKS.md).
 
+## Personnage Avatar Legends
+
+Moteur dans `packages/systems/avatar`. Comme pour Cyberpunk RED, aucun contenu
+des livres n'est versionné : livrets (avec leurs manœuvres) et techniques de
+combat sont saisis dans le workshop ou importés depuis un pack local. Les tests
+utilisent du contenu inventé (`src/fixtures/academy.ts`).
+
+- Stocké : livret, origines, entraînements, +1 de création, équilibre
+  (position et centre, de −3 à +3, positif vers le premier principe),
+  manœuvres prises (du livret ou d'un autre), techniques et leur maîtrise
+  (Appris, Pratiqué, Maîtrisé), évolutions, particularité du livret (notes et
+  cases libres), état de partie (fatigue sur 5, états, statuts, cases de
+  progression).
+- Calculé : caractéristiques (livret, +1 de création, évolutions, effets des
+  manœuvres), valeur des deux principes d'après l'équilibre, bonus des
+  manœuvres de base avec le −2 des états cochés, approches de combat (test de
+  posture : défendre et prendre à revers avec Concentration, avancer et
+  attaquer avec Enthousiasme, esquiver et analyser avec Créativité ou
+  Harmonie au choix).
+- Équilibre : centrer et décentrer déplacent d'un cran par rapport au
+  centre ; dépasser une extrémité de la jauge fait perdre l'équilibre (signalé
+  sur la fiche jusqu'à ce que le personnage reprenne le contrôle).
+- Avertissements sans blocage : caractéristique au-delà de +2 par les
+  évolutions ou de +3 en tout, manœuvres de création différentes de 2,
+  livret ou +1 de création manquants.
+- Progression : 4 cases cochées ouvrent une évolution (nouvelle manœuvre de
+  son livret ou d'un autre, deux fois chacune ; +1 à une caractéristique ;
+  décaler son centre ; moment d'équilibre, débloqué de nouveau après usage et
+  utilisable seulement au centre). Une évolution peut aussi s'ajouter
+  librement pour un personnage existant.
+- Règles vérifiées dans le livre de base français (progression, équilibre,
+  fatigue, états, approches, évolutions).
+
 ## Ordre de construction
 
 1. `core` et moteur 5e sans interface, testés sur une fiche réelle
@@ -488,6 +521,6 @@ marche à suivre dans [PACKS.md](PACKS.md).
 6. Cyberpunk RED (premier vrai test du contrat `SystemModule`), en plusieurs
    morceaux : application multi-système, moteur, fiche, puis éditeurs du
    workshop et import d'un pack local
-7. Avatar Legends
+7. Avatar Legends, en morceaux : moteur, puis fiche et éditeurs du workshop
 8. Plus tard : classes et sous-classes dans le workshop, traduction française,
    vue mobile de consultation
