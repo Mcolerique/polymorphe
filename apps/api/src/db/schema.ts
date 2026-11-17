@@ -142,7 +142,11 @@ export const contentEntries = pgTable(
     currentRevision: integer("current_revision").notNull(),
     /** Une entrée archivée n'est plus proposée, mais reste lisible par les fiches qui l'utilisent. */
     archived: boolean("archived").notNull().default(false),
+    /** Mots-clés libres, pour la recherche dans le workshop. */
+    tags: jsonb("tags").$type<string[]>().notNull().default([]),
     createdAt: createdAt(),
+    /** Date de la dernière révision ou du dernier changement d'état. */
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     primaryKey({ columns: [table.systemId, table.id] }),
