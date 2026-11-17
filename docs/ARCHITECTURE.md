@@ -136,8 +136,17 @@ draconique) sont enregistrées comme simples choix.
 ### Workshop
 
 - Création guidée par formulaires : objets (divers, armes, armures, boucliers,
-  contenants, avec leurs effets) et sorts pour l'instant. Les races et les
-  monstres suivront.
+  contenants, avec leurs effets), sorts, races et sous-races. Les monstres
+  suivront.
+- Les capacités (traits raciaux) se décrivent avec leurs effets et leurs choix.
+  Les choix suivent des modèles : bonus de caractéristique, compétences,
+  langues, outils, options avec leurs propres effets, ou choix sans effet. Un
+  choix d'une autre forme, venu d'un contenu dupliqué, est conservé tel quel.
+- « Reprendre une capacité existante » copie un trait ou une aptitude du
+  contenu (SRD ou workshop), avec sa description, ses effets et ses choix. Les
+  capacités identiques présentes dans plusieurs entrées n'apparaissent qu'une
+  fois.
+- La condition « si harmonisé » n'est proposée que pour les effets d'objets.
 - Une entrée est privée à sa création (sauf « publier tout de suite »), puis
   publiée ou repassée en privé par son auteur. Archiver (auteur ou admin) la
   retire des listes sans casser les fiches qui l'utilisent.
