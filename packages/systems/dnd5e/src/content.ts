@@ -281,6 +281,130 @@ export const itemEntrySchema = contentEntryBaseSchema.extend({
   ]),
 });
 
+/** Une capacité ou une action de monstre : un nom, un texte, et une attaque éventuelle. */
+const monsterActionSchema = z.object({
+  name: localizedTextSchema,
+  description: localizedTextSchema,
+  /** Présent pour une attaque : bonus au toucher et dégâts. */
+  attack: z
+    .object({
+      bonus: z.number().int(),
+      damage: z.array(z.object({ dice: z.string().min(1), type: z.string().min(1) })).default([]),
+    })
+    .optional(),
+});
+export type MonsterAction = z.infer<typeof monsterActionSchema>;
+
+/** Distances en pieds, comme le reste du contenu. */
+const feetSchema = z.number().nonnegative();
+
+/**
+ * Un monstre : son bloc de statistiques. Rien n'y est calculé par le moteur ;
+ * les modificateurs se déduisent des caractéristiques à l'affichage.
+ */
+const monsterSchema = contentEntryBaseSchema.extend({
+  type: z.literal("monster"),
+  data: z.object({
+    size: z.enum(["tiny", "small", "medium", "large", "huge", "gargantuan"]),
+    /** Type de créature : `beast`, `dragon`… et un sous-type éventuel. */
+    creatureType: z.string().min(1),
+    subtype: z.string().optional(),
+    alignment: z.string().default(""),
+    armorClass: z.object({
+      value: z.number().int().nonnegative(),
+      /** Ce qui donne la CA : « armure naturelle », « armure de cuir, bouclier ». */
+      note: z.string().optional(),
+    }),
+    hitPoints: z.object({
+      average: z.number().int().positive(),
+      /** Formule de dés : `2d6`, `18d10 + 36`. */
+      dice: z.string().optional(),
+    }),
+    speed: z.object({
+      walk: feetSchema.default(30),
+      fly: feetSchema.optional(),
+      swim: feetSchema.optional(),
+      climb: feetSchema.optional(),
+      burrow: feetSchema.optional(),
+      /** Vrai si le monstre peut faire du vol stationnaire. */
+      hover: z.boolean().default(false),
+    }),
+    abilities: z.record(z.enum(ABILITIES), z.number().int().min(1).max(30)),
+    /** Bonus de sauvegarde maîtrisés, par caractéristique. */
+    saves: z.partialRecord(z.enum(ABILITIES), z.number().int()).default({}),
+    /** Bonus de compétence maîtrisés, par compétence (`stealth`). */
+    skills: z.record(z.string(), z.number().int()).default({}),
+    damageVulnerabilities: z.array(z.string()).default([]),
+    damageResistances: z.array(z.string()).default([]),
+    damageImmunities: z.array(z.string()).default([]),
+    conditionImmunities: z.array(z.string()).default([]),
+    senses: z.object({
+      darkvision: feetSchema.optional(),
+      blindsight: feetSchema.optional(),
+      tremorsense: feetSchema.optional(),
+      truesight: feetSchema.optional(),
+      passivePerception: z.number().int(),
+    }),
+    languages: z.string().default(""),
+    /** Facteur de puissance : `0`, `1/8`, `1/4`, `1/2`, puis `1` à `30`. */
+    challenge: z
+      .string()
+      .regex(/^(0|1\/8|1\/4|1\/2|[1-9]|[12][0-9]|30)$/, "Facteur de puissance invalide"),
+    xp: z.number().int().nonnegative(),
+    description: localizedTextSchema.optional(),
+    traits: z.array(monsterActionSchema).default([]),
+    actions: z.array(monsterActionSchema).default([]),
+    bonusActions: z.array(monsterActionSchema).default([]),
+    reactions: z.array(monsterActionSchema).default([]),
+    legendaryActions: z.array(monsterActionSchema).default([]),
+  }),
+});
+
+/** Bonus de maîtrise d'un monstre selon son facteur de puissance. */
+export function monsterProficiency(challenge: string): number {
+  const [numerator = 0, denominator = 1] = challenge.split("/").map(Number);
+  const value = numerator / denominator;
+  return value < 5 ? 2 : 2 + Math.floor((value - 1) / 4);
+}
+
+/** Points d'expérience habituels pour chaque facteur de puissance. */
+export const CHALLENGE_XP: Record<string, number> = {
+  "0": 10,
+  "1/8": 25,
+  "1/4": 50,
+  "1/2": 100,
+  "1": 200,
+  "2": 450,
+  "3": 700,
+  "4": 1100,
+  "5": 1800,
+  "6": 2300,
+  "7": 2900,
+  "8": 3900,
+  "9": 5000,
+  "10": 5900,
+  "11": 7200,
+  "12": 8400,
+  "13": 10000,
+  "14": 11500,
+  "15": 13000,
+  "16": 15000,
+  "17": 18000,
+  "18": 20000,
+  "19": 22000,
+  "20": 25000,
+  "21": 33000,
+  "22": 41000,
+  "23": 50000,
+  "24": 62000,
+  "25": 75000,
+  "26": 90000,
+  "27": 105000,
+  "28": 120000,
+  "29": 135000,
+  "30": 155000,
+};
+
 /** Une entrée de contenu D&D 5e, tous types confondus. */
 export const contentEntrySchema = z.discriminatedUnion("type", [
   raceSchema,
@@ -291,6 +415,7 @@ export const contentEntrySchema = z.discriminatedUnion("type", [
   featSchema,
   spellSchema,
   itemEntrySchema,
+  monsterSchema,
 ]);
 export type Dnd5eContentEntry = z.infer<typeof contentEntrySchema>;
 /** Une entrée telle qu'on l'écrit, avant application des valeurs par défaut. */
