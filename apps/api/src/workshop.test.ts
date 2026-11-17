@@ -479,3 +479,27 @@ describe("import d'un pack", () => {
     expect((await body(response)).report[0].status).toBe("invalid");
   });
 });
+
+describe("Avatar Legends", () => {
+  it("crée un personnage et accepte un livret dans le workshop", async () => {
+    const created = await send("POST", "/characters", { systemId: "avatar" }, alice);
+    expect(created.status).toBe(201);
+    const playbook = {
+      type: "playbook",
+      name: { en: "Livret maison", fr: "Livret maison" },
+      tags: [],
+      visibility: "published",
+      data: {
+        stats: { creativity: 0, focus: 1, harmony: 0, passion: 0 },
+        principles: [{ en: "Ordre" }, { en: "Chaos" }],
+        feature: { name: { en: "Serment" } },
+      },
+    };
+    const response = await send("POST", "/workshop/avatar/entries", playbook, alice);
+    expect(response.status).toBe(201);
+    expect((await body(response)).entry.id).toMatch(/^playbook:livret-maison-[0-9a-f]{6}$/);
+    // Un livret sans ses deux principes est refusé.
+    const broken = { ...playbook, data: { ...playbook.data, principles: [{ en: "Seul" }] } };
+    expect((await send("POST", "/workshop/avatar/entries", broken, alice)).status).toBe(400);
+  });
+});
