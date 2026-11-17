@@ -82,6 +82,14 @@ export type OfferedChoice = {
   values: string[];
 };
 
+/** Poids porté et contenu de chaque contenant, en livres. */
+export type InventoryWeight = {
+  /** Ce que le personnage porte : hors montures et contenants laissés ailleurs. */
+  carried: number;
+  /** Poids du contenu de chaque contenant, par identifiant d'exemplaire. */
+  containers: Record<string, { contents: number; capacity?: number }>;
+};
+
 /** Une ligne d'attaque pour une arme équipée. */
 export type Attack = {
   instanceId: string;
@@ -123,6 +131,7 @@ export type Dnd5eDerived = {
     classes: { classId: string; ability: Ability; dc: Computed; attack: Computed }[];
   };
   attacks: Attack[];
+  inventory: InventoryWeight;
   resources: {
     id: string;
     name?: LocalizedText;
@@ -184,12 +193,17 @@ export function compute(
   const features: Dnd5eDerived["features"] = [];
   const collected: ActiveEffect[] = [];
 
+  // Objets créés pour ce personnage : cherchés en plus du contenu partagé.
+  const homebrew = new Map(
+    character.homebrew.map((entry) => [`${entry.id}@${entry.revision}`, entry]),
+  );
+
   /** Retrouve une entrée du type attendu, ou signale son absence. */
   const lookup = <Type extends Dnd5eContentEntry["type"]>(
     ref: Ref,
     type: Type,
   ): EntryOf<Type> | undefined => {
-    const entry = content.get(ref);
+    const entry = homebrew.get(`${ref.id}@${ref.revision}`) ?? content.get(ref);
     if (entry?.type === type) return entry as EntryOf<Type>;
     warnings.push({ code: "missing-content", detail: `${ref.id}@${ref.revision}` });
     return undefined;
@@ -678,8 +692,16 @@ export function compute(
       .map(slugOf)
       .sort();
 
+  // ─── Inventaire : poids porté ──────────────────────────────────────────────
+
+  const inventory = computeInventoryWeight(character, (ref) => {
+    const entry = homebrew.get(`${ref.id}@${ref.revision}`) ?? content.get(ref);
+    return entry?.type === "item" ? entry : undefined;
+  });
+
   return {
     level,
+    inventory,
     classLevels: Object.fromEntries(
       [...classes].map(([classId, taken]) => [classId, taken.entries.length]),
     ),
@@ -707,4 +729,61 @@ export function compute(
     pendingChoices,
     warnings,
   };
+}
+
+/**
+ * Calcule le poids porté et le contenu de chaque contenant.
+ *
+ * Un objet rangé pèse dans son contenant, qui pèse à son tour dans le sien,
+ * jusqu'au personnage. Le contenu d'un sac sans fond ne pèse rien ; un
+ * contenant « externe » (monture, chariot) ne compte pas du tout dans la
+ * charge du personnage. Un rangement circulaire, que les actions empêchent
+ * mais que des données anciennes pourraient contenir, est coupé.
+ */
+function computeInventoryWeight(
+  character: Dnd5eCharacter,
+  findItem: (ref: Ref) => EntryOf<"item"> | undefined,
+): InventoryWeight {
+  const byId = new Map(character.inventory.map((instance) => [instance.instanceId, instance]));
+  const children = new Map<string, ItemInstance[]>();
+  for (const instance of character.inventory) {
+    // Un objet rangé dans un contenant disparu revient au personnage.
+    const parent =
+      instance.containerId && byId.has(instance.containerId) ? instance.containerId : "";
+    children.set(parent, [...(children.get(parent) ?? []), instance]);
+  }
+
+  const containers: InventoryWeight["containers"] = {};
+
+  /** Poids d'un exemplaire, contenu compris s'il compte. */
+  const weightOf = (instance: ItemInstance, visiting: Set<string>): number => {
+    if (visiting.has(instance.instanceId)) return 0;
+    visiting.add(instance.instanceId);
+    const data = findItem(instance.ref)?.data;
+    const own = (data?.weight ?? 0) * instance.quantity;
+    const container = data?.container;
+    if (!container) return own;
+    const contents = (children.get(instance.instanceId) ?? []).reduce(
+      (sum, child) => sum + weightOf(child, visiting),
+      0,
+    );
+    containers[instance.instanceId] = {
+      contents: round(contents),
+      ...(container.capacity !== undefined ? { capacity: container.capacity } : {}),
+    };
+    return own + (container.weightlessContents ? 0 : contents);
+  };
+
+  const carried = (children.get("") ?? []).reduce((sum, instance) => {
+    const weight = weightOf(instance, new Set());
+    const external = findItem(instance.ref)?.data.container?.external ?? false;
+    return external ? sum : sum + weight;
+  }, 0);
+
+  return { carried: round(carried), containers };
+}
+
+/** Arrondit au centième, pour éviter les poids comme 6.000000000001. */
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
 }

@@ -16,7 +16,10 @@ import { current, produce } from "immer";
 import type { ContentPack, Ref } from "@polymorphe/core";
 import type { Dnd5eCharacter, ItemInstance, LevelEntry, SpellEntry } from "./character.ts";
 import { compute } from "./compute.ts";
-import type { Dnd5eContentEntry } from "./content.ts";
+import type { Dnd5eContentEntry, EntryOf } from "./content.ts";
+
+/** Une entrée de contenu de type objet. */
+type ItemEntry = EntryOf<"item">;
 import type { Effect } from "./effects.ts";
 import type { Ability } from "./rules.ts";
 
@@ -63,6 +66,13 @@ export type Dnd5eAction =
       instanceId: string;
       changes: Partial<Omit<ItemInstance, "instanceId" | "ref">>;
     }
+  /**
+   * Crée un objet maison pour ce personnage et l'ajoute à l'inventaire. Son
+   * identifiant doit commencer par `item:homebrew-`.
+   */
+  | { type: "addHomebrewItem"; entry: ItemEntry; instanceId: string; quantity?: number }
+  /** Remplace un objet maison : tous les exemplaires en profitent. */
+  | { type: "updateHomebrewItem"; entry: ItemEntry }
   | { type: "setCurrency"; unit: keyof Dnd5eCharacter["currency"]; amount: number }
   // ── Points de vie ──
   /** Les PV temporaires absorbent les dégâts en premier. */
@@ -210,11 +220,41 @@ export function reduce(
       case "removeItem": {
         const index = draft.inventory.findIndex((item) => item.instanceId === action.instanceId);
         if (index === -1) break;
-        draft.inventory.splice(index, 1);
-        // Ce que l'objet contenait ne reste pas rangé dans un contenant disparu.
+        const [removed] = draft.inventory.splice(index, 1);
+        // Ce que l'objet contenait revient là où il était lui-même rangé.
         for (const item of draft.inventory) {
-          if (item.containerId === action.instanceId) delete item.containerId;
+          if (item.containerId !== action.instanceId) continue;
+          if (removed?.containerId) item.containerId = removed.containerId;
+          else delete item.containerId;
         }
+        // Un objet maison dont il ne reste aucun exemplaire disparaît aussi.
+        draft.homebrew = draft.homebrew.filter((entry) =>
+          draft.inventory.some((item) => item.ref.id === entry.id),
+        );
+        break;
+      }
+
+      case "addHomebrewItem": {
+        const { entry } = action;
+        if (!entry.id.startsWith("item:homebrew-")) break;
+        if (draft.inventory.some((item) => item.instanceId === action.instanceId)) break;
+        if (!draft.homebrew.some((existing) => existing.id === entry.id))
+          draft.homebrew.push(entry);
+        draft.inventory.push({
+          instanceId: action.instanceId,
+          ref: { id: entry.id, revision: entry.revision },
+          quantity: clamp(action.quantity ?? 1, 0, Number.MAX_SAFE_INTEGER),
+          equipped: false,
+          attuned: false,
+        });
+        break;
+      }
+
+      case "updateHomebrewItem": {
+        const index = draft.homebrew.findIndex((entry) => entry.id === action.entry.id);
+        if (index === -1) break;
+        // La révision ne change pas : l'objet n'appartient qu'à ce personnage.
+        draft.homebrew[index] = { ...action.entry, revision: draft.homebrew[index]!.revision };
         break;
       }
 
@@ -223,7 +263,22 @@ export function reduce(
           (candidate) => candidate.instanceId === action.instanceId,
         );
         if (!item) break;
+        const { containerId } = action.changes;
+        if (containerId !== undefined) {
+          // Refuse de ranger un objet dans lui-même ou dans ce qu'il contient.
+          let cursor: string | undefined = containerId;
+          const seen = new Set<string>();
+          while (cursor && !seen.has(cursor)) {
+            if (cursor === item.instanceId) return;
+            seen.add(cursor);
+            cursor = draft.inventory.find((other) => other.instanceId === cursor)?.containerId;
+          }
+        }
         Object.assign(item, action.changes);
+        // Une chaîne vide sort l'objet de son contenant.
+        if (item.containerId === "") delete item.containerId;
+        // Un objet rangé n'est plus porté sur soi.
+        if (item.containerId) item.equipped = false;
         item.quantity = clamp(item.quantity, 0, Number.MAX_SAFE_INTEGER);
         break;
       }

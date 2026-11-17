@@ -197,6 +197,23 @@ const spellSchema = contentEntryBaseSchema.extend({
   }),
 });
 
+/**
+ * Un objet qui peut en contenir d'autres : sac, coffre, monture, chariot…
+ * Le poids de ce qu'on y range compte avec le sien, sauf exceptions.
+ */
+export const containerSchema = z.object({
+  /** Charge maximale, en livres. Absent : pas de limite connue. */
+  capacity: z.number().nonnegative().optional(),
+  /** Vrai si le contenu ne pèse rien (sac sans fond). */
+  weightlessContents: z.boolean().default(false),
+  /**
+   * Vrai si le contenant n'est pas porté par le personnage (monture, chariot,
+   * coffre laissé au camp) : ni lui ni son contenu ne comptent dans sa charge.
+   */
+  external: z.boolean().default(false),
+});
+export type Container = z.infer<typeof containerSchema>;
+
 /** Champs communs à tous les objets. */
 const itemCommon = {
   /** Famille d'objet, pour le rangement et la recherche : `adventuring-gear`, `tools`… */
@@ -211,12 +228,14 @@ const itemCommon = {
   requiresAttunement: z.boolean().default(false),
   /** Effets actifs tant que l'objet est équipé (et harmonisé s'il le demande). */
   effects: z.array(effectSchema).default([]),
+  /** Présent si l'objet peut en contenir d'autres. */
+  container: containerSchema.optional(),
 };
 
 /** Dés de dégâts : `1d4`, `2d6`, ou un nombre fixe (sarbacane). */
 const diceSchema = z.string().regex(/^\d+(d\d+)?$/, "Dés attendus, par exemple 1d8");
 
-const itemSchema = contentEntryBaseSchema.extend({
+export const itemEntrySchema = contentEntryBaseSchema.extend({
   type: z.literal("item"),
   data: z.discriminatedUnion("kind", [
     z.object({
@@ -270,7 +289,7 @@ export const contentEntrySchema = z.discriminatedUnion("type", [
   subclassSchema,
   featSchema,
   spellSchema,
-  itemSchema,
+  itemEntrySchema,
 ]);
 export type Dnd5eContentEntry = z.infer<typeof contentEntrySchema>;
 /** Une entrée telle qu'on l'écrit, avant application des valeurs par défaut. */
