@@ -19,6 +19,7 @@ import type { z } from "zod";
 import type { LocalizedText } from "@polymorphe/core";
 import {
   ABILITIES,
+  type Ability,
   choiceSchema,
   contentEntrySchema,
   featureSchema,
@@ -172,6 +173,67 @@ function plainChoice(optionSet: Raw, id: string): ChoiceInput {
   });
 }
 
+// ─── Options qui apportent leur propre capacité ──────────────────────────────
+
+// Certaines options de choix sont des aptitudes ou des traits à part entière
+// dans la source (styles de combat, ascendance draconique). On les retrouve
+// par leur identifiant pour en faire des options à effets.
+const allFeatures = new Map(english("Features").map((feature) => [feature.index, feature]));
+const allTraits = new Map(english("Traits").map((trait) => [trait.index, trait]));
+const allFeaturesFr = french("Features");
+const allTraitsFr = french("Traits");
+
+/** Type d'une option à effets, tel que le schéma l'attend. */
+type OptionFeatureInput = NonNullable<ChoiceInput["features"]>[number];
+
+/**
+ * Convertit un choix dont chaque option est une aptitude ou un trait de la
+ * source : choisir l'option active ses effets.
+ */
+function featureOptionChoice(
+  optionSet: Raw,
+  id: string,
+  source: Map<string, Raw>,
+  translations: Map<string, Raw>,
+  extraEffects: (option: Raw) => OptionFeatureInput["effects"] = () => [],
+): ChoiceInput {
+  const options: OptionFeatureInput[] = flattenOptions(optionSet).flatMap((option) => {
+    const index: string | undefined = option.item?.index;
+    const found = index ? source.get(index) : undefined;
+    if (!index || !found) return [];
+    const translated = translations.get(index);
+    const effects = [...(extraEffects(found) ?? []), ...(SRD_EFFECTS[index] ?? [])];
+    return [
+      compact({
+        id: index,
+        name: nameOf(found, translated),
+        description: describe(found, translated),
+        effects: effects.length > 0 ? effects : undefined,
+      }),
+    ];
+  });
+  return {
+    id,
+    count: optionSet.choose,
+    options: options.map((option) => option.id),
+    features: options,
+  };
+}
+
+/** Prérequis de caractéristiques de la source, au format du schéma. */
+function prerequisites(
+  all: Raw[] | undefined,
+  anyOf?: Raw,
+): { ability: Ability; minimum: number }[][] {
+  const toMinimum = (raw: Raw) => ({
+    ability: raw.ability_score.index as Ability,
+    minimum: raw.minimum_score as number,
+  });
+  const result = (all ?? []).map((raw) => [toMinimum(raw)]);
+  if (anyOf) result.push(flattenOptions(anyOf).map(toMinimum));
+  return result;
+}
+
 // ─── Capacités ───────────────────────────────────────────────────────────────
 
 /** Effets de bonus de caractéristique : `[{ ability_score, bonus }]`. */
@@ -212,18 +274,28 @@ function classFeature(feature: Raw, translated?: Raw): FeatureInput {
   if (specific.expertise_options) {
     choices.push(proficiencyChoice(specific.expertise_options, "expertise", "expertise"));
   }
-  for (const key of ["subfeature_options", "enemy_type_options", "terrain_type_options"]) {
+  if (specific.subfeature_options) {
+    choices.push(
+      featureOptionChoice(specific.subfeature_options, "option", allFeatures, allFeaturesFr),
+    );
+  }
+  for (const key of ["enemy_type_options", "terrain_type_options"]) {
     if (specific[key]) choices.push(plainChoice(specific[key], "option"));
   }
-  // Amélioration de caractéristiques : deux points à répartir.
+  // Amélioration de caractéristiques : deux points à répartir, ou un don à la
+  // place (règle optionnelle des dons). Les deux choix sont des alternatives.
   if (feature.name === "Ability Score Improvement") {
-    choices.push({
-      id: "abilities",
-      count: 2,
-      options: [...ABILITIES],
-      repeatable: true,
-      effects: [{ type: "bonus", target: "ability:$choice", value: "1" }],
-    });
+    choices.push(
+      {
+        id: "abilities",
+        count: 2,
+        options: [...ABILITIES],
+        repeatable: true,
+        group: "improvement",
+        effects: [{ type: "bonus", target: "ability:$choice", value: "1" }],
+      },
+      { id: "feat", count: 1, entryType: "feat", group: "improvement" },
+    );
   }
   return compact({
     id: feature.index,
@@ -243,7 +315,16 @@ function raceTrait(trait: Raw, translated?: Raw): FeatureInput {
   }
   if (trait.language_options) choices.push(languageChoice(trait.language_options, "languages"));
   const specific: Raw = trait.trait_specific ?? {};
-  if (specific.subtrait_options) choices.push(plainChoice(specific.subtrait_options, "option"));
+  if (specific.subtrait_options) {
+    // Ascendance draconique : chaque couleur donne la résistance au type de
+    // dégâts correspondant.
+    choices.push(
+      featureOptionChoice(specific.subtrait_options, "option", allTraits, allTraitsFr, (option) => {
+        const damage: string | undefined = option.trait_specific?.damage_type?.index;
+        return damage ? [{ type: "grant" as const, kind: "resistance", value: damage }] : [];
+      }),
+    );
+  }
   if (specific.spell_options) {
     const spells = plainChoice(specific.spell_options, "spell");
     choices.push({ ...spells, options: spells.options?.map((spell) => `spell:${spell}`) });
@@ -419,6 +500,17 @@ for (const cls of english("Classes")) {
     name: nameOf(cls, translated),
     data: compact({
       hitDie: cls.hit_die,
+      // La sous-classe se choisit au niveau de sa première aptitude.
+      subclassLevel:
+        Math.min(
+          ...features
+            .filter((feature) => feature.class.index === cls.index && feature.subclass)
+            .map((feature) => feature.level),
+        ) || undefined,
+      multiclassPrerequisites: prerequisites(
+        multiclass.prerequisites,
+        multiclass.prerequisite_options,
+      ),
       spellcasting:
         progression && cls.spellcasting
           ? { ability: cls.spellcasting.spellcasting_ability.index, progression }
@@ -463,7 +555,10 @@ for (const feat of english("Feats")) {
     id: `feat:${feat.index}`,
     revision: REVISION,
     name: nameOf(feat, translated),
-    data: compact({ description: describe(feat, translated) }),
+    data: compact({
+      description: describe(feat, translated),
+      prerequisites: prerequisites(feat.prerequisites),
+    }),
   });
 }
 
