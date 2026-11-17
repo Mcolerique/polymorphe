@@ -5,3 +5,12 @@ packages:
   - "apps/*"
 allowBuilds:
   esbuild: true
+
+# Failles connues acceptées par `pnpm audit`, chacune avec sa raison.
+auditConfig:
+  ignoreGhsas:
+    # picomatch <= 4.0.7, ReDoS sur des motifs piégés (repérée le 17/11/2026,
+    # aucune version corrigée). Seuls les outils de développement l'utilisent
+    # (typescript-eslint, tinyglobby, Vite), sur des motifs de nos fichiers de
+    # configuration ; rien en production. À retirer dès qu'un correctif sort.
+    - GHSA-fc5q-39xc-vjpf
