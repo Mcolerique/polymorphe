@@ -138,7 +138,7 @@ export function WorkshopEditor() {
 
     const draft = {
       name: frenchText(name.trim()),
-      data,
+      data: workshop.normalize?.(loaded.type, data) ?? data,
       tags: tags
         .split(",")
         .map((tag) => tag.trim())

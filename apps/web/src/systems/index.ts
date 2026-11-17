@@ -4,8 +4,10 @@
  * Ajouter un système, c'est l'inscrire ici avec sa fiche et son workshop : les
  * pages communes le proposent alors partout (création, workshop).
  */
+import { AvatarSheet, loadAvatarSheet } from "../avatar/AvatarSheet.tsx";
 import { CprSheet, loadCprSheet } from "../cpr/CprSheet.tsx";
 import { Dnd5eSheet, loadDnd5eSheet } from "../sheet/SheetPage.tsx";
+import { avatarWorkshop } from "../workshop/avatar.tsx";
 import { cprWorkshop } from "../workshop/cpr.tsx";
 import { dnd5eWorkshop } from "../workshop/dnd5e.tsx";
 import type { WebSystem, WorkshopSystem } from "./types.ts";
@@ -27,6 +29,13 @@ export const SYSTEMS: readonly WebSystem[] = [
     loadSheet: loadCprSheet,
     Sheet: CprSheet,
     workshop: cprWorkshop,
+  },
+  {
+    id: "avatar",
+    name: "Avatar Legends",
+    loadSheet: loadAvatarSheet,
+    Sheet: AvatarSheet,
+    workshop: avatarWorkshop,
   },
 ];
 

@@ -11,6 +11,7 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@polymorphe/avatar": "workspace:*",
     "@polymorphe/core": "workspace:*",
     "@polymorphe/cpr": "workspace:*",
     "@polymorphe/dnd5e": "workspace:*",

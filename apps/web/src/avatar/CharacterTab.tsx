@@ -1,0 +1,119 @@
+/**
+ * Onglet Personnage : origines, entraînement, attitude, style de combat,
+ * apparence, histoire et relations. Le livret propose ses attitudes, ses
+ * questions d'histoire et ses relations en aide à la saisie.
+ */
+import { BACKGROUNDS, TRAININGS } from "@polymorphe/avatar";
+import { CommitInput, CommitTextArea, SectionTitle } from "../ui.tsx";
+import { useAvatarSheet } from "./context.ts";
+import { BACKGROUND_NAMES, TRAINING_NAMES } from "./labels.ts";
+
+/** Champs texte d'une ligne. */
+const LINES = [
+  { field: "look", label: "Apparence" },
+  { field: "hometown", label: "Ville d'origine" },
+  { field: "fightingStyle", label: "Style de combat" },
+] as const;
+
+export function CharacterTab() {
+  const { character, find, dispatch } = useAvatarSheet();
+  const entry = character.playbook ? find(character.playbook.id) : undefined;
+  const playbook = entry?.type === "playbook" ? entry.data : undefined;
+  const { identity } = character;
+
+  return (
+    <>
+      <SectionTitle>Origines</SectionTitle>
+      <div className="grid grid-cols-2 gap-x-3 text-sm sm:grid-cols-3">
+        {BACKGROUNDS.map((background) => (
+          <label key={background} className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={character.backgrounds.includes(background)}
+              onChange={(event) =>
+                dispatch({ type: "toggleBackground", background, active: event.target.checked })
+              }
+            />
+            {BACKGROUND_NAMES[background]}
+          </label>
+        ))}
+      </div>
+
+      <SectionTitle>Entraînement</SectionTitle>
+      <div className="grid grid-cols-2 gap-x-3 text-sm sm:grid-cols-3">
+        {TRAININGS.map((training) => (
+          <label key={training} className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={character.trainings.includes(training)}
+              onChange={(event) =>
+                dispatch({ type: "toggleTraining", training, active: event.target.checked })
+              }
+            />
+            {TRAINING_NAMES[training]}
+          </label>
+        ))}
+      </div>
+
+      <SectionTitle>Attitude</SectionTitle>
+      <CommitInput
+        aria-label="Attitude"
+        className="w-full"
+        placeholder={
+          playbook?.demeanors.length ? playbook.demeanors.join(", ") : "Impatient, affable…"
+        }
+        value={identity.demeanor}
+        onCommit={(value) => dispatch({ type: "setIdentity", field: "demeanor", value })}
+      />
+
+      {LINES.map(({ field, label }) => (
+        <div key={field}>
+          <SectionTitle>{label}</SectionTitle>
+          <CommitInput
+            aria-label={label}
+            className="w-full"
+            value={identity[field]}
+            onCommit={(value) => dispatch({ type: "setIdentity", field, value })}
+          />
+        </div>
+      ))}
+
+      <SectionTitle>Histoire</SectionTitle>
+      {playbook && playbook.historyQuestions.length > 0 && (
+        <ul className="mb-1 list-disc pl-5 text-xs text-neutral-600">
+          {playbook.historyQuestions.map((question) => (
+            <li key={question}>{question}</li>
+          ))}
+        </ul>
+      )}
+      <CommitTextArea
+        aria-label="Histoire"
+        rows={6}
+        value={identity.history}
+        onCommit={(value) => dispatch({ type: "setIdentity", field: "history", value })}
+      />
+
+      <SectionTitle>Relations</SectionTitle>
+      {playbook && playbook.connections.length > 0 && (
+        <ul className="mb-1 list-disc pl-5 text-xs text-neutral-600">
+          {playbook.connections.map((connection) => (
+            <li key={connection}>{connection}</li>
+          ))}
+        </ul>
+      )}
+      <CommitTextArea
+        aria-label="Relations"
+        rows={3}
+        value={identity.connections}
+        onCommit={(value) => dispatch({ type: "setIdentity", field: "connections", value })}
+      />
+
+      <SectionTitle>Notes</SectionTitle>
+      <CommitTextArea
+        aria-label="Notes"
+        value={identity.notes}
+        onCommit={(value) => dispatch({ type: "setIdentity", field: "notes", value })}
+      />
+    </>
+  );
+}
