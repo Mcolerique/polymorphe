@@ -6,6 +6,7 @@
  */
 import { CprSheet, loadCprSheet } from "../cpr/CprSheet.tsx";
 import { Dnd5eSheet, loadDnd5eSheet } from "../sheet/SheetPage.tsx";
+import { cprWorkshop } from "../workshop/cpr.tsx";
 import { dnd5eWorkshop } from "../workshop/dnd5e.tsx";
 import type { WebSystem, WorkshopSystem } from "./types.ts";
 
@@ -25,6 +26,7 @@ export const SYSTEMS: readonly WebSystem[] = [
     name: "Cyberpunk RED",
     loadSheet: loadCprSheet,
     Sheet: CprSheet,
+    workshop: cprWorkshop,
   },
 ];
 

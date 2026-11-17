@@ -25,10 +25,10 @@ export function frenchText(text: string): LocalizedText {
   return { en: text, fr: text };
 }
 
-const field = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
+export const field = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
 
 /** Un champ libellé, sur une ligne de formulaire. */
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+export function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-wrap items-center gap-2 text-sm">
       <span className="w-40 shrink-0 text-neutral-600">{label}</span>
@@ -38,7 +38,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 /** Champ numérique contrôlé, dans l'unité affichée. */
-function NumberField({
+export function NumberField({
   value,
   onChange,
   step = 1,
@@ -70,7 +70,7 @@ function NumberField({
 }
 
 /** Zone de texte localisée. */
-function TextArea({
+export function TextArea({
   value,
   onChange,
   label,
