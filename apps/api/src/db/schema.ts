@@ -15,6 +15,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import type { LocalizedText } from "@polymorphe/core";
@@ -28,12 +29,56 @@ export const appMeta = pgTable("app_meta", {
   value: text("value").notNull(),
 });
 
-/** Utilisateurs. L'authentification viendra remplir cette table ; en attendant, un seul compte local. */
-export const users = pgTable("users", {
+/**
+ * Utilisateurs. Le premier compte (créé avant l'authentification, sans e-mail
+ * ni mot de passe) est complété au premier lancement et devient l'admin.
+ */
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    /** Adresse de connexion, toujours en minuscules. */
+    email: text("email"),
+    /** Empreinte du mot de passe (scrypt, voir `auth.ts`). Jamais le mot de passe lui-même. */
+    passwordHash: text("password_hash"),
+    /** `admin` ou `user`. */
+    role: text("role").notNull().default("user"),
+    createdAt: createdAt(),
+  },
+  (table) => [uniqueIndex("users_email_idx").on(table.email)],
+);
+
+/**
+ * Sessions de connexion. Le navigateur garde un jeton aléatoire dans un
+ * cookie ; la base n'en garde que l'empreinte : une fuite de la base ne donne
+ * accès à aucune session.
+ */
+export const sessions = pgTable(
+  "sessions",
+  {
+    /** Empreinte SHA-256 du jeton. */
+    tokenHash: text("token_hash").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("sessions_user_idx").on(table.userId)],
+);
+
+/** Invitations : un lien à usage unique pour créer un compte. */
+export const invites = pgTable("invites", {
   id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  /** `admin` ou `user`. */
-  role: text("role").notNull().default("user"),
+  /** Empreinte SHA-256 du jeton du lien. */
+  tokenHash: text("token_hash").notNull().unique(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  /** Note libre pour s'y retrouver : « Pour Camille ». */
+  note: text("note").notNull().default(""),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  usedBy: uuid("used_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 });
 
