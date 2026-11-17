@@ -94,7 +94,7 @@ Avatar Legends).
 | Base | PostgreSQL en production, PGlite (PostgreSQL embarqué) en développement et en test, Drizzle |
 | Authentification | Maison : scrypt (Node), sessions par cookie, inscription sur invitation |
 | Tests | Vitest, en priorité sur les moteurs de règles |
-| Déploiement | docker-compose : app (API + front compilé), Postgres, Caddy (HTTPS) ; `pg_dump` planifié |
+| Déploiement | docker-compose : app (API + front compilé), Postgres, Caddy (HTTPS) ; export `pg_dump` emporté par la sauvegarde restic du serveur |
 
 ## Contenu et workshop
 
