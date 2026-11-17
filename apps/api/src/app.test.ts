@@ -79,13 +79,21 @@ describe("contenu", () => {
     const response = await request("/systems/dnd5e/content");
     expect(response.status).toBe(200);
     const { entries } = await body(response);
-    expect(entries).toHaveLength(957);
+    expect(entries).toHaveLength(1291);
     expect(entries.find((entry: { id: string }) => entry.id === "spell:fireball")).toMatchObject({
       type: "spell",
       revision: 1,
       name: { en: "Fireball", fr: "Boule de feu" },
       data: { level: 3 },
     });
+  });
+
+  it("laisse de côté les types exclus", async () => {
+    const { entries } = await body(request("/systems/dnd5e/content?exclude=monster,spell"));
+    const types = new Set(entries.map((entry: { type: string }) => entry.type));
+    expect(types.has("monster")).toBe(false);
+    expect(types.has("spell")).toBe(false);
+    expect(types.has("class")).toBe(true);
   });
 
   it("filtre par type", async () => {
@@ -103,7 +111,7 @@ describe("contenu", () => {
     expect(await syncSystemContent(database.db, system.id, changed)).toBe(true);
     expect(await syncSystemContent(database.db, system.id, system.loadContent())).toBe(true);
     const { entries } = await body(request("/systems/dnd5e/content"));
-    expect(entries).toHaveLength(957);
+    expect(entries).toHaveLength(1291);
   });
 
   it("refuse un système inconnu", async () => {

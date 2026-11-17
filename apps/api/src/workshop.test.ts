@@ -316,3 +316,39 @@ describe("races et sous-races", () => {
     expect(response.status).toBe(400);
   });
 });
+
+describe("monstres", () => {
+  it("sert les monstres du SRD au workshop, pas aux fiches", async () => {
+    const all = await body(get("/workshop/dnd5e/entries?scope=all&type=monster&q=goblin", bob));
+    expect(all.entries.map((entry: { id: string }) => entry.id)).toContain("monster:goblin");
+    const sheets = await body(get("/systems/dnd5e/content?exclude=monster", bob));
+    expect(sheets.entries.some((entry: { type: string }) => entry.type === "monster")).toBe(false);
+  });
+
+  it("crée un monstre à partir d'un monstre officiel", async () => {
+    const { entry: goblin } = await body(get("/workshop/dnd5e/entries/monster:goblin", alice));
+    const response = await send(
+      "POST",
+      "/workshop/dnd5e/entries",
+      {
+        type: "monster",
+        name: { en: "Gobelin des cavernes", fr: "Gobelin des cavernes" },
+        data: {
+          ...goblin.data,
+          challenge: "1/2",
+          xp: 100,
+          hitPoints: { average: 12, dice: "3d6+2" },
+        },
+      },
+      alice,
+    );
+    expect(response.status).toBe(201);
+    const invalid = await send(
+      "POST",
+      "/workshop/dnd5e/entries",
+      { type: "monster", name: { en: "Raté" }, data: { ...goblin.data, challenge: "3/4" } },
+      alice,
+    );
+    expect(invalid.status).toBe(400);
+  });
+});
