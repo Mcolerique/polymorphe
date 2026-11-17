@@ -189,6 +189,10 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   Sorts, Inventaire, Capacités, Construction, Notes.
 - Cliquer une valeur calculée ouvre le détail de son calcul et permet de la
   forcer.
+- Montée de niveau : un assistant en trois étapes (classe et points de vie,
+  choix du niveau, récapitulatif) travaille sur un brouillon et applique une
+  seule action `levelUp`. Les prérequis de multiclassage et de dons sont
+  signalés sans bloquer.
 - L'interface est en français. Les identifiants du moteur et du contenu sont
   traduits dans `apps/web/src/i18n.ts`.
 
@@ -282,6 +286,22 @@ fin : forcer une caractéristique se répercute ainsi sur tout ce qui en dépend
 
 Une formule ne lit que les valeurs des étapes précédentes, ce qui exclut les
 dépendances circulaires.
+
+## Choix
+
+Un choix (`choiceSchema`) laisse le joueur répondre ; le personnage ne stocke
+que les réponses.
+
+- Chaque réponse produit les effets du modèle `effects`, où `$choice` est
+  remplacé par la réponse.
+- `features` : chaque option est une petite capacité avec ses propres effets
+  (styles de combat, ascendance draconique).
+- `entryType` : chaque option est une entrée de contenu, aujourd'hui un don,
+  dont toutes les capacités s'ajoutent. La réponse s'écrit `identifiant@révision`.
+- `group` : des choix d'un même groupe sont des alternatives (améliorer ses
+  caractéristiques ou prendre un don) ; en répondre à un seul suffit.
+- Les classes déclarent leur niveau de sous-classe et leurs prérequis de
+  multiclassage ; les dons, leurs prérequis.
 
 ## Modifications par actions
 
