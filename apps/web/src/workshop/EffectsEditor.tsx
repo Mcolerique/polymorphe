@@ -128,7 +128,15 @@ export function effectProblems(effects: readonly Effect[]): string[] {
 const field = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
 
 /** Un effet : son type, puis les champs propres à ce type. */
-function EffectRow({ effect, onChange }: { effect: Effect; onChange(effect: Effect): void }) {
+function EffectRow({
+  effect,
+  onChange,
+  forItem,
+}: {
+  effect: Effect;
+  onChange(effect: Effect): void;
+  forItem: boolean;
+}) {
   const when = "when" in effect ? (effect.when ?? "") : "";
   const setWhen = (value: string) =>
     onChange({
@@ -136,7 +144,16 @@ function EffectRow({ effect, onChange }: { effect: Effect; onChange(effect: Effe
       when: value ? (value as NonNullable<typeof effect.when>) : undefined,
     } as Effect);
   const condition = (
-    <Select aria-label="Condition" value={when} onChange={setWhen} options={CONDITIONS} />
+    <Select
+      aria-label="Condition"
+      value={when}
+      onChange={setWhen}
+      // « Si harmonisé » n'a de sens que pour un objet. Une valeur déjà
+      // présente reste affichée pour ne pas la perdre en silence.
+      options={CONDITIONS.filter(
+        (option) => forItem || option.value !== "attuned" || when === "attuned",
+      )}
+    />
   );
 
   switch (effect.type) {
@@ -293,9 +310,12 @@ function EffectRow({ effect, onChange }: { effect: Effect; onChange(effect: Effe
 export function EffectsEditor({
   effects,
   onChange,
+  forItem = false,
 }: {
   effects: readonly Effect[];
   onChange(effects: Effect[]): void;
+  /** Vrai pour les effets d'un objet : seuls ceux-là peuvent dépendre de l'harmonisation. */
+  forItem?: boolean;
 }) {
   const update = (index: number, effect: Effect) =>
     onChange(effects.map((current, position) => (position === index ? effect : current)));
@@ -315,7 +335,7 @@ export function EffectsEditor({
             onChange={(type) => update(index, blank(type))}
             options={KINDS}
           />
-          <EffectRow effect={effect} onChange={(next) => update(index, next)} />
+          <EffectRow effect={effect} forItem={forItem} onChange={(next) => update(index, next)} />
           <Button
             variant="ghost"
             className="ml-auto"

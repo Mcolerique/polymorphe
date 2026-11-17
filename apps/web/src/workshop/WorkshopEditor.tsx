@@ -25,10 +25,35 @@ import {
   type SpellData,
 } from "./editors.tsx";
 import { effectProblems } from "./EffectsEditor.tsx";
-import { authorLabel, SYSTEM_ID, TYPE_NAMES } from "./labels.ts";
+import { featureProblems } from "./FeaturesEditor.tsx";
+import { authorLabel, SYSTEM_ID } from "./labels.ts";
+import {
+  blankRace,
+  blankSubrace,
+  RaceEditor,
+  SubraceEditor,
+  type RaceData,
+  type SubraceData,
+} from "./raceEditors.tsx";
+
+/** Titre de la page de création, selon le type. */
+const NEW_TITLES: Record<string, string> = {
+  item: "Nouvel objet",
+  spell: "Nouveau sort",
+  race: "Nouvelle race",
+  subrace: "Nouvelle sous-race",
+};
 
 /** Types que l'éditeur sait créer. */
-const EDITABLE = ["item", "spell"];
+export const EDITABLE = ["item", "spell", "race", "subrace"];
+
+/** Données d'une entrée neuve, selon son type. */
+function blankData(type: string): unknown {
+  if (type === "spell") return blankSpell();
+  if (type === "race") return blankRace();
+  if (type === "subrace") return blankSubrace();
+  return blankItem();
+}
 
 type Loaded = {
   mode: "create" | "edit";
@@ -40,21 +65,30 @@ type Loaded = {
   data: unknown;
   /** Classes du contenu, pour l'éditeur de sorts. */
   classes: { value: string; label: string }[];
+  /** Races du contenu, pour l'éditeur de sous-races. */
+  races: { value: string; label: string }[];
 };
 
-async function classOptions() {
+/** Options d'une liste déroulante pour les entrées d'un type du contenu. */
+async function optionsOf(type: string) {
   const content = await loadContent(SYSTEM_ID);
   return content
-    .filter((entry) => entry.type === "class")
+    .filter((entry) => entry.type === type)
     .map((entry) => ({ value: entry.id, label: localize(entry.name) }))
     .sort((a, b) => a.label.localeCompare(b.label, "fr"));
+}
+
+/** Listes dont les éditeurs ont besoin. */
+async function lists() {
+  const [classes, races] = await Promise.all([optionsOf("class"), optionsOf("race")]);
+  return { classes, races };
 }
 
 export async function newEntryLoader({ params, request }: LoaderFunctionArgs): Promise<Loaded> {
   const type = params.type ?? "";
   if (!EDITABLE.includes(type)) throw redirect("/workshop");
   const from = new URL(request.url).searchParams.get("from");
-  const classes = await classOptions();
+  const options = await lists();
   if (from) {
     // Dupliquer et adapter : on part d'une copie de l'entrée choisie.
     const { entry } = await api.workshop.get(SYSTEM_ID, from);
@@ -64,17 +98,10 @@ export async function newEntryLoader({ params, request }: LoaderFunctionArgs): P
       name: `${localize(entry.name)} (copie)`,
       tags: entry.tags,
       data: entry.data,
-      classes,
+      ...options,
     };
   }
-  return {
-    mode: "create",
-    type,
-    name: "",
-    tags: [],
-    data: type === "spell" ? blankSpell() : blankItem(),
-    classes,
-  };
+  return { mode: "create", type, name: "", tags: [], data: blankData(type), ...options };
 }
 
 export async function editEntryLoader({ params }: LoaderFunctionArgs): Promise<Loaded> {
@@ -89,7 +116,7 @@ export async function editEntryLoader({ params }: LoaderFunctionArgs): Promise<L
     name: localize(entry.name),
     tags: entry.tags,
     data: entry.data,
-    classes: await classOptions(),
+    ...(await lists()),
   };
 }
 
@@ -144,6 +171,11 @@ export function WorkshopEditor() {
       ...(loaded.type === "spell" && !localize((data as SpellData).description).trim()
         ? ["Décrivez ce que fait le sort."]
         : []),
+      ...(loaded.type === "race" ? featureProblems((data as RaceData).features) : []),
+      ...(loaded.type === "subrace" ? featureProblems((data as SubraceData).features) : []),
+      ...(loaded.type === "subrace" && !(data as SubraceData).raceId
+        ? ["Choisissez la race parente."]
+        : []),
     ];
     setErrors(problems);
     if (problems.length > 0) return;
@@ -187,7 +219,6 @@ export function WorkshopEditor() {
     }
   };
 
-  const typeName = (TYPE_NAMES[loaded.type] ?? loaded.type).toLowerCase();
   const fieldClass = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
 
   return (
@@ -200,7 +231,7 @@ export function WorkshopEditor() {
       <h1 className="mb-4 text-2xl font-bold">
         {loaded.mode === "edit"
           ? `Modifier : ${loaded.name}`
-          : `Nouvel ${typeName === "sort" ? "sort" : "objet"}`}
+          : (NEW_TITLES[loaded.type] ?? "Nouveau contenu")}
       </h1>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_16rem]">
@@ -219,16 +250,19 @@ export function WorkshopEditor() {
             <input
               aria-label="Mots-clés"
               className={fieldClass}
-              placeholder="anneau, protection, eberron"
+              placeholder="eberron, maison, protection"
               value={tags}
               onChange={(event) => setTags(event.target.value)}
             />
           </label>
           <hr className="border-neutral-200" />
-          {loaded.type === "spell" ? (
+          {loaded.type === "spell" && (
             <SpellEditor data={data as SpellData} onChange={setData} classes={loaded.classes} />
-          ) : (
-            <ItemEditor data={data as ItemData} onChange={setData} />
+          )}
+          {loaded.type === "item" && <ItemEditor data={data as ItemData} onChange={setData} />}
+          {loaded.type === "race" && <RaceEditor data={data as RaceData} onChange={setData} />}
+          {loaded.type === "subrace" && (
+            <SubraceEditor data={data as SubraceData} onChange={setData} races={loaded.races} />
           )}
           <hr className="border-neutral-200" />
           {loaded.mode === "create" && (
