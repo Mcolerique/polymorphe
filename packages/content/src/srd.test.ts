@@ -496,6 +496,15 @@ describe("inventaire : contenants et objets maison", () => {
       }),
     ).toBe(character);
 
+    // Publié dans le workshop, l'objet maison est remplacé par sa référence.
+    const published = apply(character, {
+      type: "replaceHomebrew",
+      homebrewId: "item:homebrew-amulet",
+      ref: { id: "item:shield", revision: 1 },
+    });
+    expect(published.homebrew).toEqual([]);
+    expect(published.inventory[0]?.ref).toEqual({ id: "item:shield", revision: 1 });
+
     character = apply(character, { type: "removeItem", instanceId: "a" });
     expect(character.homebrew).toEqual([]);
   });

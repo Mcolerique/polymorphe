@@ -73,6 +73,16 @@ export type Dnd5eAction =
   | { type: "addHomebrewItem"; entry: ItemEntry; instanceId: string; quantity?: number }
   /** Remplace un objet maison : tous les exemplaires en profitent. */
   | { type: "updateHomebrewItem"; entry: ItemEntry }
+  /**
+   * L'objet maison a été publié dans le workshop : ses exemplaires pointent
+   * désormais vers l'entrée publiée, et la copie maison disparaît.
+   */
+  | { type: "replaceHomebrew"; homebrewId: string; ref: Ref }
+  /**
+   * Fait passer toutes les références à une entrée de contenu vers une autre
+   * révision : nouvelle version d'un objet du workshop, par exemple.
+   */
+  | { type: "updateContentRef"; id: string; revision: number }
   | { type: "setCurrency"; unit: keyof Dnd5eCharacter["currency"]; amount: number }
   // ── Points de vie ──
   /** Les PV temporaires absorbent les dégâts en premier. */
@@ -250,6 +260,15 @@ export function reduce(
         break;
       }
 
+      case "replaceHomebrew": {
+        if (!draft.homebrew.some((entry) => entry.id === action.homebrewId)) break;
+        for (const item of draft.inventory) {
+          if (item.ref.id === action.homebrewId) item.ref = action.ref;
+        }
+        draft.homebrew = draft.homebrew.filter((entry) => entry.id !== action.homebrewId);
+        break;
+      }
+
       case "updateHomebrewItem": {
         const index = draft.homebrew.findIndex((entry) => entry.id === action.entry.id);
         if (index === -1) break;
@@ -282,6 +301,10 @@ export function reduce(
         item.quantity = clamp(item.quantity, 0, Number.MAX_SAFE_INTEGER);
         break;
       }
+
+      case "updateContentRef":
+        rewriteRefs(draft, action.id, action.revision);
+        break;
 
       case "setCurrency":
         draft.currency[action.unit] = clamp(action.amount, 0, Number.MAX_SAFE_INTEGER);
@@ -428,4 +451,62 @@ export function reduce(
       }
     }
   });
+}
+
+/**
+ * Remplace, partout dans le personnage, les références à une entrée par une
+ * autre révision : les objets `{ id, revision }` et les réponses de choix
+ * `identifiant@révision`. Les objets maison, qui ne sont pas des références,
+ * ne sont pas concernés.
+ */
+function rewriteRefs(node: unknown, id: string, revision: number): void {
+  if (Array.isArray(node)) {
+    node.forEach((child, index) => {
+      if (typeof child === "string" && child.startsWith(`${id}@`))
+        node[index] = `${id}@${revision}`;
+      else rewriteRefs(child, id, revision);
+    });
+    return;
+  }
+  if (!node || typeof node !== "object") return;
+  const record = node as Record<string, unknown>;
+  if (record.id === id && typeof record.revision === "number" && Object.keys(record).length === 2) {
+    record.revision = revision;
+    return;
+  }
+  for (const [key, child] of Object.entries(record)) {
+    // Les entrées maison portent un `id` et une `revision`, mais ne sont pas des références.
+    if (key === "homebrew") continue;
+    rewriteRefs(child, id, revision);
+  }
+}
+
+/**
+ * Toutes les références à du contenu dans un personnage : objets
+ * `{ id, revision }` et réponses de choix `identifiant@révision`.
+ */
+export function collectRefs(character: Dnd5eCharacter): { id: string; revision: number }[] {
+  const found = new Map<string, { id: string; revision: number }>();
+  const visit = (node: unknown, key?: string): void => {
+    if (key === "homebrew") return;
+    if (typeof node === "string") {
+      const match = /^([a-z]+:[^@]+)@(\d+)$/.exec(node);
+      if (match?.[1] && match[2]) found.set(node, { id: match[1], revision: Number(match[2]) });
+      return;
+    }
+    if (Array.isArray(node)) return node.forEach((child) => visit(child));
+    if (!node || typeof node !== "object") return;
+    const record = node as Record<string, unknown>;
+    if (
+      typeof record.id === "string" &&
+      typeof record.revision === "number" &&
+      Object.keys(record).length === 2
+    ) {
+      found.set(`${record.id}@${record.revision}`, { id: record.id, revision: record.revision });
+      return;
+    }
+    for (const [childKey, child] of Object.entries(record)) visit(child, childKey);
+  };
+  visit(character);
+  return [...found.values()];
 }
