@@ -287,6 +287,21 @@ fin : forcer une caractéristique se répercute ainsi sur tout ce qui en dépend
 Une formule ne lit que les valeurs des étapes précédentes, ce qui exclut les
 dépendances circulaires.
 
+## Inventaire
+
+- Un objet peut être un contenant (`container`) : capacité en livres, contenu
+  sans poids (sac sans fond), ou contenant non porté (monture, chariot) dont ni
+  lui ni le contenu ne comptent dans la charge.
+- Chaque exemplaire indique où il est rangé (`containerId`). Le calcul en
+  déduit le poids porté et le contenu de chaque contenant ; les actions
+  refusent un rangement circulaire et retirent l'équipement d'un objet rangé.
+- Objets maison : créés pour un seul personnage, stockés dans le personnage
+  (`homebrew`) sous forme d'entrées de contenu ordinaires, avec un identifiant
+  `item:homebrew-…`. Le calcul et la fiche les retrouvent comme le reste du
+  contenu ; ils pourront être publiés dans le workshop.
+- L'interface affiche les poids en kilogrammes (une livre vaut un demi-kilo,
+  comme dans les livres français) ; le contenu reste en livres.
+
 ## Choix
 
 Un choix (`choiceSchema`) laisse le joueur répondre ; le personnage ne stocke
