@@ -727,6 +727,121 @@ for (const item of english("Magic-Items")) {
   });
 }
 
+// Monstres : le bloc de statistiques, textes en anglais (pas de traduction source).
+
+/** Distance de la source (`"60 ft."`) en pieds, ou `undefined`. */
+function feet(text: unknown): number | undefined {
+  if (typeof text !== "string") return undefined;
+  const value = Number.parseInt(text, 10);
+  return Number.isFinite(value) ? value : undefined;
+}
+
+/** Facteur de puissance de la source (`0.25`) au format du schéma (`1/4`). */
+function challengeOf(value: number): string {
+  if (value === 0.125) return "1/8";
+  if (value === 0.25) return "1/4";
+  if (value === 0.5) return "1/2";
+  return String(value);
+}
+
+/** Action ou capacité de monstre : texte, et attaque si la source en décrit une. */
+function monsterAction(action: Raw) {
+  const damage = (action.damage ?? []).flatMap((part: Raw) =>
+    part.damage_dice && part.damage_type
+      ? [{ dice: part.damage_dice, type: part.damage_type.index }]
+      : [],
+  );
+  return compact({
+    name: text(action.name),
+    description: text(paragraphs(action.desc) ?? ""),
+    attack:
+      typeof action.attack_bonus === "number" ? { bonus: action.attack_bonus, damage } : undefined,
+  });
+}
+
+for (const monster of english("Monsters")) {
+  const proficiencies: Raw[] = monster.proficiencies ?? [];
+  // CA : la première valeur de la source, et ce qui la donne.
+  const armorClass: Raw = monster.armor_class?.[0] ?? { value: 10 };
+  const armorNote = [
+    armorClass.type === "natural" ? "natural armor" : undefined,
+    ...(armorClass.armor ?? []).map((armor: Raw) => armor.name.toLowerCase()),
+    armorClass.spell?.name ? `with ${armorClass.spell.name}` : undefined,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const speed: Raw = monster.speed ?? {};
+  const senses: Raw = monster.senses ?? {};
+  const listOf = (value: unknown): string[] =>
+    (Array.isArray(value) ? value : []).map((item: Raw) =>
+      typeof item === "string" ? item : item.index,
+    );
+
+  entries.push({
+    type: "monster",
+    id: `monster:${monster.index}`,
+    revision: REVISION,
+    name: nameOf(monster),
+    data: compact({
+      size: monster.size.toLowerCase(),
+      creatureType: monster.type,
+      subtype: monster.subtype || undefined,
+      alignment: monster.alignment ?? "",
+      armorClass: compact({ value: armorClass.value, note: armorNote || undefined }),
+      hitPoints: compact({
+        average: monster.hit_points,
+        dice: monster.hit_points_roll || monster.hit_dice,
+      }),
+      speed: compact({
+        walk: feet(speed.walk) ?? 0,
+        fly: feet(speed.fly),
+        swim: feet(speed.swim),
+        climb: feet(speed.climb),
+        burrow: feet(speed.burrow),
+        hover: speed.hover === true || undefined,
+      }),
+      abilities: {
+        str: monster.strength,
+        dex: monster.dexterity,
+        con: monster.constitution,
+        int: monster.intelligence,
+        wis: monster.wisdom,
+        cha: monster.charisma,
+      },
+      // Les maîtrises de la source donnent directement les bonus.
+      saves: Object.fromEntries(
+        proficiencies
+          .filter((item) => item.proficiency.index.startsWith("saving-throw-"))
+          .map((item) => [item.proficiency.index.replace("saving-throw-", ""), item.value]),
+      ),
+      skills: Object.fromEntries(
+        proficiencies
+          .filter((item) => item.proficiency.index.startsWith("skill-"))
+          .map((item) => [item.proficiency.index.replace("skill-", ""), item.value]),
+      ),
+      damageVulnerabilities: listOf(monster.damage_vulnerabilities),
+      damageResistances: listOf(monster.damage_resistances),
+      damageImmunities: listOf(monster.damage_immunities),
+      conditionImmunities: listOf(monster.condition_immunities),
+      senses: compact({
+        darkvision: feet(senses.darkvision),
+        blindsight: feet(senses.blindsight),
+        tremorsense: feet(senses.tremorsense),
+        truesight: feet(senses.truesight),
+        passivePerception: senses.passive_perception ?? 10,
+      }),
+      languages: monster.languages ?? "",
+      challenge: challengeOf(monster.challenge_rating),
+      xp: monster.xp ?? 0,
+      description: describe(monster),
+      traits: (monster.special_abilities ?? []).map(monsterAction),
+      actions: (monster.actions ?? []).map(monsterAction),
+      reactions: (monster.reactions ?? []).map(monsterAction),
+      legendaryActions: (monster.legendary_actions ?? []).map(monsterAction),
+    }),
+  });
+}
+
 // ─── Validation et écriture ──────────────────────────────────────────────────
 
 const seen = new Set<string>();
