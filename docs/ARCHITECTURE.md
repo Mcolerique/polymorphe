@@ -220,6 +220,12 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
 ## Interface
 
 - Deux pages : la liste des personnages et la fiche (`apps/web/src/sheet/`).
+- Multi-système : les pages communes ne connaissent aucun système. Le registre
+  `apps/web/src/systems/` associe à chaque identifiant sa fiche (chargement et
+  composant) et son workshop (types créables, éditeurs, contrôles, affichage
+  des entrées). La création d'un personnage demande le jeu dès qu'il y en a
+  plusieurs ; le workshop est rangé par système (`/workshop/:systemId/…`), les
+  anciennes adresses renvoyant vers D&D 5e.
 - La fiche charge le personnage et le contenu de son système, puis calcule tout
   dans le navigateur avec `compute`. L'API n'est appelée que pour sauvegarder.
 - `useCharacterEditor` porte l'état : historique d'annulation, fiche calculée,

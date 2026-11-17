@@ -1,9 +1,8 @@
+import { useState } from "react";
 import { Link, useLoaderData, useNavigate, useRevalidator } from "react-router";
 import { api, type CharacterSummary } from "../api.ts";
+import { systemName, SYSTEMS } from "../systems/index.ts";
 import { Button, Card } from "../ui.tsx";
-
-/** Noms affichés des systèmes de jeu. */
-const SYSTEM_NAMES: Record<string, string> = { dnd5e: "D&D 5e" };
 
 /** Charge la liste des personnages avant d'afficher la page. */
 export async function homeLoader(): Promise<CharacterSummary[]> {
@@ -16,8 +15,11 @@ export function HomePage() {
   const navigate = useNavigate();
   const revalidator = useRevalidator();
 
-  const create = async () => {
-    const character = await api.createCharacter("dnd5e");
+  // Choix du système, ouvert par « Créer un personnage » quand il y en a plusieurs.
+  const [choosing, setChoosing] = useState(false);
+
+  const create = async (systemId: string) => {
+    const character = await api.createCharacter(systemId);
     await navigate(`/characters/${character.id}`);
   };
 
@@ -35,10 +37,30 @@ export function HomePage() {
           <h1 className="text-2xl font-bold">Polymorphe</h1>
           <p className="text-sm text-neutral-500">Vos personnages</p>
         </div>
-        <Button variant="primary" onClick={create}>
+        <Button
+          variant="primary"
+          aria-expanded={SYSTEMS.length > 1 ? choosing : undefined}
+          onClick={() => (SYSTEMS.length > 1 ? setChoosing(!choosing) : create(SYSTEMS[0]!.id))}
+        >
           Créer un personnage
         </Button>
       </header>
+
+      {choosing && (
+        <Card className="mb-4">
+          <p className="mb-2 text-sm font-medium">Pour quel jeu ?</p>
+          <div className="flex flex-wrap gap-2">
+            {SYSTEMS.map((system) => (
+              <Button key={system.id} onClick={() => create(system.id)}>
+                {system.name}
+              </Button>
+            ))}
+            <Button variant="ghost" onClick={() => setChoosing(false)}>
+              Annuler
+            </Button>
+          </div>
+        </Card>
+      )}
 
       {characters.length === 0 ? (
         <Card className="text-center text-neutral-500">
@@ -53,7 +75,7 @@ export function HomePage() {
                 <Link to={`/characters/${character.id}`} className="min-w-0 flex-1">
                   <p className="truncate font-medium">{character.name || "Sans nom"}</p>
                   <p className="text-xs text-neutral-500">
-                    {SYSTEM_NAMES[character.systemId] ?? character.systemId} · modifié le{" "}
+                    {systemName(character.systemId)} · modifié le{" "}
                     {new Date(character.updatedAt).toLocaleDateString("fr-FR")}
                   </p>
                 </Link>

@@ -20,7 +20,7 @@ import { ABILITY_NAMES, LANGUAGE_NAMES, localize, SKILL_NAMES } from "../i18n.ts
 import { Button, Select } from "../ui.tsx";
 import { frenchText } from "./editors.tsx";
 import { EffectsEditor, effectProblems } from "./EffectsEditor.tsx";
-import { SYSTEM_ID, TYPE_NAMES } from "./labels.ts";
+import { DND5E_ID, TYPE_NAMES } from "./labels.ts";
 
 /** Modèles de choix proposés. */
 type ChoiceKind = "abilities" | "skills" | "languages" | "tools" | "options" | "plain" | "advanced";
@@ -452,7 +452,7 @@ function normalize(text: string): string {
 function useKnownFeatures(): KnownFeature[] | undefined {
   const [entries, setEntries] = useState<Dnd5eContentEntry[]>();
   useEffect(() => {
-    loadContent(SYSTEM_ID)
+    loadContent(DND5E_ID)
       .then(setEntries)
       .catch(() => setEntries([]));
   }, []);

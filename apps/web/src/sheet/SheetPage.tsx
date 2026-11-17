@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Link } from "react-router";
 import { createContentPack } from "@polymorphe/core";
 import { collectRefs, dnd5e, type Dnd5eCharacter, type Dnd5eContentEntry } from "@polymorphe/dnd5e";
-import { api, type StoredCharacter } from "../api.ts";
+import type { StoredCharacter } from "../api.ts";
 import { localize } from "../i18n.ts";
 import { loadContentFor } from "../content.ts";
 import { Button, Card, CommitInput, cx } from "../ui.tsx";
@@ -30,9 +30,8 @@ type Loaded = {
   extra: Dnd5eContentEntry[];
 };
 
-/** Charge le personnage et le contenu de son système avant d'afficher la fiche. */
-export async function sheetLoader({ params }: LoaderFunctionArgs): Promise<Loaded> {
-  const stored = await api.getCharacter<Dnd5eCharacter>(params.id ?? "");
+/** Complète le personnage et charge le contenu dont sa fiche a besoin. */
+export async function loadDnd5eSheet(stored: StoredCharacter): Promise<Loaded> {
   // Le schéma complète les champs ajoutés depuis l'enregistrement du personnage.
   const data = dnd5e.schema.parse(stored.data);
   const { current, extra } = await loadContentFor(stored.systemId, collectRefs(data));
@@ -314,9 +313,9 @@ function Sheet({ stored, entries, extra }: Loaded) {
   );
 }
 
-/** Page de la fiche d'un personnage. */
-export function SheetPage() {
-  const { stored, entries, extra } = useLoaderData<typeof sheetLoader>();
+/** Fiche d'un personnage D&D 5e. `loaded` vient de `loadDnd5eSheet`. */
+export function Dnd5eSheet({ loaded }: { loaded: unknown }) {
+  const { stored, entries, extra } = loaded as Loaded;
   // La clé recrée l'éditeur quand on passe d'un personnage à un autre.
   return <Sheet key={stored.id} stored={stored} entries={entries} extra={extra} />;
 }
