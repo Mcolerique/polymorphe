@@ -38,6 +38,8 @@ export type WorkshopModule = {
     onChange(data: unknown): void;
     options: unknown;
   }>;
+  /** Met en forme les données juste avant l'envoi (lignes vides retirées…). */
+  normalize?(type: string, data: unknown): unknown;
   /** Ce qui manque ou ne va pas dans une entrée, avant l'envoi au serveur. */
   problems(type: string, data: unknown): string[];
   /** Résumé lisible d'une entrée, sur sa page. */
