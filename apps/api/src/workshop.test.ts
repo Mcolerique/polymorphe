@@ -233,3 +233,86 @@ describe("workshop", () => {
     expect(response.status).toBe(201);
   });
 });
+
+describe("races et sous-races", () => {
+  /** Un changelin, tel que l'éditeur de races le produit. */
+  const changeling = {
+    type: "race",
+    name: { en: "Changelin", fr: "Changelin" },
+    data: {
+      speed: 30,
+      size: "medium",
+      features: [
+        {
+          id: "ability-scores",
+          name: { en: "Augmentation de caractéristiques" },
+          level: 1,
+          effects: [{ type: "bonus", target: "ability:cha", value: "2" }],
+          choices: [
+            {
+              id: "choice-1",
+              count: 1,
+              options: ["str", "dex", "con", "int", "wis"],
+              effects: [{ type: "bonus", target: "ability:$choice", value: "1" }],
+            },
+          ],
+        },
+        {
+          id: "instincts",
+          name: { en: "Instincts de changelin" },
+          level: 1,
+          effects: [],
+          choices: [
+            {
+              id: "choice-1",
+              count: 2,
+              options: [
+                "skill:deception",
+                "skill:insight",
+                "skill:intimidation",
+                "skill:persuasion",
+              ],
+              effects: [{ type: "proficiency", target: "$choice", level: "full" }],
+            },
+          ],
+        },
+      ],
+    },
+  };
+
+  it("crée une race avec ses traits et ses choix", async () => {
+    const response = await send(
+      "POST",
+      "/workshop/dnd5e/entries",
+      { ...changeling, visibility: "published" },
+      alice,
+    );
+    expect(response.status).toBe(201);
+    const { entry } = await body(response);
+    expect(entry.id).toMatch(/^race:changelin-/);
+
+    // Une sous-race s'y rattache.
+    const subrace = await send(
+      "POST",
+      "/workshop/dnd5e/entries",
+      {
+        type: "subrace",
+        name: { en: "Changelin des brumes" },
+        data: { raceId: entry.id, features: [] },
+      },
+      alice,
+    );
+    expect(subrace.status).toBe(201);
+
+    // Publiée, la race est proposée aux fiches des autres joueurs.
+    const content = await body(get("/systems/dnd5e/content?type=race", bob));
+    expect(content.entries.some((race: { id: string }) => race.id === entry.id)).toBe(true);
+  });
+
+  it("refuse un trait sans nom ou un choix sans réponse attendue", async () => {
+    const broken = structuredClone(changeling);
+    broken.data.features[1]!.choices[0]!.count = 0;
+    const response = await send("POST", "/workshop/dnd5e/entries", broken, alice);
+    expect(response.status).toBe(400);
+  });
+});
