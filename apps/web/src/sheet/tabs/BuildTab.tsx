@@ -130,6 +130,7 @@ export function BuildTab() {
           <label key={ability} className="flex items-center gap-1">
             {ABILITY_NAMES[ability]}
             <CommitNumber
+              live
               min={1}
               max={30}
               className="w-14"

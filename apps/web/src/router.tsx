@@ -1,4 +1,11 @@
-import { createBrowserRouter, isRouteErrorResponse, Link, useRouteError } from "react-router";
+import {
+  createBrowserRouter,
+  isRouteErrorResponse,
+  Link,
+  redirect,
+  useRouteError,
+  type LoaderFunctionArgs,
+} from "react-router";
 import { ApiError } from "./api.ts";
 import { homeLoader, HomePage } from "./pages/HomePage.tsx";
 import { AccountPage } from "./pages/AccountPage.tsx";
@@ -12,17 +19,29 @@ import {
   SetupPage,
 } from "./pages/AuthPages.tsx";
 import { adminLoader, protectedLoader, ProtectedLayout } from "./session.tsx";
-import { sheetLoader, SheetPage } from "./sheet/SheetPage.tsx";
+import { characterLoader, CharacterPage } from "./pages/CharacterPage.tsx";
 import { editEntryLoader, newEntryLoader, WorkshopEditor } from "./workshop/WorkshopEditor.tsx";
 import { entryLoader, WorkshopEntryPage } from "./workshop/WorkshopEntryPage.tsx";
-import { WorkshopPage } from "./workshop/WorkshopPage.tsx";
+import { ImportPage } from "./workshop/ImportPage.tsx";
+import { workshopIndexLoader, workshopLoader, WorkshopPage } from "./workshop/WorkshopPage.tsx";
+
+/**
+ * Adresses du workshop d'avant le multi-système (`/workshop/entry/…`) : elles
+ * désignaient le contenu D&D 5e. On les garde pour les liens déjà partagés.
+ */
+function legacyWorkshopLoader({ request }: LoaderFunctionArgs) {
+  const url = new URL(request.url);
+  return redirect(url.pathname.replace(/^\/workshop\//, "/workshop/dnd5e/") + url.search);
+}
 
 /** Affiché quand une page ne peut pas se charger : API arrêtée, personnage inconnu… */
 function ErrorPage() {
   const error = useRouteError();
   let message = "L'application n'a pas pu charger cette page.";
   if (error instanceof ApiError) message = error.message;
-  else if (isRouteErrorResponse(error) && error.status === 404)
+  else if (isRouteErrorResponse(error) && typeof error.data === "string" && error.status !== 404)
+    message = error.data;
+  else if ((isRouteErrorResponse(error) || error instanceof Response) && error.status === 404)
     message = "Cette page n'existe pas.";
   else if (error instanceof TypeError)
     message = "L'API ne répond pas. Vérifiez qu'elle est lancée.";
@@ -59,26 +78,41 @@ export const router = createBrowserRouter([
       { path: "/", element: <HomePage />, loader: homeLoader, errorElement: <ErrorPage /> },
       {
         path: "/characters/:id",
-        element: <SheetPage />,
-        loader: sheetLoader,
+        element: <CharacterPage />,
+        loader: characterLoader,
         errorElement: <ErrorPage />,
       },
       { path: "/account", element: <AccountPage /> },
-      { path: "/workshop", element: <WorkshopPage />, errorElement: <ErrorPage /> },
+      { path: "/workshop", loader: workshopIndexLoader },
+      { path: "/workshop/new/:type", loader: legacyWorkshopLoader },
+      { path: "/workshop/entry/:id", loader: legacyWorkshopLoader },
+      { path: "/workshop/entry/:id/edit", loader: legacyWorkshopLoader },
       {
-        path: "/workshop/new/:type",
+        path: "/workshop/:systemId",
+        element: <WorkshopPage />,
+        loader: workshopLoader,
+        errorElement: <ErrorPage />,
+      },
+      {
+        path: "/workshop/:systemId/import",
+        element: <ImportPage />,
+        loader: workshopLoader,
+        errorElement: <ErrorPage />,
+      },
+      {
+        path: "/workshop/:systemId/new/:type",
         element: <WorkshopEditor />,
         loader: newEntryLoader,
         errorElement: <ErrorPage />,
       },
       {
-        path: "/workshop/entry/:id",
+        path: "/workshop/:systemId/entry/:id",
         element: <WorkshopEntryPage />,
         loader: entryLoader,
         errorElement: <ErrorPage />,
       },
       {
-        path: "/workshop/entry/:id/edit",
+        path: "/workshop/:systemId/entry/:id/edit",
         element: <WorkshopEditor />,
         loader: editEntryLoader,
         errorElement: <ErrorPage />,

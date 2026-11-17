@@ -90,7 +90,7 @@ export const characters = pgTable(
     ownerId: uuid("owner_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    /** Système de jeu : `dnd5e`. */
+    /** Système de jeu : `dnd5e`, `cpr`… */
     systemId: text("system_id").notNull(),
     /** Version du format de `data`, pour les migrations de personnages. */
     schemaVersion: integer("schema_version").notNull(),

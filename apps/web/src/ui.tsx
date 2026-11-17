@@ -1,7 +1,7 @@
 /**
  * Petits composants d'interface partagés par les pages.
  */
-import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 /** Assemble des classes CSS en ignorant les valeurs vides. */
 export function cx(...classes: (string | false | null | undefined)[]): string {
@@ -85,24 +85,49 @@ export function CommitInput({
   );
 }
 
-/** Champ numérique entier, validé à la sortie du champ ou sur Entrée. */
+/** Délai après la dernière frappe avant qu'un champ `live` applique sa valeur. */
+const LIVE_DELAY = 400;
+
+/**
+ * Champ numérique entier, validé à la sortie du champ ou sur Entrée.
+ *
+ * Avec `live`, la valeur s'applique aussi pendant la saisie, un court instant
+ * après la dernière frappe ou le dernier clic sur les flèches : les compteurs
+ * qui en dépendent (points de création) suivent sans qu'il faille valider.
+ * Le délai regroupe une saisie comme « 14 » en une seule modification.
+ */
 export function CommitNumber({
   value,
   onCommit,
   className,
+  live = false,
   ...props
 }: {
   value: number;
   onCommit(value: number): void;
   className?: string;
+  live?: boolean;
   min?: number;
   max?: number;
   "aria-label"?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Le dernier `onCommit` reçu : le délai ne doit pas appeler une version périmée.
+  const commitRef = useRef(onCommit);
+  useEffect(() => {
+    commitRef.current = onCommit;
+  });
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  /** Applique un texte s'il désigne un entier différent de la valeur actuelle. */
+  const apply = (text: string | null) => {
+    const parsed = text === null ? Number.NaN : Number.parseInt(text, 10);
+    if (Number.isFinite(parsed) && parsed !== value) commitRef.current(parsed);
+  };
   const commit = () => {
-    const parsed = draft === null ? Number.NaN : Number.parseInt(draft, 10);
-    if (Number.isFinite(parsed) && parsed !== value) onCommit(parsed);
+    clearTimeout(timer.current);
+    apply(draft);
     setDraft(null);
   };
   return (
@@ -111,11 +136,21 @@ export function CommitNumber({
       type="number"
       className={cx(fieldClass, "w-16 text-right tabular-nums", className)}
       value={draft ?? String(value)}
-      onChange={(event) => setDraft(event.target.value)}
+      onChange={(event) => {
+        const text = event.target.value;
+        setDraft(text);
+        if (live) {
+          clearTimeout(timer.current);
+          timer.current = setTimeout(() => apply(text), LIVE_DELAY);
+        }
+      }}
       onBlur={commit}
       onKeyDown={(event) => {
         if (event.key === "Enter") event.currentTarget.blur();
-        if (event.key === "Escape") setDraft(null);
+        if (event.key === "Escape") {
+          clearTimeout(timer.current);
+          setDraft(null);
+        }
       }}
     />
   );

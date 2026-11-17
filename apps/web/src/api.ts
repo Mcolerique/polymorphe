@@ -94,6 +94,16 @@ export type WorkshopSummary = {
 /** Une entrée du workshop avec les données d'une révision. */
 export type WorkshopEntry = WorkshopSummary & { revision: number; data: unknown };
 
+/** Ce que devient chaque entrée d'un pack importé. */
+export type ImportReport = {
+  index: number;
+  type: string;
+  name: string;
+  status: "created" | "updated" | "unchanged" | "invalid";
+  id?: string;
+  issues?: { path: string[]; message: string }[];
+}[];
+
 /** Ce qu'un auteur envoie pour créer ou réviser une entrée. */
 export type WorkshopDraft = { name: { en: string; fr?: string }; data: unknown; tags: string[] };
 
@@ -196,6 +206,32 @@ export const api = {
       await request("POST", `/workshop/${systemId}/entries/${encodeURIComponent(id)}/archive`, {
         archived,
       });
+    },
+    /**
+     * Importe un pack d'entrées. Avec `dryRun`, rien n'est écrit. Le rapport
+     * revient aussi quand le pack est refusé pour cause d'erreurs.
+     */
+    async import(
+      systemId: string,
+      pack: {
+        entries: (WorkshopDraft & { type: string })[];
+        visibility: "private" | "published";
+        dryRun: boolean;
+      },
+    ): Promise<{ ok: boolean; report: ImportReport }> {
+      try {
+        const { report } = await request<{ report: ImportReport }>(
+          "POST",
+          `/workshop/${systemId}/import`,
+          pack,
+        );
+        return { ok: true, report };
+      } catch (cause) {
+        const report = (cause as ApiError).body as { report?: ImportReport } | undefined;
+        if (cause instanceof ApiError && report?.report)
+          return { ok: false, report: report.report };
+        throw cause;
+      }
     },
   },
 

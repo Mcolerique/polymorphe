@@ -173,6 +173,7 @@ draconique) sont enregistrées comme simples choix.
 | `POST /workshop/:systemId/entries` | Création |
 | `PUT /workshop/:systemId/entries/:id` | Nouvelle révision (auteur) |
 | `POST …/:id/visibility`, `POST …/:id/archive` | Publier, archiver |
+| `POST /workshop/:systemId/import` | Import d'un pack, avec simulation (`dryRun`) |
 
 ### Schéma de base
 
@@ -220,6 +221,34 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
 ## Interface
 
 - Deux pages : la liste des personnages et la fiche (`apps/web/src/sheet/`).
+- Multi-système : les pages communes ne connaissent aucun système. Le registre
+  `apps/web/src/systems/` associe à chaque identifiant sa fiche (chargement et
+  composant) et son workshop (types créables, éditeurs, contrôles, affichage
+  des entrées). La création d'un personnage demande le jeu dès qu'il y en a
+  plusieurs ; le workshop est rangé par système (`/workshop/:systemId/…`), les
+  anciennes adresses renvoyant vers D&D 5e. Un système peut exister sans
+  workshop : il n'apparaît alors pas dans le workshop.
+- Commun à toutes les fiches : `useCharacterEditor` reçoit le module du
+  système (calcul et actions) ; `sheet/common.tsx` regroupe l'état de la
+  sauvegarde, les messages de conflit, les raccourcis d'annulation et
+  l'annonce des nouvelles versions ; `ComputedValue` affiche le détail d'un
+  calcul.
+- Fiche Cyberpunk RED (`apps/web/src/cpr/`) : valeurs vitales (PS et blessure
+  grave, Humanité avec pertes et thérapies, Chance, sauvegarde contre la mort,
+  initiative, PA), CARAC et compétences à gauche, onglets Combat,
+  Cyberimplants, Inventaire, Progression et Notes. Deux modes : Création
+  (saisie libre, points comptés face aux 62 et 86 de la « Formule complète »)
+  et Partie (progression payée en PAM). Un personnage qui n'a jamais gagné de
+  PAM s'ouvre en Création.
+- Fiche Avatar Legends (`apps/web/src/avatar/`) : en haut ce qui bouge en
+  séance (jauge d'équilibre cliquable avec son centre, centrer et décentrer,
+  alerte de perte d'équilibre ; fatigue ; états avec leurs malus ; statuts),
+  puis livret, caractéristiques, manœuvres de base et approches à gauche, et
+  les onglets Manœuvres, Techniques, Particularité (notes et compteurs
+  libres), Progression (cases, évolutions, moment d'équilibre, bilan de la
+  création) et Personnage. Le workshop crée livrets (avec leurs manœuvres) et
+  techniques ; un module de workshop peut mettre en forme les données avant
+  l'envoi (`normalize`).
 - La fiche charge le personnage et le contenu de son système, puis calcule tout
   dans le navigateur avec `compute`. L'API n'est appelée que pour sauvegarder.
 - `useCharacterEditor` porte l'état : historique d'annulation, fiche calculée,
@@ -406,6 +435,86 @@ module du système applique avec `reduce(personnage, action, contenu)`.
 - L'annulation est un historique générique d'états successifs, dans `core`.
   Les états voisins partagent leur mémoire, donc pas besoin de patches.
 
+## Personnage Cyberpunk RED
+
+Moteur dans `packages/systems/cpr`. Aucun contenu du livre n'est versionné :
+armes, armures, cyberimplants et équipement sont saisis dans le workshop (ou
+importés depuis un pack local hors du dépôt). Les tests utilisent du contenu
+inventé (`src/fixtures/street.ts`).
+
+- Stocké : les 10 CARAC de base, le niveau des compétences (les compétences à
+  précision — langue, guide local, science, art martial, instrument — ont une
+  ligne par précision), les rôles et leur rang (le premier est le rôle
+  principal), l'inventaire, les implants posés avec l'Humanité réellement
+  perdue et leur implant de base, les PAM gagnés et dépensés, l'état de partie
+  (PS, variation d'Humanité hors implants, Chance dépensée, malus de
+  sauvegarde contre la mort, blessures critiques).
+- Calculé, dans cet ordre : effets des implants (deux exemplaires du même
+  implant ne cumulent pas), armures portées (meilleur PA par emplacement, sans
+  cumul ; malus le plus fort sur RÉF, DEX et MOUV ; ablation), CARAC,
+  Humanité (EMP × 10 moins les pertes ; maximum réduit de 2 par implant, 4
+  par cyborgimplant, rien pour un implant sans perte), EMP effective (la
+  dizaine de l'Humanité), PS (10 + 5 × ⌈(COR + VOL) / 2⌉, blessure grave à la
+  moitié), Chance, initiative, compétences (CARAC + niveau, puces en niveau
+  minimum), jets d'attaque des armes.
+- Création « Formule complète » guidée sans blocage : la fiche compte les
+  points de CARAC (62) et de compétences (86, compétences (x2) à double coût,
+  langue d'origine offerte jusqu'au niveau 4) et signale les écarts (CARAC
+  hors 2–8, compétence au-delà de 6, compétence de base sous 2, aucun rôle).
+- Deux façons de changer une compétence ou un rôle : la saisie libre
+  (`setSkill`, `setRole`), sans PAM, et la progression (`improveSkill`,
+  `improveRole`), un niveau à la fois, payée en PAM : 20 × niveau visé, double
+  pour une compétence (x2), 60 × rang pour un rôle.
+- Entrées maison : une arme, une armure, de l'équipement ou un cyberimplant
+  absents du contenu se créent depuis la fiche (mêmes éditeurs que le
+  workshop). Rangées dans le personnage (`homebrew`, identifiants
+  `<type>:homebrew-…`), elles passent avant le contenu partagé et peuvent être
+  publiées dans le workshop ; la fiche pointe alors vers l'entrée publiée.
+- Contrôles des implants, en avertissement : option sans implant de base de
+  sa catégorie, implant de base trop chargé, plus de 7 implants en
+  cyberfashion, internes ou externes.
+
+### Packs de contenu
+
+Import en masse d'entrées du workshop depuis des fichiers JSON gardés hors du
+dépôt (dossier `packs/`, ignoré par Git) : `POST /workshop/:systemId/import`,
+avec simulation (`dryRun`), mise à jour des entrées de même type et de même nom
+de l'importateur, et refus de tout le pack à la première erreur. Format et
+marche à suivre dans [PACKS.md](PACKS.md).
+
+## Personnage Avatar Legends
+
+Moteur dans `packages/systems/avatar`. Comme pour Cyberpunk RED, aucun contenu
+des livres n'est versionné : livrets (avec leurs manœuvres) et techniques de
+combat sont saisis dans le workshop ou importés depuis un pack local. Les tests
+utilisent du contenu inventé (`src/fixtures/academy.ts`).
+
+- Stocké : livret, origines, entraînements, +1 de création, équilibre
+  (position et centre, de −3 à +3, positif vers le premier principe),
+  manœuvres prises (du livret ou d'un autre), techniques et leur maîtrise
+  (Appris, Pratiqué, Maîtrisé), évolutions, particularité du livret (notes et
+  cases libres), état de partie (fatigue sur 5, états, statuts, cases de
+  progression).
+- Calculé : caractéristiques (livret, +1 de création, évolutions, effets des
+  manœuvres), valeur des deux principes d'après l'équilibre, bonus des
+  manœuvres de base avec le −2 des états cochés, approches de combat (test de
+  posture : défendre et prendre à revers avec Concentration, avancer et
+  attaquer avec Enthousiasme, esquiver et analyser avec Créativité ou
+  Harmonie au choix).
+- Équilibre : centrer et décentrer déplacent d'un cran par rapport au
+  centre ; dépasser une extrémité de la jauge fait perdre l'équilibre (signalé
+  sur la fiche jusqu'à ce que le personnage reprenne le contrôle).
+- Avertissements sans blocage : caractéristique au-delà de +2 par les
+  évolutions ou de +3 en tout, manœuvres de création différentes de 2,
+  livret ou +1 de création manquants.
+- Progression : 4 cases cochées ouvrent une évolution (nouvelle manœuvre de
+  son livret ou d'un autre, deux fois chacune ; +1 à une caractéristique ;
+  décaler son centre ; moment d'équilibre, débloqué de nouveau après usage et
+  utilisable seulement au centre). Une évolution peut aussi s'ajouter
+  librement pour un personnage existant.
+- Règles vérifiées dans le livre de base français (progression, équilibre,
+  fatigue, états, approches, évolutions).
+
 ## Ordre de construction
 
 1. `core` et moteur 5e sans interface, testés sur une fiche réelle
@@ -418,7 +527,9 @@ module du système applique avec `reduce(personnage, action, contenu)`.
 4. Montée de niveau, puis inventaire
 5. Workshop, en plusieurs morceaux : comptes et invitations, puis l'éditeur
    (objets et sorts), les races, enfin les monstres
-6. Cyberpunk RED (premier vrai test du contrat `SystemModule`)
-7. Avatar Legends
+6. Cyberpunk RED (premier vrai test du contrat `SystemModule`), en plusieurs
+   morceaux : application multi-système, moteur, fiche, puis éditeurs du
+   workshop et import d'un pack local
+7. Avatar Legends, en morceaux : moteur, puis fiche et éditeurs du workshop
 8. Plus tard : classes et sous-classes dans le workshop, traduction française,
    vue mobile de consultation

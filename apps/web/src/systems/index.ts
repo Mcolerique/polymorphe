@@ -1,0 +1,70 @@
+/**
+ * Registre des systèmes de jeu connus du front.
+ *
+ * Ajouter un système, c'est l'inscrire ici avec sa fiche et son workshop : les
+ * pages communes le proposent alors partout (création, workshop).
+ */
+import { AvatarSheet, loadAvatarSheet } from "../avatar/AvatarSheet.tsx";
+import { CprSheet, loadCprSheet } from "../cpr/CprSheet.tsx";
+import { Dnd5eSheet, loadDnd5eSheet } from "../sheet/SheetPage.tsx";
+import { avatarWorkshop } from "../workshop/avatar.tsx";
+import { cprWorkshop } from "../workshop/cpr.tsx";
+import { dnd5eWorkshop } from "../workshop/dnd5e.tsx";
+import type { WebSystem, WorkshopSystem } from "./types.ts";
+
+export type { WebSystem, WorkshopModule, WorkshopSystem, WorkshopType } from "./types.ts";
+
+/** Les systèmes, dans l'ordre où ils sont proposés. */
+export const SYSTEMS: readonly WebSystem[] = [
+  {
+    id: "dnd5e",
+    name: "D&D 5e",
+    loadSheet: loadDnd5eSheet,
+    Sheet: Dnd5eSheet,
+    workshop: dnd5eWorkshop,
+  },
+  {
+    id: "cpr",
+    name: "Cyberpunk RED",
+    loadSheet: loadCprSheet,
+    Sheet: CprSheet,
+    workshop: cprWorkshop,
+  },
+  {
+    id: "avatar",
+    name: "Avatar Legends",
+    loadSheet: loadAvatarSheet,
+    Sheet: AvatarSheet,
+    workshop: avatarWorkshop,
+  },
+];
+
+/** Les systèmes qui ont un workshop, dans l'ordre où ils sont proposés. */
+export const WORKSHOP_SYSTEMS: readonly WorkshopSystem[] = SYSTEMS.filter(
+  (system): system is WorkshopSystem => system.workshop !== undefined,
+);
+
+const byId = new Map(SYSTEMS.map((system) => [system.id, system]));
+
+/** Le système d'identifiant donné, s'il est connu. */
+export function findSystem(id: string): WebSystem | undefined {
+  return byId.get(id);
+}
+
+/** Nom affiché d'un système, ou son identifiant s'il est inconnu. */
+export function systemName(id: string): string {
+  return byId.get(id)?.name ?? id;
+}
+
+/** Le système à workshop désigné par l'adresse (`:systemId`), ou une erreur 404. */
+export function systemFromParams(params: { systemId?: string }): WorkshopSystem {
+  const system = findSystem(params.systemId ?? "");
+  if (!system?.workshop) throw new Response("Système inconnu", { status: 404 });
+  return system as WorkshopSystem;
+}
+
+/** Le système à workshop d'identifiant donné, s'il existe. */
+export function findWorkshopSystem(id: string): WorkshopSystem | undefined {
+  const system = findSystem(id);
+  return system?.workshop ? (system as WorkshopSystem) : undefined;
+}

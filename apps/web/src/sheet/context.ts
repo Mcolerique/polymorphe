@@ -4,10 +4,15 @@
  */
 import { createContext, useContext } from "react";
 import type { ContentPack } from "@polymorphe/core";
-import type { Dnd5eContentEntry } from "@polymorphe/dnd5e";
+import type {
+  Dnd5eAction,
+  Dnd5eCharacter,
+  Dnd5eContentEntry,
+  Dnd5eDerived,
+} from "@polymorphe/dnd5e";
 import type { CharacterEditor } from "./useCharacterEditor.ts";
 
-export type SheetContextValue = CharacterEditor & {
+export type SheetContextValue = CharacterEditor<Dnd5eCharacter, Dnd5eDerived, Dnd5eAction> & {
   /** Contenu pour le calcul, indexé par référence (identifiant et révision). */
   content: ContentPack<Dnd5eContentEntry>;
   /** Toutes les entrées de contenu, pour les listes de sélection. */

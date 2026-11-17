@@ -352,3 +352,154 @@ describe("monstres", () => {
     expect(invalid.status).toBe(400);
   });
 });
+
+describe("Cyberpunk RED", () => {
+  /** Une arme saisie par un joueur : aucun contenu n'est livré pour ce système. */
+  const pistol = {
+    type: "weapon",
+    name: { en: "Pistolet maison", fr: "Pistolet maison" },
+    tags: [],
+    data: { skill: "handgun", damage: "2d6", rof: 2, magazine: 10 },
+  };
+
+  it("crée un personnage, nommé par son pseudo", async () => {
+    const created = await send("POST", "/characters", { systemId: "cpr" }, alice);
+    expect(created.status).toBe(201);
+    const { character } = await body(created);
+    const data = { ...character.data, identity: { ...character.data.identity, handle: "Vex" } };
+    const saved = await send(
+      "PUT",
+      `/characters/${character.id}`,
+      { data, revision: character.revision },
+      alice,
+    );
+    expect((await body(saved)).character.name).toBe("Vex");
+  });
+
+  it("accepte les armes dans le workshop et les sert aux fiches une fois publiées", async () => {
+    const response = await send(
+      "POST",
+      "/workshop/cpr/entries",
+      { ...pistol, visibility: "published" },
+      alice,
+    );
+    expect(response.status).toBe(201);
+    const { entry } = await body(response);
+    expect(entry.id).toMatch(/^weapon:pistolet-maison-[0-9a-f]{6}$/);
+    const { entries } = await body(get("/systems/cpr/content", bob));
+    expect(entries.map((item: { id: string }) => item.id)).toEqual([entry.id]);
+  });
+
+  it("refuse une arme mal formée, et les types de D&D", async () => {
+    const invalid = await send(
+      "POST",
+      "/workshop/cpr/entries",
+      { ...pistol, data: { ...pistol.data, damage: "beaucoup" } },
+      alice,
+    );
+    expect(invalid.status).toBe(400);
+    expect((await send("POST", "/workshop/cpr/entries", ring, alice)).status).toBe(400);
+  });
+});
+
+describe("import d'un pack", () => {
+  /** Un petit pack inventé : une arme et une armure. */
+  const pack = [
+    {
+      type: "weapon",
+      name: { en: "Lame de pack", fr: "Lame de pack" },
+      tags: ["pack"],
+      data: { skill: "melee_weapon", damage: "2d6", rof: 2 },
+    },
+    {
+      type: "armor",
+      name: { en: "Gilet de pack", fr: "Gilet de pack" },
+      data: { location: "body", sp: 8 },
+    },
+  ];
+  const statuses = (result: { report: { status: string }[] }) =>
+    result.report.map((item) => item.status);
+
+  it("annonce ce qui sera créé sans rien écrire en simulation", async () => {
+    const response = await send(
+      "POST",
+      "/workshop/cpr/import",
+      { entries: pack, dryRun: true },
+      bob,
+    );
+    expect(response.status).toBe(200);
+    const result = await body(response);
+    expect(statuses(result)).toEqual(["created", "created"]);
+    // Le rapport nomme chaque entrée en texte, pour l'affichage.
+    expect(result.report.map((item: { name: unknown }) => item.name)).toEqual([
+      "Lame de pack",
+      "Gilet de pack",
+    ]);
+    const mine = await body(get("/workshop/cpr/entries?scope=mine", bob));
+    expect(mine.entries).toEqual([]);
+  });
+
+  it("crée les entrées, publiées par défaut", async () => {
+    const result = await body(send("POST", "/workshop/cpr/import", { entries: pack }, bob));
+    expect(statuses(result)).toEqual(["created", "created"]);
+    const mine = await body(get("/workshop/cpr/entries?scope=mine", bob));
+    expect(mine.entries.map((entry: { visibility: string }) => entry.visibility)).toEqual([
+      "published",
+      "published",
+    ]);
+  });
+
+  it("reconnaît les entrées déjà importées et ne révise que ce qui a changé", async () => {
+    const again = await body(send("POST", "/workshop/cpr/import", { entries: pack }, bob));
+    expect(statuses(again)).toEqual(["unchanged", "unchanged"]);
+
+    const changed = [pack[0], { ...pack[1], data: { location: "body", sp: 9 } }];
+    const result = await body(send("POST", "/workshop/cpr/import", { entries: changed }, bob));
+    expect(statuses(result)).toEqual(["unchanged", "updated"]);
+    const armor = await body(get(`/workshop/cpr/entries/${result.report[1].id}`, bob));
+    expect(armor.entry).toMatchObject({ currentRevision: 2, data: { sp: 9 } });
+  });
+
+  it("refuse tout le pack si une entrée est invalide ou en double", async () => {
+    const broken = [
+      { ...pack[0], name: { en: "Nouvelle lame" } },
+      { ...pack[1], data: { location: "pieds", sp: 1 } },
+      { ...pack[1], name: { en: "nouvelle LAME" }, type: "weapon", data: pack[0]!.data },
+    ];
+    const response = await send("POST", "/workshop/cpr/import", { entries: broken }, bob);
+    expect(response.status).toBe(400);
+    expect(statuses(await body(response))).toEqual(["created", "invalid", "invalid"]);
+    const mine = await body(get("/workshop/cpr/entries?scope=mine&q=nouvelle", bob));
+    expect(mine.entries).toEqual([]);
+  });
+
+  it("n'accepte que les types du workshop du système", async () => {
+    const response = await send("POST", "/workshop/cpr/import", { entries: [{ ...ring }] }, bob);
+    expect(response.status).toBe(400);
+    expect((await body(response)).report[0].status).toBe("invalid");
+  });
+});
+
+describe("Avatar Legends", () => {
+  it("crée un personnage et accepte un livret dans le workshop", async () => {
+    const created = await send("POST", "/characters", { systemId: "avatar" }, alice);
+    expect(created.status).toBe(201);
+    const playbook = {
+      type: "playbook",
+      name: { en: "Livret maison", fr: "Livret maison" },
+      tags: [],
+      visibility: "published",
+      data: {
+        stats: { creativity: 0, focus: 1, harmony: 0, passion: 0 },
+        principles: [{ en: "Ordre" }, { en: "Chaos" }],
+        feature: { name: { en: "Serment" } },
+      },
+    };
+    const response = await send("POST", "/workshop/avatar/entries", playbook, alice);
+    expect(response.status).toBe(201);
+    expect((await body(response)).entry.id).toMatch(/^playbook:livret-maison-[0-9a-f]{6}$/);
+    // Un livret sans ses deux principes est refusé.
+    const broken = { ...playbook, data: { ...playbook.data, principles: [{ en: "Seul" }] } };
+    expect((await send("POST", "/workshop/avatar/entries", broken, alice)).status).toBe(400);
+  });
+});
