@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { createContentPack } from "@polymorphe/core";
-import type { Dnd5eCharacter, Dnd5eContentEntry } from "@polymorphe/dnd5e";
+import { dnd5e, type Dnd5eCharacter, type Dnd5eContentEntry } from "@polymorphe/dnd5e";
 import { api, type StoredCharacter } from "../api.ts";
 import { loadContent } from "../content.ts";
 import { Button, Card, CommitInput, cx } from "../ui.tsx";
@@ -24,7 +24,9 @@ type Loaded = { stored: StoredCharacter<Dnd5eCharacter>; entries: Dnd5eContentEn
 /** Charge le personnage et le contenu de son système avant d'afficher la fiche. */
 export async function sheetLoader({ params }: LoaderFunctionArgs): Promise<Loaded> {
   const stored = await api.getCharacter<Dnd5eCharacter>(params.id ?? "");
-  return { stored, entries: await loadContent(stored.systemId) };
+  // Le schéma complète les champs ajoutés depuis l'enregistrement du personnage.
+  const data = dnd5e.schema.parse(stored.data);
+  return { stored: { ...stored, data }, entries: await loadContent(stored.systemId) };
 }
 
 const TABS = [
@@ -177,7 +179,8 @@ function Sheet({ stored, entries }: Loaded) {
       ...editor,
       content,
       entries,
-      find: (id) => byId.get(id),
+      // Les objets maison du personnage passent avant le contenu partagé.
+      find: (id) => editor.character.homebrew.find((entry) => entry.id === id) ?? byId.get(id),
       openLevelUp: () => setPanel("level"),
     }),
     [editor, content, entries, byId],

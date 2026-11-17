@@ -1,7 +1,13 @@
-import type { Dnd5eCharacter } from "@polymorphe/dnd5e";
-import { CommitNumber, SectionTitle, Button } from "../../ui.tsx";
+/**
+ * Onglet d'inventaire : monnaie, objets rangés en arbre dans leurs contenants,
+ * ajout depuis le contenu et création d'objets maison.
+ */
+import { useState } from "react";
+import type { Dnd5eCharacter, ItemInstance } from "@polymorphe/dnd5e";
+import { Button, CommitNumber, cx, SectionTitle, Select } from "../../ui.tsx";
 import { ContentPicker } from "../ContentPicker.tsx";
 import { useSheet } from "../context.ts";
+import { HomebrewItemForm, POUNDS_TO_KG } from "../HomebrewItemForm.tsx";
 import { entryName } from "../labels.ts";
 
 /** Monnaies, de la plus forte à la plus faible. */
@@ -13,18 +19,162 @@ const COINS: { unit: keyof Dnd5eCharacter["currency"]; label: string }[] = [
   { unit: "cp", label: "pc" },
 ];
 
-/** Une livre vaut un demi-kilo dans les livres français. */
-const POUNDS_TO_KG = 0.5;
+/** Un poids en livres, affiché en kilogrammes. */
+function kg(pounds: number): string {
+  return `${Math.round(pounds * POUNDS_TO_KG * 10) / 10} kg`;
+}
 
-/** Onglet d'inventaire : monnaie, objets portés, ajout d'objets. */
+/** Une ligne d'objet, suivie de son contenu si c'est un contenant. */
+function ItemRow({
+  instance,
+  depth,
+  childrenOf,
+  onEdit,
+}: {
+  instance: ItemInstance;
+  depth: number;
+  childrenOf: Map<string, ItemInstance[]>;
+  onEdit(entryId: string): void;
+}) {
+  const { character, sheet, dispatch, find } = useSheet();
+  const entry = find(instance.ref.id);
+  const item = entry?.type === "item" ? entry.data : undefined;
+  const homebrew = instance.ref.id.startsWith("item:homebrew-");
+  const name = instance.customName || entryName(find, instance.ref.id);
+  const update = (changes: Partial<Omit<ItemInstance, "instanceId" | "ref">>) =>
+    dispatch({ type: "updateItem", instanceId: instance.instanceId, changes });
+
+  // Seul ce qui se porte ou se tient en main s'équipe, et pas depuis un sac.
+  const equippable =
+    item &&
+    !instance.containerId &&
+    (item.kind !== "gear" || item.requiresAttunement || item.effects.length > 0);
+
+  // Contenants où l'on peut ranger cet objet : pas lui-même ni ce qu'il contient.
+  const descendants = new Set<string>();
+  const collect = (id: string) => {
+    for (const child of childrenOf.get(id) ?? []) {
+      if (descendants.has(child.instanceId)) continue;
+      descendants.add(child.instanceId);
+      collect(child.instanceId);
+    }
+  };
+  collect(instance.instanceId);
+  const destinations = character.inventory.filter((other) => {
+    if (other.instanceId === instance.instanceId || descendants.has(other.instanceId)) return false;
+    const otherEntry = find(other.ref.id);
+    return otherEntry?.type === "item" && Boolean(otherEntry.data.container);
+  });
+
+  const contents = childrenOf.get(instance.instanceId) ?? [];
+  const load = sheet.inventory.containers[instance.instanceId];
+  const overloaded = load?.capacity !== undefined && load.contents > load.capacity;
+
+  return (
+    <>
+      <li
+        className="flex flex-wrap items-center gap-2 border-b border-neutral-100 py-1"
+        style={{ paddingLeft: `${depth * 1.25}rem` }}
+      >
+        {/* Le nom passe à la ligne plutôt que d'être tronqué quand la ligne est chargée. */}
+        <span className="min-w-40 flex-1">
+          {depth > 0 && <span className="text-neutral-400">↳ </span>}
+          {name}
+          {homebrew && (
+            <span className="ml-1 rounded bg-neutral-100 px-1 text-xs text-neutral-600">
+              maison
+            </span>
+          )}
+          {load && (
+            <span className={cx("ml-2 text-xs", overloaded ? "text-red-700" : "text-neutral-500")}>
+              contenu {kg(load.contents)}
+              {load.capacity !== undefined && ` / ${kg(load.capacity)}`}
+              {item?.container?.weightlessContents && " (sans poids)"}
+              {item?.container?.external && " · non porté"}
+            </span>
+          )}
+        </span>
+        {equippable && (
+          <label className="flex items-center gap-1 text-xs">
+            <input
+              type="checkbox"
+              checked={instance.equipped}
+              onChange={(event) => update({ equipped: event.target.checked })}
+            />
+            équipé
+          </label>
+        )}
+        {item?.requiresAttunement && (
+          <label className="flex items-center gap-1 text-xs">
+            <input
+              type="checkbox"
+              checked={instance.attuned}
+              onChange={(event) => update({ attuned: event.target.checked })}
+            />
+            harmonisé
+          </label>
+        )}
+        {(destinations.length > 0 || instance.containerId) && (
+          <Select
+            aria-label={`Ranger : ${name}`}
+            className="max-w-40 py-0.5 text-xs"
+            value={instance.containerId ?? ""}
+            onChange={(containerId) => update({ containerId })}
+            options={[
+              { value: "", label: "Sur soi" },
+              ...destinations.map((destination) => ({
+                value: destination.instanceId,
+                label: `Dans : ${destination.customName || entryName(find, destination.ref.id)}`,
+              })),
+            ]}
+          />
+        )}
+        <CommitNumber
+          aria-label={`Quantité : ${name}`}
+          className="w-14 py-0.5"
+          min={0}
+          value={instance.quantity}
+          onCommit={(quantity) => update({ quantity })}
+        />
+        {homebrew && (
+          <Button variant="ghost" onClick={() => onEdit(instance.ref.id)}>
+            Modifier
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          onClick={() => dispatch({ type: "removeItem", instanceId: instance.instanceId })}
+        >
+          Retirer
+        </Button>
+      </li>
+      {contents.map((child) => (
+        <ItemRow
+          key={child.instanceId}
+          instance={child}
+          depth={depth + 1}
+          childrenOf={childrenOf}
+          onEdit={onEdit}
+        />
+      ))}
+    </>
+  );
+}
+
 export function InventoryTab() {
-  const { character, dispatch, find } = useSheet();
+  const { character, sheet, dispatch } = useSheet();
+  // `null` : formulaire fermé ; `""` : création ; sinon l'objet maison modifié.
+  const [editing, setEditing] = useState<string | null>(null);
 
-  const totalWeight = character.inventory.reduce((sum, instance) => {
-    const entry = find(instance.ref.id);
-    const weight = entry?.type === "item" ? entry.data.weight : 0;
-    return sum + weight * instance.quantity;
-  }, 0);
+  // Rangement : les objets de premier niveau sous la clé vide.
+  const ids = new Set(character.inventory.map((instance) => instance.instanceId));
+  const childrenOf = new Map<string, ItemInstance[]>();
+  for (const instance of character.inventory) {
+    const parent =
+      instance.containerId && ids.has(instance.containerId) ? instance.containerId : "";
+    childrenOf.set(parent, [...(childrenOf.get(parent) ?? []), instance]);
+  }
+  const edited = editing ? character.homebrew.find((entry) => entry.id === editing) : undefined;
 
   return (
     <div>
@@ -43,63 +193,22 @@ export function InventoryTab() {
         ))}
       </div>
 
-      <SectionTitle aside={`${Math.round(totalWeight * POUNDS_TO_KG * 10) / 10} kg portés`}>
-        Objets
-      </SectionTitle>
+      <SectionTitle aside={`${kg(sheet.inventory.carried)} portés`}>Objets</SectionTitle>
       {character.inventory.length === 0 && (
-        <p className="text-sm text-neutral-500">Ajoutez vos objets avec la recherche ci-dessous.</p>
+        <p className="text-sm text-neutral-500">
+          Ajoutez vos objets avec la recherche ci-dessous, ou créez-en un.
+        </p>
       )}
       <ul className="text-sm">
-        {character.inventory.map((instance) => {
-          const entry = find(instance.ref.id);
-          const item = entry?.type === "item" ? entry.data : undefined;
-          const name = instance.customName || entryName(find, instance.ref.id);
-          const update = (changes: { quantity?: number; equipped?: boolean; attuned?: boolean }) =>
-            dispatch({ type: "updateItem", instanceId: instance.instanceId, changes });
-          // Seul ce qui se porte ou se tient en main s'équipe.
-          const equippable = item && (item.kind !== "gear" || item.requiresAttunement);
-          return (
-            <li
-              key={instance.instanceId}
-              className="flex items-center gap-2 border-b border-neutral-100 py-1 last:border-b-0"
-            >
-              <span className="min-w-0 flex-1 truncate">{name}</span>
-              {equippable && (
-                <label className="flex items-center gap-1 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={instance.equipped}
-                    onChange={(event) => update({ equipped: event.target.checked })}
-                  />
-                  équipé
-                </label>
-              )}
-              {item?.requiresAttunement && (
-                <label className="flex items-center gap-1 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={instance.attuned}
-                    onChange={(event) => update({ attuned: event.target.checked })}
-                  />
-                  harmonisé
-                </label>
-              )}
-              <CommitNumber
-                aria-label={`Quantité : ${name}`}
-                className="w-14"
-                min={0}
-                value={instance.quantity}
-                onCommit={(quantity) => update({ quantity })}
-              />
-              <Button
-                variant="ghost"
-                onClick={() => dispatch({ type: "removeItem", instanceId: instance.instanceId })}
-              >
-                Retirer
-              </Button>
-            </li>
-          );
-        })}
+        {(childrenOf.get("") ?? []).map((instance) => (
+          <ItemRow
+            key={instance.instanceId}
+            instance={instance}
+            depth={0}
+            childrenOf={childrenOf}
+            onEdit={setEditing}
+          />
+        ))}
       </ul>
 
       <SectionTitle>Ajouter un objet</SectionTitle>
@@ -114,6 +223,23 @@ export function InventoryTab() {
           })
         }
       />
+      {editing === null ? (
+        <Button className="mt-2" onClick={() => setEditing("")}>
+          Créer un objet absent de la liste
+        </Button>
+      ) : (
+        <HomebrewItemForm
+          // La clé recrée le formulaire quand on passe d'un objet à un autre.
+          key={editing}
+          entry={edited}
+          onCancel={() => setEditing(null)}
+          onSubmit={(entry) => {
+            if (edited) dispatch({ type: "updateHomebrewItem", entry });
+            else dispatch({ type: "addHomebrewItem", entry, instanceId: crypto.randomUUID() });
+            setEditing(null);
+          }}
+        />
+      )}
     </div>
   );
 }
