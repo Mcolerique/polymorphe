@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import { slugOf } from "@polymorphe/core";
 import {
   ABILITIES,
+  characterSchema,
   compareSheets,
   compute,
+  contentEntrySchema,
   createCharacter,
   entryAnswer,
   meetsPrerequisites,
   reduce,
   SKILLS,
+  type Dnd5eAction,
   type Dnd5eCharacter,
   type Dnd5eContentEntry,
   type Feature,
@@ -50,6 +53,18 @@ describe("contenu du SRD", () => {
       feat: 1,
       spell: 319,
       item: 599,
+      monster: 334,
+    });
+  });
+
+  it("importe les monstres avec leur bloc de statistiques", () => {
+    const goblin = entries.find((entry) => entry.id === "monster:goblin");
+    expect(goblin?.type === "monster" && goblin.data).toMatchObject({
+      size: "small",
+      armorClass: { value: 15 },
+      hitPoints: { average: 7, dice: "2d6" },
+      challenge: "1/4",
+      skills: { stealth: 6 },
     });
   });
 
@@ -362,5 +377,153 @@ describe("options à effets, dons et montée de niveau", () => {
     expect(meetsPrerequisites(fighterPrerequisites, scores)).toBe(true);
     expect(meetsPrerequisites(monkPrerequisites, scores)).toBe(false);
     expect(classes.get("class:wizard")!.data.subclassLevel).toBe(2);
+  });
+});
+
+describe("inventaire : contenants et objets maison", () => {
+  /** Un guerrier sans objet, et une fonction pour enchaîner des actions. */
+  const start = () =>
+    build({
+      race: "race:human",
+      classId: "class:fighter",
+      levels: 1,
+      hitDie: 10,
+      abilities: { str: 15, dex: 12, con: 14, int: 10, wis: 10, cha: 8 },
+    });
+  const apply = (character: Dnd5eCharacter, ...actions: Dnd5eAction[]) =>
+    actions.reduce((current, action) => reduce(current, action, pack), character);
+  const add = (instanceId: string, id: string, quantity = 1): Dnd5eAction => ({
+    type: "addItem",
+    instanceId,
+    ref: { id, revision: 1 },
+    quantity,
+  });
+  const store = (instanceId: string, containerId: string): Dnd5eAction => ({
+    type: "updateItem",
+    instanceId,
+    changes: { containerId },
+  });
+
+  it("compte le contenu des sacs, rangés les uns dans les autres", () => {
+    const character = apply(
+      start(),
+      add("bag", "item:backpack"), // 5 lb
+      add("rope", "item:rope-hempen-50-feet"), // 10 lb
+      add("pouch", "item:pouch"), // 1 lb
+      add("rations", "item:rations-1-day", 4), // 2 lb pièce
+      store("rope", "bag"),
+      store("pouch", "bag"),
+      store("rations", "pouch"),
+    );
+    const { inventory } = compute(character, pack);
+    expect(inventory.carried).toBe(24);
+    expect(inventory.containers.bag).toEqual({ contents: 19, capacity: 30 });
+    expect(inventory.containers.pouch).toEqual({ contents: 8, capacity: 6 });
+  });
+
+  it("ne compte pas le contenu d'un sac sans fond, ni ce que porte une monture", () => {
+    const character = apply(
+      start(),
+      add("holding", "item:bag-of-holding"), // 15 lb, contenu sans poids
+      add("chest", "item:chest", 1), // 25 lb
+      add("horse", "item:horse-riding"),
+      add("barrel", "item:barrel"), // 70 lb
+      store("chest", "holding"),
+      store("barrel", "horse"),
+    );
+    const { inventory } = compute(character, pack);
+    expect(inventory.carried).toBe(15);
+    expect(inventory.containers.holding?.contents).toBe(25);
+    expect(inventory.containers.horse).toEqual({ contents: 70, capacity: 480 });
+  });
+
+  it("refuse de ranger un contenant dans ce qu'il contient", () => {
+    const character = apply(
+      start(),
+      add("bag", "item:backpack"),
+      add("pouch", "item:pouch"),
+      store("pouch", "bag"),
+    );
+    expect(apply(character, store("bag", "pouch"))).toBe(character);
+    expect(apply(character, store("bag", "bag"))).toBe(character);
+  });
+
+  it("retire l'équipement d'un objet rangé, et rend son contenu quand un sac disparaît", () => {
+    const armored = apply(
+      start(),
+      add("mail", "item:chain-mail"),
+      add("bag", "item:backpack"),
+      add("sack", "item:sack"),
+      {
+        type: "updateItem",
+        instanceId: "mail",
+        changes: { equipped: true },
+      },
+    );
+    expect(compute(armored, pack).ac.total).toBe(16);
+    const stored = apply(armored, store("sack", "bag"), store("mail", "sack"));
+    expect(compute(stored, pack).ac.total).toBe(11);
+    // Le sac retiré, la cotte revient dans le sac à dos qui le contenait.
+    const removed = apply(stored, { type: "removeItem", instanceId: "sack" });
+    expect(removed.inventory.find((item) => item.instanceId === "mail")?.containerId).toBe("bag");
+  });
+
+  it("crée, modifie et oublie un objet maison", () => {
+    const amulet = {
+      type: "item" as const,
+      id: "item:homebrew-amulet",
+      revision: 1,
+      name: { en: "Amulette", fr: "Amulette" },
+      data: contentEntrySchema.parse({
+        type: "item",
+        id: "item:homebrew-amulet",
+        revision: 1,
+        name: { en: "Amulette" },
+        data: { kind: "gear", weight: 1, effects: [{ type: "bonus", target: "ac", value: "1" }] },
+      }).data as Extract<Dnd5eContentEntry, { type: "item" }>["data"],
+    };
+    let character = apply(start(), { type: "addHomebrewItem", entry: amulet, instanceId: "a" });
+    expect(character.homebrew).toHaveLength(1);
+    character = apply(character, {
+      type: "updateItem",
+      instanceId: "a",
+      changes: { equipped: true },
+    });
+    expect(compute(character, pack).ac.total).toBe(12);
+    expect(compute(character, pack).warnings).toEqual([]);
+
+    const improved = {
+      ...amulet,
+      data: { ...amulet.data, effects: [{ type: "bonus" as const, target: "ac", value: "2" }] },
+    };
+    character = apply(character, { type: "updateHomebrewItem", entry: improved });
+    expect(compute(character, pack).ac.total).toBe(13);
+
+    // Un identifiant hors de l'espace des objets maison est refusé.
+    expect(
+      apply(character, {
+        type: "addHomebrewItem",
+        entry: { ...amulet, id: "item:shield" },
+        instanceId: "b",
+      }),
+    ).toBe(character);
+
+    // Publié dans le workshop, l'objet maison est remplacé par sa référence.
+    const published = apply(character, {
+      type: "replaceHomebrew",
+      homebrewId: "item:homebrew-amulet",
+      ref: { id: "item:shield", revision: 1 },
+    });
+    expect(published.homebrew).toEqual([]);
+    expect(published.inventory[0]?.ref).toEqual({ id: "item:shield", revision: 1 });
+
+    character = apply(character, { type: "removeItem", instanceId: "a" });
+    expect(character.homebrew).toEqual([]);
+  });
+
+  it("complète un personnage enregistré avant l'arrivée des objets maison", () => {
+    const old: Partial<Dnd5eCharacter> = start();
+    delete old.homebrew;
+    expect(characterSchema.parse(old).homebrew).toEqual([]);
   });
 });

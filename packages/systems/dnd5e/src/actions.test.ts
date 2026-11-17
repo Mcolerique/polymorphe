@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createHistory, record, redo, undo } from "@polymorphe/core";
-import { reduce, type Dnd5eAction } from "./actions.ts";
+import { collectRefs, reduce, type Dnd5eAction } from "./actions.ts";
 import type { Dnd5eCharacter } from "./character.ts";
 import { compute } from "./compute.ts";
 import { fun, funContent } from "./fixtures/fun.ts";
@@ -267,5 +267,50 @@ describe("annulation", () => {
     expect(history.present).toBe(fun);
     history = redo(history);
     expect(history.present.state.hp.current).toBe(30);
+  });
+});
+
+describe("références au contenu", () => {
+  it("liste toutes les références d'un personnage", () => {
+    const refs = collectRefs(fun).map((ref) => `${ref.id}@${ref.revision}`);
+    expect(refs).toEqual(
+      expect.arrayContaining([
+        "race:changeling@1",
+        "background:entertainer@1",
+        "class:bard@1",
+        "subclass:college-of-creation@1",
+        "class:sorcerer@1",
+        "item:whip@1",
+        "item:leather-armor@1",
+      ]),
+    );
+  });
+
+  it("fait passer une entrée à une nouvelle révision partout où elle sert", () => {
+    const after = apply(
+      fun,
+      { type: "updateItem", instanceId: "whip", changes: { quantity: 2 } },
+      { type: "updateContentRef", id: "class:bard", revision: 3 },
+    );
+    expect(
+      after.levels
+        .filter((level) => level.class.id === "class:bard")
+        .map((level) => level.class.revision),
+    ).toEqual([3, 3, 3, 3, 3]);
+    expect(after.inventory[0]?.ref.revision).toBe(1);
+  });
+
+  it("met aussi à jour les réponses qui désignent une entrée", () => {
+    const withFeat = apply(fun, {
+      type: "setChoice",
+      owner: { kind: "level", index: 3 },
+      choiceId: "feat",
+      values: ["feat:grappler@1"],
+    });
+    const after = apply(withFeat, { type: "updateContentRef", id: "feat:grappler", revision: 2 });
+    expect(after.levels[3]?.choices.feat).toEqual(["feat:grappler@2"]);
+    expect(collectRefs(after).some((ref) => ref.id === "feat:grappler" && ref.revision === 2)).toBe(
+      true,
+    );
   });
 });

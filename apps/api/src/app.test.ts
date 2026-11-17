@@ -16,7 +16,27 @@ beforeAll(async () => {
     await syncSystemContent(database.db, system.id, system.loadContent());
   }
   app = createApp(database.db);
+  // Toutes les routes testées ici demandent une session : on configure le
+  // premier compte et on garde son cookie.
+  const response = await app.request("/auth/setup", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      name: "Admin",
+      email: "admin@example.test",
+      password: "mot-de-passe-solide",
+    }),
+  });
+  cookie = response.headers.get("set-cookie")?.split(";")[0] ?? "";
 });
+
+/** Cookie de session du compte de test. */
+let cookie = "";
+
+/** Appelle l'API avec la session du compte de test. */
+function request(path: string, init: RequestInit = {}) {
+  return app.request(path, { ...init, headers: { ...init.headers, cookie } });
+}
 
 afterAll(() => database.close());
 
@@ -33,7 +53,7 @@ async function body(response: Response | Promise<Response>): Promise<any> {
 
 /** Appelle l'API avec un corps JSON. */
 function send(method: string, path: string, body?: unknown) {
-  return app.request(path, {
+  return request(path, {
     method,
     headers: { "content-type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -49,17 +69,17 @@ async function createCharacter(): Promise<Character> {
 
 describe("santé", () => {
   it("répond à la sonde de vie", async () => {
-    const response = await app.request("/health");
+    const response = await request("/health");
     expect(await body(response)).toEqual({ status: "ok" });
   });
 });
 
 describe("contenu", () => {
   it("sert tout le SRD", async () => {
-    const response = await app.request("/systems/dnd5e/content");
+    const response = await request("/systems/dnd5e/content");
     expect(response.status).toBe(200);
     const { entries } = await body(response);
-    expect(entries).toHaveLength(957);
+    expect(entries).toHaveLength(1291);
     expect(entries.find((entry: { id: string }) => entry.id === "spell:fireball")).toMatchObject({
       type: "spell",
       revision: 1,
@@ -68,8 +88,16 @@ describe("contenu", () => {
     });
   });
 
+  it("laisse de côté les types exclus", async () => {
+    const { entries } = await body(request("/systems/dnd5e/content?exclude=monster,spell"));
+    const types = new Set(entries.map((entry: { type: string }) => entry.type));
+    expect(types.has("monster")).toBe(false);
+    expect(types.has("spell")).toBe(false);
+    expect(types.has("class")).toBe(true);
+  });
+
   it("filtre par type", async () => {
-    const response = await app.request("/systems/dnd5e/content?type=class");
+    const response = await request("/systems/dnd5e/content?type=class");
     const { entries } = await body(response);
     expect(entries).toHaveLength(12);
   });
@@ -82,12 +110,12 @@ describe("contenu", () => {
     const changed = [{ ...first!, name: { en: "Changed" } }, ...rest];
     expect(await syncSystemContent(database.db, system.id, changed)).toBe(true);
     expect(await syncSystemContent(database.db, system.id, system.loadContent())).toBe(true);
-    const { entries } = await body(app.request("/systems/dnd5e/content"));
-    expect(entries).toHaveLength(957);
+    const { entries } = await body(request("/systems/dnd5e/content"));
+    expect(entries).toHaveLength(1291);
   });
 
   it("refuse un système inconnu", async () => {
-    expect((await app.request("/systems/inconnu/content")).status).toBe(404);
+    expect((await request("/systems/inconnu/content")).status).toBe(404);
   });
 });
 
@@ -97,16 +125,16 @@ describe("personnages", () => {
     expect(created.revision).toBe(1);
     expect(created.data.abilities.str).toBe(10);
 
-    const read = await body(app.request(`/characters/${created.id}`));
+    const read = await body(request(`/characters/${created.id}`));
     expect(read.character).toEqual(created);
 
-    const list = await body(app.request("/characters"));
+    const list = await body(request("/characters"));
     expect(list.characters.map((character: Character) => character.id)).toContain(created.id);
     // La liste ne transporte pas les documents complets.
     expect(list.characters[0]).not.toHaveProperty("data");
 
     expect((await send("DELETE", `/characters/${created.id}`)).status).toBe(200);
-    expect((await app.request(`/characters/${created.id}`)).status).toBe(404);
+    expect((await request(`/characters/${created.id}`)).status).toBe(404);
     expect((await send("DELETE", `/characters/${created.id}`)).status).toBe(404);
   });
 
@@ -149,15 +177,13 @@ describe("personnages", () => {
     expect(response.status).toBe(400);
     expect((await body(response)).error.code).toBe("invalid-character");
     // Rien n'a été écrit.
-    const read = await body(app.request(`/characters/${created.id}`));
+    const read = await body(request(`/characters/${created.id}`));
     expect(read.character.revision).toBe(1);
   });
 
   it("refuse un identifiant mal formé ou inconnu", async () => {
-    expect((await app.request("/characters/pas-un-uuid")).status).toBe(400);
-    expect((await app.request("/characters/00000000-0000-4000-8000-00000000dead")).status).toBe(
-      404,
-    );
+    expect((await request("/characters/pas-un-uuid")).status).toBe(400);
+    expect((await request("/characters/00000000-0000-4000-8000-00000000dead")).status).toBe(404);
     expect((await send("POST", "/characters", { systemId: "inconnu" })).status).toBe(400);
   });
 });
@@ -187,7 +213,7 @@ describe("sauvegardes d'un personnage", () => {
     expect(restored.data.identity.name).toBe("Premier nom");
     expect(restored.name).toBe("Premier nom");
 
-    const { history } = await body(app.request(`/characters/${character.id}/history`));
+    const { history } = await body(request(`/characters/${character.id}/history`));
     expect(history.map((entry: { revision: number }) => entry.revision)).toEqual([4, 3, 2, 1]);
     expect((await send("POST", `/characters/${character.id}/history/99/restore`)).status).toBe(404);
   });
@@ -197,7 +223,7 @@ describe("sauvegardes d'un personnage", () => {
     for (let index = 0; index < HISTORY_LIMIT + 5; index++) {
       character = await rename(character, `Nom ${index}`);
     }
-    const { history } = await body(app.request(`/characters/${character.id}/history`));
+    const { history } = await body(request(`/characters/${character.id}/history`));
     expect(history).toHaveLength(HISTORY_LIMIT);
     expect(history[0].revision).toBe(character.revision);
   });

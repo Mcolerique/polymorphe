@@ -16,7 +16,10 @@ import { current, produce } from "immer";
 import type { ContentPack, Ref } from "@polymorphe/core";
 import type { Dnd5eCharacter, ItemInstance, LevelEntry, SpellEntry } from "./character.ts";
 import { compute } from "./compute.ts";
-import type { Dnd5eContentEntry } from "./content.ts";
+import type { Dnd5eContentEntry, EntryOf } from "./content.ts";
+
+/** Une entrée de contenu de type objet. */
+type ItemEntry = EntryOf<"item">;
 import type { Effect } from "./effects.ts";
 import type { Ability } from "./rules.ts";
 
@@ -63,6 +66,23 @@ export type Dnd5eAction =
       instanceId: string;
       changes: Partial<Omit<ItemInstance, "instanceId" | "ref">>;
     }
+  /**
+   * Crée un objet maison pour ce personnage et l'ajoute à l'inventaire. Son
+   * identifiant doit commencer par `item:homebrew-`.
+   */
+  | { type: "addHomebrewItem"; entry: ItemEntry; instanceId: string; quantity?: number }
+  /** Remplace un objet maison : tous les exemplaires en profitent. */
+  | { type: "updateHomebrewItem"; entry: ItemEntry }
+  /**
+   * L'objet maison a été publié dans le workshop : ses exemplaires pointent
+   * désormais vers l'entrée publiée, et la copie maison disparaît.
+   */
+  | { type: "replaceHomebrew"; homebrewId: string; ref: Ref }
+  /**
+   * Fait passer toutes les références à une entrée de contenu vers une autre
+   * révision : nouvelle version d'un objet du workshop, par exemple.
+   */
+  | { type: "updateContentRef"; id: string; revision: number }
   | { type: "setCurrency"; unit: keyof Dnd5eCharacter["currency"]; amount: number }
   // ── Points de vie ──
   /** Les PV temporaires absorbent les dégâts en premier. */
@@ -210,11 +230,50 @@ export function reduce(
       case "removeItem": {
         const index = draft.inventory.findIndex((item) => item.instanceId === action.instanceId);
         if (index === -1) break;
-        draft.inventory.splice(index, 1);
-        // Ce que l'objet contenait ne reste pas rangé dans un contenant disparu.
+        const [removed] = draft.inventory.splice(index, 1);
+        // Ce que l'objet contenait revient là où il était lui-même rangé.
         for (const item of draft.inventory) {
-          if (item.containerId === action.instanceId) delete item.containerId;
+          if (item.containerId !== action.instanceId) continue;
+          if (removed?.containerId) item.containerId = removed.containerId;
+          else delete item.containerId;
         }
+        // Un objet maison dont il ne reste aucun exemplaire disparaît aussi.
+        draft.homebrew = draft.homebrew.filter((entry) =>
+          draft.inventory.some((item) => item.ref.id === entry.id),
+        );
+        break;
+      }
+
+      case "addHomebrewItem": {
+        const { entry } = action;
+        if (!entry.id.startsWith("item:homebrew-")) break;
+        if (draft.inventory.some((item) => item.instanceId === action.instanceId)) break;
+        if (!draft.homebrew.some((existing) => existing.id === entry.id))
+          draft.homebrew.push(entry);
+        draft.inventory.push({
+          instanceId: action.instanceId,
+          ref: { id: entry.id, revision: entry.revision },
+          quantity: clamp(action.quantity ?? 1, 0, Number.MAX_SAFE_INTEGER),
+          equipped: false,
+          attuned: false,
+        });
+        break;
+      }
+
+      case "replaceHomebrew": {
+        if (!draft.homebrew.some((entry) => entry.id === action.homebrewId)) break;
+        for (const item of draft.inventory) {
+          if (item.ref.id === action.homebrewId) item.ref = action.ref;
+        }
+        draft.homebrew = draft.homebrew.filter((entry) => entry.id !== action.homebrewId);
+        break;
+      }
+
+      case "updateHomebrewItem": {
+        const index = draft.homebrew.findIndex((entry) => entry.id === action.entry.id);
+        if (index === -1) break;
+        // La révision ne change pas : l'objet n'appartient qu'à ce personnage.
+        draft.homebrew[index] = { ...action.entry, revision: draft.homebrew[index]!.revision };
         break;
       }
 
@@ -223,10 +282,29 @@ export function reduce(
           (candidate) => candidate.instanceId === action.instanceId,
         );
         if (!item) break;
+        const { containerId } = action.changes;
+        if (containerId !== undefined) {
+          // Refuse de ranger un objet dans lui-même ou dans ce qu'il contient.
+          let cursor: string | undefined = containerId;
+          const seen = new Set<string>();
+          while (cursor && !seen.has(cursor)) {
+            if (cursor === item.instanceId) return;
+            seen.add(cursor);
+            cursor = draft.inventory.find((other) => other.instanceId === cursor)?.containerId;
+          }
+        }
         Object.assign(item, action.changes);
+        // Une chaîne vide sort l'objet de son contenant.
+        if (item.containerId === "") delete item.containerId;
+        // Un objet rangé n'est plus porté sur soi.
+        if (item.containerId) item.equipped = false;
         item.quantity = clamp(item.quantity, 0, Number.MAX_SAFE_INTEGER);
         break;
       }
+
+      case "updateContentRef":
+        rewriteRefs(draft, action.id, action.revision);
+        break;
 
       case "setCurrency":
         draft.currency[action.unit] = clamp(action.amount, 0, Number.MAX_SAFE_INTEGER);
@@ -373,4 +451,62 @@ export function reduce(
       }
     }
   });
+}
+
+/**
+ * Remplace, partout dans le personnage, les références à une entrée par une
+ * autre révision : les objets `{ id, revision }` et les réponses de choix
+ * `identifiant@révision`. Les objets maison, qui ne sont pas des références,
+ * ne sont pas concernés.
+ */
+function rewriteRefs(node: unknown, id: string, revision: number): void {
+  if (Array.isArray(node)) {
+    node.forEach((child, index) => {
+      if (typeof child === "string" && child.startsWith(`${id}@`))
+        node[index] = `${id}@${revision}`;
+      else rewriteRefs(child, id, revision);
+    });
+    return;
+  }
+  if (!node || typeof node !== "object") return;
+  const record = node as Record<string, unknown>;
+  if (record.id === id && typeof record.revision === "number" && Object.keys(record).length === 2) {
+    record.revision = revision;
+    return;
+  }
+  for (const [key, child] of Object.entries(record)) {
+    // Les entrées maison portent un `id` et une `revision`, mais ne sont pas des références.
+    if (key === "homebrew") continue;
+    rewriteRefs(child, id, revision);
+  }
+}
+
+/**
+ * Toutes les références à du contenu dans un personnage : objets
+ * `{ id, revision }` et réponses de choix `identifiant@révision`.
+ */
+export function collectRefs(character: Dnd5eCharacter): { id: string; revision: number }[] {
+  const found = new Map<string, { id: string; revision: number }>();
+  const visit = (node: unknown, key?: string): void => {
+    if (key === "homebrew") return;
+    if (typeof node === "string") {
+      const match = /^([a-z]+:[^@]+)@(\d+)$/.exec(node);
+      if (match?.[1] && match[2]) found.set(node, { id: match[1], revision: Number(match[2]) });
+      return;
+    }
+    if (Array.isArray(node)) return node.forEach((child) => visit(child));
+    if (!node || typeof node !== "object") return;
+    const record = node as Record<string, unknown>;
+    if (
+      typeof record.id === "string" &&
+      typeof record.revision === "number" &&
+      Object.keys(record).length === 2
+    ) {
+      found.set(`${record.id}@${record.revision}`, { id: record.id, revision: record.revision });
+      return;
+    }
+    for (const [childKey, child] of Object.entries(record)) visit(child, childKey);
+  };
+  visit(character);
+  return [...found.values()];
 }

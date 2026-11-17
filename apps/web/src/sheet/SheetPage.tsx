@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { createContentPack } from "@polymorphe/core";
-import type { Dnd5eCharacter, Dnd5eContentEntry } from "@polymorphe/dnd5e";
+import { collectRefs, dnd5e, type Dnd5eCharacter, type Dnd5eContentEntry } from "@polymorphe/dnd5e";
 import { api, type StoredCharacter } from "../api.ts";
-import { loadContent } from "../content.ts";
+import { localize } from "../i18n.ts";
+import { loadContentFor } from "../content.ts";
 import { Button, Card, CommitInput, cx } from "../ui.tsx";
 import { Abilities } from "./Abilities.tsx";
 import { SheetContext, useSheet, type SheetContextValue } from "./context.ts";
@@ -19,12 +20,23 @@ import { SpellsTab } from "./tabs/SpellsTab.tsx";
 import { useCharacterEditor, type SaveStatus } from "./useCharacterEditor.ts";
 import { Vitals } from "./Vitals.tsx";
 
-type Loaded = { stored: StoredCharacter<Dnd5eCharacter>; entries: Dnd5eContentEntry[] };
+/**
+ * - `entries` : le contenu proposé, à sa révision courante ;
+ * - `extra` : les révisions anciennes ou archivées que la fiche utilise encore.
+ */
+type Loaded = {
+  stored: StoredCharacter<Dnd5eCharacter>;
+  entries: Dnd5eContentEntry[];
+  extra: Dnd5eContentEntry[];
+};
 
 /** Charge le personnage et le contenu de son système avant d'afficher la fiche. */
 export async function sheetLoader({ params }: LoaderFunctionArgs): Promise<Loaded> {
   const stored = await api.getCharacter<Dnd5eCharacter>(params.id ?? "");
-  return { stored, entries: await loadContent(stored.systemId) };
+  // Le schéma complète les champs ajoutés depuis l'enregistrement du personnage.
+  const data = dnd5e.schema.parse(stored.data);
+  const { current, extra } = await loadContentFor(stored.systemId, collectRefs(data));
+  return { stored: { ...stored, data }, entries: current, extra };
 }
 
 const TABS = [
@@ -43,6 +55,7 @@ const STATUS_LABELS: Record<SaveStatus, string> = {
   saving: "Enregistrement…",
   error: "Échec de l'enregistrement, nouvel essai…",
   conflict: "Modifié ailleurs",
+  unauthenticated: "Session expirée",
 };
 
 /** Bandeau : identité, annulation, repos et état de la sauvegarde. */
@@ -104,7 +117,8 @@ function Header({ onShortRest }: { onShortRest(): void }) {
           "text-xs",
           status === "saved" && "text-neutral-400",
           (status === "dirty" || status === "saving") && "text-neutral-600",
-          (status === "error" || status === "conflict") && "text-red-700",
+          (status === "error" || status === "conflict" || status === "unauthenticated") &&
+            "text-red-700",
         )}
       >
         {STATUS_LABELS[status]}
@@ -129,9 +143,51 @@ function Header({ onShortRest }: { onShortRest(): void }) {
   );
 }
 
+/**
+ * Annonce les entrées de contenu qui ont une révision plus récente que celle
+ * utilisée par la fiche (un objet du workshop modifié par son auteur), et
+ * permet de passer à la nouvelle version, entrée par entrée.
+ */
+function ContentUpdates() {
+  const { character, find, dispatch } = useSheet();
+  const updates = collectRefs(character).flatMap((ref) => {
+    const latest = find(ref.id);
+    return latest && latest.revision > ref.revision
+      ? [{ id: ref.id, from: ref.revision, to: latest.revision, name: localize(latest.name) }]
+      : [];
+  });
+  // Une même entrée peut être citée à plusieurs révisions : on n'en garde qu'une ligne.
+  const unique = [...new Map(updates.map((update) => [update.id, update])).values()];
+  if (unique.length === 0) return null;
+  return (
+    <div className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">
+      <p className="mb-1">Nouvelle version disponible :</p>
+      <ul>
+        {unique.map((update) => (
+          <li key={update.id} className="flex items-center justify-between gap-3 py-0.5">
+            <span>
+              {update.name}{" "}
+              <span className="text-xs">
+                (version {update.from} → {update.to})
+              </span>
+            </span>
+            <Button
+              onClick={() =>
+                dispatch({ type: "updateContentRef", id: update.id, revision: update.to })
+              }
+            >
+              Mettre à jour
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Messages qui demandent l'attention : conflit, choix en attente, contenu en défaut. */
 function Notices({ onOpenBuild }: { onOpenBuild(): void }) {
-  const { sheet, status } = useSheet();
+  const { sheet, status, retry } = useSheet();
   const pending = sheet.pendingChoices.reduce(
     (sum, choice) => sum + (choice.expected - choice.chosen),
     0,
@@ -147,6 +203,21 @@ function Notices({ onOpenBuild }: { onOpenBuild(): void }) {
           <Button onClick={() => window.location.reload()}>Recharger</Button>
         </div>
       )}
+      {status === "unauthenticated" && (
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span>
+            Votre session a expiré : les dernières modifications ne sont pas enregistrées.
+            Reconnectez-vous dans un autre onglet, puis revenez ici et cliquez sur « Réessayer ».
+          </span>
+          <span className="flex shrink-0 gap-2">
+            <a className="underline" href="/login" target="_blank" rel="noreferrer">
+              Se reconnecter
+            </a>
+            <Button onClick={retry}>Réessayer</Button>
+          </span>
+        </div>
+      )}
+      <ContentUpdates />
       {pending > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <span>
@@ -165,9 +236,19 @@ function Notices({ onOpenBuild }: { onOpenBuild(): void }) {
   );
 }
 
-function Sheet({ stored, entries }: Loaded) {
-  const content = useMemo(() => createContentPack(entries), [entries]);
-  const byId = useMemo(() => new Map(entries.map((entry) => [entry.id, entry])), [entries]);
+function Sheet({ stored, entries, extra }: Loaded) {
+  const content = useMemo(() => createContentPack([...entries, ...extra]), [entries, extra]);
+  // Pour chaque identifiant, la révision la plus récente : celle que `find`
+  // renvoie, et celle vers laquelle on propose de mettre à jour.
+  const byId = useMemo(() => {
+    const latest = new Map<string, Dnd5eContentEntry>();
+    // Le contenu courant d'abord : une entrée archivée n'est connue que par `extra`.
+    for (const entry of [...entries, ...extra]) {
+      const known = latest.get(entry.id);
+      if (!known || entry.revision > known.revision) latest.set(entry.id, entry);
+    }
+    return latest;
+  }, [entries, extra]);
   const editor = useCharacterEditor(stored, content);
   // Un personnage sans niveau reste à construire : on ouvre l'onglet qui sert à ça.
   const [tab, setTab] = useState<TabId>(stored.data.levels.length === 0 ? "build" : "combat");
@@ -177,7 +258,8 @@ function Sheet({ stored, entries }: Loaded) {
       ...editor,
       content,
       entries,
-      find: (id) => byId.get(id),
+      // Les objets maison du personnage passent avant le contenu partagé.
+      find: (id) => editor.character.homebrew.find((entry) => entry.id === id) ?? byId.get(id),
       openLevelUp: () => setPanel("level"),
     }),
     [editor, content, entries, byId],
@@ -234,7 +316,7 @@ function Sheet({ stored, entries }: Loaded) {
 
 /** Page de la fiche d'un personnage. */
 export function SheetPage() {
-  const { stored, entries } = useLoaderData<typeof sheetLoader>();
+  const { stored, entries, extra } = useLoaderData<typeof sheetLoader>();
   // La clé recrée l'éditeur quand on passe d'un personnage à un autre.
-  return <Sheet key={stored.id} stored={stored} entries={entries} />;
+  return <Sheet key={stored.id} stored={stored} entries={entries} extra={extra} />;
 }

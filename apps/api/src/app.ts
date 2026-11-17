@@ -8,21 +8,23 @@
  */
 import { zValidator } from "@hono/zod-validator";
 import { and, desc, eq, lte } from "drizzle-orm";
-import { Hono } from "hono";
+import { Hono, type Context, type Next } from "hono";
 import { compress } from "hono/compress";
+import { getCookie } from "hono/cookie";
 import { z } from "zod";
 import { listContent } from "./content.ts";
-import { LOCAL_USER_ID, type Database } from "./database.ts";
+import { readSession, SESSION_COOKIE } from "./auth.ts";
+import { adminRoutes, authRoutes, error, type AuthEnv } from "./authRoutes.ts";
+import type { Database } from "./database.ts";
 import { characterHistory, characters } from "./db/schema.ts";
 import { systems } from "./systems.ts";
+import { resolveRevisions, workshopRoutes } from "./workshopRoutes.ts";
 
 /** Nombre de sauvegardes conservées par personnage. */
 export const HISTORY_LIMIT = 20;
 
-type Env = { Variables: { userId: string } };
-
-/** Corps d'erreur commun à toutes les routes. */
-const error = (code: string, message: string) => ({ error: { code, message } });
+/** Variables des routes protégées : l'utilisateur connecté et son identifiant. */
+type Env = AuthEnv & { Variables: { userId: string } };
 
 /** Colonnes renvoyées pour un personnage complet. */
 const characterColumns = {
@@ -35,6 +37,14 @@ const characterColumns = {
 };
 
 const idParam = zValidator("param", z.object({ id: z.uuid() }));
+
+/** Refuse les requêtes sans session, et expose l'identifiant de l'utilisateur. */
+const requireUser = async (c: Context<Env>, next: Next) => {
+  const user = c.get("user");
+  if (!user) return c.json(error("unauthenticated", "Connectez-vous d'abord."), 401);
+  c.set("userId", user.id);
+  await next();
+};
 
 export function createApp(db: Database) {
   /** Enregistre une sauvegarde dans l'historique et oublie les plus anciennes. */
@@ -90,26 +100,82 @@ export function createApp(db: Database) {
     new Hono<Env>()
       // Les réponses de contenu pèsent plus d'un mégaoctet avant compression.
       .use(compress())
-      // En attendant l'authentification : tout le monde est le compte local.
+      // Protection contre les requêtes envoyées depuis un autre site : une
+      // modification doit venir d'une page servie par l'application elle-même.
       .use(async (c, next) => {
-        c.set("userId", LOCAL_USER_ID);
+        if (c.req.method !== "GET" && c.req.method !== "HEAD") {
+          const origin = c.req.header("origin");
+          const host = c.req.header("x-forwarded-host") ?? c.req.header("host");
+          if (origin && host && new URL(origin).host !== host) {
+            return c.json(error("forbidden", "Origine de la requête refusée."), 403);
+          }
+        }
         await next();
       })
-
+      // Session : l'utilisateur connecté, s'il y en a un.
+      .use(async (c, next) => {
+        const token = getCookie(c, SESSION_COOKIE);
+        c.set("user", token ? await readSession(db, token) : undefined);
+        await next();
+      })
+      .route("/auth", authRoutes(db))
+      .route("/admin", adminRoutes(db))
+      // Tout ce qui suit demande d'être connecté.
+      .use("/systems/*", requireUser)
+      .use("/characters/*", requireUser)
+      .use("/characters", requireUser)
+      .use("/workshop/*", requireUser)
+      .route("/workshop", workshopRoutes(db))
       // Sonde de vie : utilisée par Docker et par le proxy pour savoir si l'API répond.
       .get("/health", (c) => c.json({ status: "ok" }))
 
       // ── Contenu ──
       .get(
         "/systems/:systemId/content",
-        zValidator("query", z.object({ type: z.string().optional() })),
+        zValidator(
+          "query",
+          z.object({
+            type: z.string().optional(),
+            // Types à exclure, séparés par des virgules : `exclude=monster`.
+            exclude: z.string().optional(),
+          }),
+        ),
         async (c) => {
           const systemId = c.req.param("systemId");
           if (!systems.has(systemId)) {
             return c.json(error("unknown-system", "Système de jeu inconnu."), 404);
           }
-          const { type } = c.req.valid("query");
-          return c.json({ entries: await listContent(db, systemId, c.get("userId"), type) });
+          const { type, exclude } = c.req.valid("query");
+          const excluded = exclude?.split(",").filter(Boolean) ?? [];
+          return c.json({
+            entries: await listContent(db, systemId, c.get("userId"), type, excluded),
+          });
+        },
+      )
+
+      // Révisions précises utilisées par une fiche, même remplacées ou archivées depuis.
+      .post(
+        "/systems/:systemId/content/resolve",
+        zValidator(
+          "json",
+          z.object({
+            refs: z
+              .array(z.object({ id: z.string().min(1), revision: z.number().int().positive() }))
+              .max(500),
+          }),
+        ),
+        async (c) => {
+          const systemId = c.req.param("systemId");
+          if (!systems.has(systemId)) {
+            return c.json(error("unknown-system", "Système de jeu inconnu."), 404);
+          }
+          const entries = await resolveRevisions(
+            db,
+            systemId,
+            c.get("userId"),
+            c.req.valid("json").refs,
+          );
+          return c.json({ entries });
         },
       )
 

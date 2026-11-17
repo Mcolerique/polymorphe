@@ -92,9 +92,9 @@ Avatar Legends).
 | Front | Vite, React, React Router (mode data), Tailwind. État de la fiche dans un hook React ; Zustand, TanStack Query ou shadcn/ui seront ajoutés si le besoin apparaît |
 | API | Hono, Zod partagé avec le front ; le front appelle l'API par un petit client `fetch` typé à la main |
 | Base | PostgreSQL en production, PGlite (PostgreSQL embarqué) en développement et en test, Drizzle |
-| Authentification | better-auth, inscription sur invitation |
+| Authentification | Maison : scrypt (Node), sessions par cookie, inscription sur invitation |
 | Tests | Vitest, en priorité sur les moteurs de règles |
-| Déploiement | docker-compose : app (API + front compilé), Postgres, Caddy (HTTPS) ; `pg_dump` planifié |
+| Déploiement | docker-compose : app (API + front compilé), Postgres, Caddy (HTTPS) ; export `pg_dump` emporté par la sauvegarde restic du serveur |
 
 ## Contenu et workshop
 
@@ -132,6 +132,47 @@ Le paquet `packages/content` contient le SRD 5.1 converti, dans
 Limites connues : les objets magiques n'ont pas d'effets calculés ni de
 traduction, et les options à effets propres (styles de combat, ascendance
 draconique) sont enregistrées comme simples choix.
+
+### Workshop
+
+- Création guidée par formulaires : objets (divers, armes, armures, boucliers,
+  contenants, avec leurs effets), sorts, races, sous-races et monstres.
+- Monstres : un bloc de statistiques complet (CA, PV, vitesses, caractéristiques,
+  sauvegardes, compétences, résistances, sens, langues, facteur de puissance,
+  capacités, actions, réactions, actions légendaires). Le moteur ne les calcule
+  pas ; les modificateurs et le bonus de maîtrise se déduisent à l'affichage.
+  Les 334 monstres du SRD sont importés (en anglais) pour être consultés ou
+  dupliqués. Ils ne sont pas envoyés aux fiches (`exclude=monster`).
+- Les capacités (traits raciaux) se décrivent avec leurs effets et leurs choix.
+  Les choix suivent des modèles : bonus de caractéristique, compétences,
+  langues, outils, options avec leurs propres effets, ou choix sans effet. Un
+  choix d'une autre forme, venu d'un contenu dupliqué, est conservé tel quel.
+- « Reprendre une capacité existante » copie un trait ou une aptitude du
+  contenu (SRD ou workshop), avec sa description, ses effets et ses choix. Les
+  capacités identiques présentes dans plusieurs entrées n'apparaissent qu'une
+  fois.
+- La condition « si harmonisé » n'est proposée que pour les effets d'objets.
+- Une entrée est privée à sa création (sauf « publier tout de suite »), puis
+  publiée ou repassée en privé par son auteur. Archiver (auteur ou admin) la
+  retire des listes sans casser les fiches qui l'utilisent.
+- Chaque modification crée une révision. Une fiche garde la révision qu'elle
+  utilise ; elle annonce « nouvelle version disponible » et passe à la
+  suivante sur demande (action `updateContentRef`).
+- Une fiche charge le contenu courant, plus les révisions précises qu'elle
+  utilise et qui n'en font plus partie (`POST /systems/:id/content/resolve`).
+- Contre les doublons : pendant la saisie du nom, les contenus aux noms
+  proches (officiels compris) sont proposés, avec « dupliquer et adapter ».
+  Les mots-clés servent aussi à la recherche.
+- Un objet maison d'une fiche peut être publié depuis l'inventaire : il
+  devient une entrée du workshop et la fiche y fait référence.
+
+| Route | Rôle |
+|---|---|
+| `GET /workshop/:systemId/entries` | Liste et recherche (`type`, `q`, `scope`, `archived`) |
+| `GET /workshop/:systemId/entries/:id` | Détail, à la révision courante ou demandée |
+| `POST /workshop/:systemId/entries` | Création |
+| `PUT /workshop/:systemId/entries/:id` | Nouvelle révision (auteur) |
+| `POST …/:id/visibility`, `POST …/:id/archive` | Publier, archiver |
 
 ### Schéma de base
 
@@ -171,8 +212,8 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
 - La base embarquée (PGlite) est fermée proprement à l'arrêt de l'API, et un
   fichier de verrou empêche deux processus d'ouvrir le même dossier : chacun
   travaillerait sur sa copie en mémoire et le dernier fermé écraserait l'autre.
-- Tant que l'authentification n'existe pas, toutes les requêtes sont
-  attribuées à un compte local unique.
+- Toutes les routes de contenu et de personnages demandent une session ;
+  chacun ne voit que ses propres personnages.
 - Les migrations SQL (`apps/api/drizzle/`) sont générées par drizzle-kit et
   appliquées au démarrage.
 
@@ -195,6 +236,39 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   signalés sans bloquer.
 - L'interface est en français. Les identifiants du moteur et du contenu sont
   traduits dans `apps/web/src/i18n.ts`.
+
+## Comptes
+
+Authentification écrite à la main plutôt qu'avec better-auth : pour une
+cinquantaine d'amis, quelques fonctions de Node suffisent, et le schéma reste
+celui de l'application (identifiants `uuid`, tables en français dans le code).
+
+- Mots de passe hachés avec scrypt (sel aléatoire, paramètres stockés avec
+  l'empreinte), vérifiés en temps constant. Au moins 10 caractères.
+- Session : jeton aléatoire de 256 bits dans un cookie `HttpOnly`,
+  `SameSite=Lax`, `Secure` derrière HTTPS (`COOKIE_SECURE=true` ou en-tête
+  `X-Forwarded-Proto`). La base n'en garde que l'empreinte. 30 jours,
+  prolongés à chaque visite.
+- Toute requête de modification dont l'en-tête `Origin` ne correspond pas à
+  l'hôte est refusée.
+- Connexion limitée à 5 échecs par e-mail et par adresse IP sur 15 minutes
+  (en mémoire). Le message d'erreur ne dit pas si le compte existe.
+- Premier lancement : le compte d'origine, qui porte les personnages créés
+  avant les comptes, reçoit un e-mail et un mot de passe et devient admin.
+- Inscription uniquement par lien d'invitation, à usage unique, valable
+  7 jours, créé et révocable par un admin. Le lien n'est affiché qu'une fois.
+- Changer de mot de passe ferme les autres sessions.
+
+| Route | Rôle |
+|---|---|
+| `GET /auth/status` | Utilisateur connecté, et si le premier lancement reste à faire |
+| `POST /auth/setup` | Premier lancement |
+| `POST /auth/login`, `POST /auth/logout` | Connexion, déconnexion |
+| `GET /auth/invites/:token` | Vérifie un lien d'invitation |
+| `POST /auth/register` | Inscription avec un lien d'invitation |
+| `POST /auth/password` | Changement de mot de passe |
+| `GET`, `POST /admin/invites`, `DELETE /admin/invites/:id` | Invitations (admin) |
+| `GET /admin/users` | Comptes (admin) |
 
 ## Personnage D&D 5e
 
@@ -287,6 +361,21 @@ fin : forcer une caractéristique se répercute ainsi sur tout ce qui en dépend
 Une formule ne lit que les valeurs des étapes précédentes, ce qui exclut les
 dépendances circulaires.
 
+## Inventaire
+
+- Un objet peut être un contenant (`container`) : capacité en livres, contenu
+  sans poids (sac sans fond), ou contenant non porté (monture, chariot) dont ni
+  lui ni le contenu ne comptent dans la charge.
+- Chaque exemplaire indique où il est rangé (`containerId`). Le calcul en
+  déduit le poids porté et le contenu de chaque contenant ; les actions
+  refusent un rangement circulaire et retirent l'équipement d'un objet rangé.
+- Objets maison : créés pour un seul personnage, stockés dans le personnage
+  (`homebrew`) sous forme d'entrées de contenu ordinaires, avec un identifiant
+  `item:homebrew-…`. Le calcul et la fiche les retrouvent comme le reste du
+  contenu ; ils pourront être publiés dans le workshop.
+- L'interface affiche les poids en kilogrammes (une livre vaut un demi-kilo,
+  comme dans les livres français) ; le contenu reste en livres.
+
 ## Choix
 
 Un choix (`choiceSchema`) laisse le joueur répondre ; le personnage ne stocke
@@ -327,7 +416,8 @@ module du système applique avec `reduce(personnage, action, contenu)`.
    production) et API des personnages, puis la fiche dans le navigateur.
    L'authentification vient après la fiche.
 4. Montée de niveau, puis inventaire
-5. Workshop
+5. Workshop, en plusieurs morceaux : comptes et invitations, puis l'éditeur
+   (objets et sorts), les races, enfin les monstres
 6. Cyberpunk RED (premier vrai test du contrat `SystemModule`)
 7. Avatar Legends
 8. Plus tard : classes et sous-classes dans le workshop, traduction française,

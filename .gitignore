@@ -12,3 +12,9 @@ coverage/
 
 # Base de données locale de développement (PGlite)
 .data/
+
+# Secrets de déploiement
+deploy/.env
+
+# Guide de déploiement propre au serveur personnel : gardé en local seulement
+docs/DEPLOY.md
