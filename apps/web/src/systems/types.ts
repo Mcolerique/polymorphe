@@ -53,5 +53,9 @@ export type WebSystem = {
   loadSheet(stored: StoredCharacter): Promise<unknown>;
   /** La fiche du personnage. `loaded` vient de `loadSheet`. */
   Sheet: ComponentType<{ loaded: unknown }>;
-  workshop: WorkshopModule;
+  /** Le workshop du système ; absent tant que ses éditeurs n'existent pas. */
+  workshop?: WorkshopModule;
 };
+
+/** Un système qui a un workshop. */
+export type WorkshopSystem = WebSystem & { workshop: WorkshopModule };

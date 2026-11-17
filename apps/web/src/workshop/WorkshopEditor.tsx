@@ -13,7 +13,7 @@ import { Link, redirect, useLoaderData, useNavigate, type LoaderFunctionArgs } f
 import { api, ApiError, type WorkshopSummary } from "../api.ts";
 import { invalidateContent } from "../content.ts";
 import { localize } from "../i18n.ts";
-import { findSystem, systemFromParams } from "../systems/index.ts";
+import { findWorkshopSystem, systemFromParams } from "../systems/index.ts";
 import { Button, Card } from "../ui.tsx";
 import { frenchText } from "./editors.tsx";
 import { authorLabel } from "./labels.ts";
@@ -33,7 +33,9 @@ type Loaded = {
 
 /** Le type est-il créable dans le workshop de ce système ? */
 export function isEditable(systemId: string, type: string): boolean {
-  return Boolean(findSystem(systemId)?.workshop.types.some((option) => option.type === type));
+  return Boolean(
+    findWorkshopSystem(systemId)?.workshop.types.some((option) => option.type === type),
+  );
 }
 
 export async function newEntryLoader({ params, request }: LoaderFunctionArgs): Promise<Loaded> {
@@ -109,7 +111,7 @@ function useSimilar(systemId: string, type: string, name: string, exclude?: stri
 
 export function WorkshopEditor() {
   const loaded = useLoaderData<Loaded>();
-  const system = findSystem(loaded.systemId)!;
+  const system = findWorkshopSystem(loaded.systemId)!;
   const { workshop } = system;
   const base = `/workshop/${system.id}`;
   const navigate = useNavigate();

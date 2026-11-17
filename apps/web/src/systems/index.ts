@@ -4,11 +4,12 @@
  * Ajouter un système, c'est l'inscrire ici avec sa fiche et son workshop : les
  * pages communes le proposent alors partout (création, workshop).
  */
+import { CprSheet, loadCprSheet } from "../cpr/CprSheet.tsx";
 import { Dnd5eSheet, loadDnd5eSheet } from "../sheet/SheetPage.tsx";
 import { dnd5eWorkshop } from "../workshop/dnd5e.tsx";
-import type { WebSystem } from "./types.ts";
+import type { WebSystem, WorkshopSystem } from "./types.ts";
 
-export type { WebSystem, WorkshopModule, WorkshopType } from "./types.ts";
+export type { WebSystem, WorkshopModule, WorkshopSystem, WorkshopType } from "./types.ts";
 
 /** Les systèmes, dans l'ordre où ils sont proposés. */
 export const SYSTEMS: readonly WebSystem[] = [
@@ -19,7 +20,18 @@ export const SYSTEMS: readonly WebSystem[] = [
     Sheet: Dnd5eSheet,
     workshop: dnd5eWorkshop,
   },
+  {
+    id: "cpr",
+    name: "Cyberpunk RED",
+    loadSheet: loadCprSheet,
+    Sheet: CprSheet,
+  },
 ];
+
+/** Les systèmes qui ont un workshop, dans l'ordre où ils sont proposés. */
+export const WORKSHOP_SYSTEMS: readonly WorkshopSystem[] = SYSTEMS.filter(
+  (system): system is WorkshopSystem => system.workshop !== undefined,
+);
 
 const byId = new Map(SYSTEMS.map((system) => [system.id, system]));
 
@@ -33,9 +45,15 @@ export function systemName(id: string): string {
   return byId.get(id)?.name ?? id;
 }
 
-/** Le système désigné par l'adresse (`:systemId`), ou une erreur 404. */
-export function systemFromParams(params: { systemId?: string }): WebSystem {
+/** Le système à workshop désigné par l'adresse (`:systemId`), ou une erreur 404. */
+export function systemFromParams(params: { systemId?: string }): WorkshopSystem {
   const system = findSystem(params.systemId ?? "");
-  if (!system) throw new Response("Système inconnu", { status: 404 });
-  return system;
+  if (!system?.workshop) throw new Response("Système inconnu", { status: 404 });
+  return system as WorkshopSystem;
+}
+
+/** Le système à workshop d'identifiant donné, s'il existe. */
+export function findWorkshopSystem(id: string): WorkshopSystem | undefined {
+  const system = findSystem(id);
+  return system?.workshop ? (system as WorkshopSystem) : undefined;
 }

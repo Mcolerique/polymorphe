@@ -257,6 +257,9 @@ importers:
       '@polymorphe/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@polymorphe/cpr':
+        specifier: workspace:*
+        version: link:../../packages/systems/cpr
       '@polymorphe/dnd5e':
         specifier: workspace:*
         version: link:../../packages/systems/dnd5e

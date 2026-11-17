@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@polymorphe/core": "workspace:*",
+    "@polymorphe/cpr": "workspace:*",
     "@polymorphe/dnd5e": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
