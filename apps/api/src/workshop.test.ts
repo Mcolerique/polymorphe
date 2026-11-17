@@ -352,3 +352,52 @@ describe("monstres", () => {
     expect(invalid.status).toBe(400);
   });
 });
+
+describe("Cyberpunk RED", () => {
+  /** Une arme saisie par un joueur : aucun contenu n'est livré pour ce système. */
+  const pistol = {
+    type: "weapon",
+    name: { en: "Pistolet maison", fr: "Pistolet maison" },
+    tags: [],
+    data: { skill: "handgun", damage: "2d6", rof: 2, magazine: 10 },
+  };
+
+  it("crée un personnage, nommé par son pseudo", async () => {
+    const created = await send("POST", "/characters", { systemId: "cpr" }, alice);
+    expect(created.status).toBe(201);
+    const { character } = await body(created);
+    const data = { ...character.data, identity: { ...character.data.identity, handle: "Vex" } };
+    const saved = await send(
+      "PUT",
+      `/characters/${character.id}`,
+      { data, revision: character.revision },
+      alice,
+    );
+    expect((await body(saved)).character.name).toBe("Vex");
+  });
+
+  it("accepte les armes dans le workshop et les sert aux fiches une fois publiées", async () => {
+    const response = await send(
+      "POST",
+      "/workshop/cpr/entries",
+      { ...pistol, visibility: "published" },
+      alice,
+    );
+    expect(response.status).toBe(201);
+    const { entry } = await body(response);
+    expect(entry.id).toMatch(/^weapon:pistolet-maison-[0-9a-f]{6}$/);
+    const { entries } = await body(get("/systems/cpr/content", bob));
+    expect(entries.map((item: { id: string }) => item.id)).toEqual([entry.id]);
+  });
+
+  it("refuse une arme mal formée, et les types de D&D", async () => {
+    const invalid = await send(
+      "POST",
+      "/workshop/cpr/entries",
+      { ...pistol, data: { ...pistol.data, damage: "beaucoup" } },
+      alice,
+    );
+    expect(invalid.status).toBe(400);
+    expect((await send("POST", "/workshop/cpr/entries", ring, alice)).status).toBe(400);
+  });
+});

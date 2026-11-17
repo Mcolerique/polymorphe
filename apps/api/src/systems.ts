@@ -8,6 +8,7 @@
 import type { z } from "zod";
 import type { ContentEntry, SystemModule } from "@polymorphe/core";
 import { loadDnd5eSrd } from "@polymorphe/content";
+import { contentEntrySchema as cprContentSchema, cpr } from "@polymorphe/cpr";
 import { contentEntrySchema, dnd5e } from "@polymorphe/dnd5e";
 
 /** Ce que l'API utilise d'un système, sans dépendre du type de ses personnages. */
@@ -15,7 +16,7 @@ export type StoredSystem = Pick<
   SystemModule<unknown, unknown, unknown>,
   "id" | "schemaVersion" | "schema" | "create" | "nameOf"
 > & {
-  /** Contenu officiel livré avec l'application (SRD). */
+  /** Contenu officiel livré avec l'application (SRD), s'il y en a. */
   loadContent(): ContentEntry[];
   /** Valide une entrée de contenu proposée dans le workshop. */
   contentSchema: z.ZodType<ContentEntry>;
@@ -34,6 +35,17 @@ const SYSTEMS: StoredSystem[] = [
     loadContent: loadDnd5eSrd,
     contentSchema: contentEntrySchema,
     workshopTypes: ["item", "spell", "race", "subrace", "monster"],
+  },
+  {
+    id: cpr.id,
+    schemaVersion: cpr.schemaVersion,
+    schema: cpr.schema,
+    create: cpr.create,
+    nameOf: (data) => cpr.nameOf(cpr.schema.parse(data)),
+    // Aucun contenu libre de droits : tout vient du workshop.
+    loadContent: () => [],
+    contentSchema: cprContentSchema,
+    workshopTypes: ["weapon", "armor", "cyberware", "gear"],
   },
 ];
 

@@ -412,6 +412,40 @@ module du système applique avec `reduce(personnage, action, contenu)`.
 - L'annulation est un historique générique d'états successifs, dans `core`.
   Les états voisins partagent leur mémoire, donc pas besoin de patches.
 
+## Personnage Cyberpunk RED
+
+Moteur dans `packages/systems/cpr`. Aucun contenu du livre n'est versionné :
+armes, armures, cyberimplants et équipement sont saisis dans le workshop (ou
+importés depuis un pack local hors du dépôt). Les tests utilisent du contenu
+inventé (`src/fixtures/street.ts`).
+
+- Stocké : les 10 CARAC de base, le niveau des compétences (les compétences à
+  précision — langue, guide local, science, art martial, instrument — ont une
+  ligne par précision), les rôles et leur rang (le premier est le rôle
+  principal), l'inventaire, les implants posés avec l'Humanité réellement
+  perdue et leur implant de base, les PAM gagnés et dépensés, l'état de partie
+  (PS, variation d'Humanité hors implants, Chance dépensée, malus de
+  sauvegarde contre la mort, blessures critiques).
+- Calculé, dans cet ordre : effets des implants (deux exemplaires du même
+  implant ne cumulent pas), armures portées (meilleur PA par emplacement, sans
+  cumul ; malus le plus fort sur RÉF, DEX et MOUV ; ablation), CARAC,
+  Humanité (EMP × 10 moins les pertes ; maximum réduit de 2 par implant, 4
+  par cyborgimplant, rien pour un implant sans perte), EMP effective (la
+  dizaine de l'Humanité), PS (10 + 5 × ⌈(COR + VOL) / 2⌉, blessure grave à la
+  moitié), Chance, initiative, compétences (CARAC + niveau, puces en niveau
+  minimum), jets d'attaque des armes.
+- Création « Formule complète » guidée sans blocage : la fiche compte les
+  points de CARAC (62) et de compétences (86, compétences (x2) à double coût,
+  langue d'origine offerte jusqu'au niveau 4) et signale les écarts (CARAC
+  hors 2–8, compétence au-delà de 6, compétence de base sous 2, aucun rôle).
+- Deux façons de changer une compétence ou un rôle : la saisie libre
+  (`setSkill`, `setRole`), sans PAM, et la progression (`improveSkill`,
+  `improveRole`), un niveau à la fois, payée en PAM : 20 × niveau visé, double
+  pour une compétence (x2), 60 × rang pour un rôle.
+- Contrôles des implants, en avertissement : option sans implant de base de
+  sa catégorie, implant de base trop chargé, plus de 7 implants en
+  cyberfashion, internes ou externes.
+
 ## Ordre de construction
 
 1. `core` et moteur 5e sans interface, testés sur une fiche réelle
@@ -424,7 +458,9 @@ module du système applique avec `reduce(personnage, action, contenu)`.
 4. Montée de niveau, puis inventaire
 5. Workshop, en plusieurs morceaux : comptes et invitations, puis l'éditeur
    (objets et sorts), les races, enfin les monstres
-6. Cyberpunk RED (premier vrai test du contrat `SystemModule`)
+6. Cyberpunk RED (premier vrai test du contrat `SystemModule`), en plusieurs
+   morceaux : application multi-système, moteur, fiche, puis éditeurs du
+   workshop et import d'un pack local
 7. Avatar Legends
 8. Plus tard : classes et sous-classes dans le workshop, traduction française,
    vue mobile de consultation
