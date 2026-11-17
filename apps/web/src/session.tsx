@@ -63,6 +63,9 @@ export function ProtectedLayout() {
         <Link to="/" className="text-neutral-600 hover:text-neutral-900">
           Personnages
         </Link>
+        <Link to="/workshop" className="text-neutral-600 hover:text-neutral-900">
+          Workshop
+        </Link>
         {user.role === "admin" && (
           <Link to="/admin" className="text-neutral-600 hover:text-neutral-900">
             Administration

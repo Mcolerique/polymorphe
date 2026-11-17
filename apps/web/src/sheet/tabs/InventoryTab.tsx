@@ -3,12 +3,16 @@
  * ajout depuis le contenu et création d'objets maison.
  */
 import { useState } from "react";
+import { useRevalidator } from "react-router";
+import { api } from "../../api.ts";
+import { invalidateContent } from "../../content.ts";
 import type { Dnd5eCharacter, ItemInstance } from "@polymorphe/dnd5e";
 import { Button, CommitNumber, cx, SectionTitle, Select } from "../../ui.tsx";
 import { ContentPicker } from "../ContentPicker.tsx";
 import { useSheet } from "../context.ts";
 import { HomebrewItemForm, POUNDS_TO_KG } from "../HomebrewItemForm.tsx";
 import { entryName } from "../labels.ts";
+import { SYSTEM_ID } from "../../workshop/labels.ts";
 
 /** Monnaies, de la plus forte à la plus faible. */
 const COINS: { unit: keyof Dnd5eCharacter["currency"]; label: string }[] = [
@@ -141,6 +145,7 @@ function ItemRow({
             Modifier
           </Button>
         )}
+        {homebrew && <PublishButton entryId={instance.ref.id} />}
         <Button
           variant="ghost"
           onClick={() => dispatch({ type: "removeItem", instanceId: instance.instanceId })}
@@ -158,6 +163,52 @@ function ItemRow({
         />
       ))}
     </>
+  );
+}
+
+/**
+ * Publie un objet maison dans le workshop. L'entrée créée remplace la copie
+ * maison dans la fiche, et devient utilisable par les autres joueurs.
+ */
+function PublishButton({ entryId }: { entryId: string }) {
+  const { character, dispatch } = useSheet();
+  const revalidator = useRevalidator();
+  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+  const entry = character.homebrew.find((candidate) => candidate.id === entryId);
+  if (!entry) return null;
+
+  const publish = async () => {
+    const confirmed = window.confirm(
+      `Publier « ${entry.name.fr ?? entry.name.en} » dans le workshop ? Tous les joueurs pourront l'utiliser.`,
+    );
+    if (!confirmed) return;
+    setState("busy");
+    try {
+      const created = await api.workshop.create(SYSTEM_ID, {
+        type: "item",
+        name: entry.name,
+        data: entry.data,
+        tags: [],
+        visibility: "published",
+      });
+      // La fiche recharge le contenu pour connaître la nouvelle entrée avant
+      // d'y faire pointer ses exemplaires.
+      invalidateContent(SYSTEM_ID);
+      await revalidator.revalidate();
+      dispatch({
+        type: "replaceHomebrew",
+        homebrewId: entryId,
+        ref: { id: created.id, revision: created.currentRevision },
+      });
+    } catch {
+      setState("failed");
+    }
+  };
+
+  return (
+    <Button variant="ghost" onClick={publish} disabled={state === "busy"}>
+      {state === "failed" ? "Échec, réessayer" : state === "busy" ? "Publication…" : "Publier"}
+    </Button>
   );
 }
 

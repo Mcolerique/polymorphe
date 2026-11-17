@@ -110,6 +110,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
 export const GRANT_KINDS: Record<string, string> = {
   language: "Langues",
   resistance: "Résistances",
+  immunity: "Immunités",
   sense: "Sens",
 };
 
