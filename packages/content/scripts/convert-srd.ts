@@ -588,6 +588,64 @@ for (const spell of english("Spells")) {
   });
 }
 
+/**
+ * Contenants du SRD. La source ne les décrit pas : capacités reprises de la
+ * table des contenants des règles (en livres). Les poids donnés ici complètent
+ * ceux que la source n'indique pas pour les objets magiques.
+ */
+const CONTAINERS: Record<
+  string,
+  { capacity?: number; weightlessContents?: boolean; external?: boolean; weight?: number }
+> = {
+  backpack: { capacity: 30 },
+  basket: { capacity: 40 },
+  chest: { capacity: 300 },
+  pouch: { capacity: 6 },
+  "component-pouch": {},
+  sack: { capacity: 30 },
+  saddlebags: { capacity: 30 },
+  quiver: {},
+  "case-crossbow-bolt": {},
+  "case-map-or-scroll": {},
+  "bag-of-holding": { capacity: 500, weightlessContents: true, weight: 15 },
+  "handy-haversack": { capacity: 120, weightlessContents: true, weight: 5 },
+  "portable-hole": { weightlessContents: true },
+  // Véhicules : ce qu'on y charge ne pèse pas sur le personnage.
+  cart: { external: true },
+  wagon: { external: true },
+  carriage: { external: true },
+  chariot: { external: true },
+  sled: { external: true },
+};
+
+/** Capacité de charge d'une monture : `"1,320 lb."` donne 1320. */
+function parsePounds(text: unknown): number | undefined {
+  if (typeof text !== "string") return undefined;
+  const value = Number(text.replaceAll(/[^0-9.]/g, ""));
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+/** Données de contenant d'un objet de la source, s'il en est un. */
+function containerOf(item: Raw) {
+  const known = CONTAINERS[item.index];
+  if (known) {
+    // Le poids éventuel sert à l'objet, pas à son rôle de contenant.
+    return compact({
+      capacity: known.capacity,
+      weightlessContents: known.weightlessContents,
+      external: known.external,
+    });
+  }
+  // Montures et bateaux : ils portent leur charge, pas le personnage.
+  if (
+    item.vehicle_category === "Mounts and Other Animals" ||
+    item.vehicle_category === "Waterborne Vehicles"
+  ) {
+    return compact({ capacity: parsePounds(item.capacity), external: true });
+  }
+  return undefined;
+}
+
 // Équipement
 const equipmentFr = french("Equipment");
 for (const item of english("Equipment")) {
@@ -632,7 +690,12 @@ for (const item of english("Equipment")) {
       (item.tool_category ? kebab(item.tool_category) : undefined) ??
       (item.vehicle_category ? kebab(item.vehicle_category) : undefined) ??
       item.equipment_category.index;
-    data = { kind: "gear", category: family, ...common };
+    data = compact({
+      kind: "gear" as const,
+      category: family,
+      ...common,
+      container: containerOf(item),
+    });
   }
   entries.push({
     type: "item",
@@ -658,6 +721,8 @@ for (const item of english("Magic-Items")) {
       description: describe(item),
       rarity: kebab(item.rarity.name),
       requiresAttunement: /requires attunement/i.test(summary) || undefined,
+      weight: CONTAINERS[item.index]?.weight,
+      container: containerOf(item),
     }),
   });
 }
