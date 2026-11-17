@@ -8,6 +8,14 @@ import { localize } from "../i18n.ts";
 import { Card, cx, Select } from "../ui.tsx";
 import { authorLabel, SYSTEM_ID, TYPE_NAMES, VISIBILITY_NAMES } from "./labels.ts";
 
+/** Boutons de création, un par type que l'éditeur sait créer. */
+const CREATE = [
+  { type: "item", label: "Créer un objet" },
+  { type: "spell", label: "Créer un sort" },
+  { type: "race", label: "Créer une race" },
+  { type: "subrace", label: "Créer une sous-race" },
+];
+
 const SCOPES = [
   { value: "community", label: "Communauté" },
   { value: "mine", label: "Mes créations" },
@@ -58,19 +66,16 @@ export function WorkshopPage() {
             Le contenu créé par les joueurs, utilisable dans toutes les fiches une fois publié.
           </p>
         </div>
-        <div className="flex gap-2">
-          <Link
-            to="/workshop/new/item"
-            className="rounded-md bg-neutral-900 px-3 py-1 text-sm text-white"
-          >
-            Créer un objet
-          </Link>
-          <Link
-            to="/workshop/new/spell"
-            className="rounded-md bg-neutral-900 px-3 py-1 text-sm text-white"
-          >
-            Créer un sort
-          </Link>
+        <div className="flex flex-wrap gap-2">
+          {CREATE.map(({ type, label }) => (
+            <Link
+              key={type}
+              to={`/workshop/new/${type}`}
+              className="rounded-md bg-neutral-900 px-3 py-1 text-sm text-white hover:bg-neutral-700"
+            >
+              {label}
+            </Link>
+          ))}
         </div>
       </header>
 
@@ -100,6 +105,8 @@ export function WorkshopPage() {
           options={[
             { value: "item", label: "Objets" },
             { value: "spell", label: "Sorts" },
+            { value: "race", label: "Races" },
+            { value: "subrace", label: "Sous-races" },
           ]}
         />
         <input
@@ -121,7 +128,7 @@ export function WorkshopPage() {
       {result && result.entries.length === 0 && (
         <Card className="text-center text-sm text-neutral-500">
           {scope === "mine"
-            ? "Vous n'avez encore rien créé. Commencez par un objet ou un sort."
+            ? "Vous n'avez encore rien créé. Commencez par un objet, un sort ou une race."
             : scope === "archived"
               ? "Aucune de vos créations n'est archivée."
               : query.trim()
