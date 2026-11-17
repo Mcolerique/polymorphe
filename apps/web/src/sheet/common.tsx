@@ -1,0 +1,135 @@
+/**
+ * Morceaux de fiche communs à tous les systèmes : état de la sauvegarde,
+ * messages de conflit ou de session expirée, raccourcis d'annulation et
+ * annonce des nouvelles versions du contenu.
+ */
+import { useEffect } from "react";
+import { Button, cx } from "../ui.tsx";
+import type { SaveStatus } from "./useCharacterEditor.ts";
+
+const STATUS_LABELS: Record<SaveStatus, string> = {
+  saved: "Enregistré",
+  dirty: "Modifications en attente",
+  saving: "Enregistrement…",
+  error: "Échec de l'enregistrement, nouvel essai…",
+  conflict: "Modifié ailleurs",
+  unauthenticated: "Session expirée",
+};
+
+/** État de la sauvegarde, dans le bandeau de la fiche. */
+export function SaveStatusBadge({ status }: { status: SaveStatus }) {
+  return (
+    <span
+      role="status"
+      className={cx(
+        "text-xs",
+        status === "saved" && "text-neutral-400",
+        (status === "dirty" || status === "saving") && "text-neutral-600",
+        (status === "error" || status === "conflict" || status === "unauthenticated") &&
+          "text-red-700",
+      )}
+    >
+      {STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+/** Ctrl+Z et Ctrl+Maj+Z (ou Ctrl+Y), sauf pendant la saisie dans un champ. */
+export function useUndoShortcuts(undo: () => void, redo: () => void) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const element = event.target as HTMLElement | null;
+      if (element && ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName)) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) undo();
+      else if (key === "y" || (key === "z" && event.shiftKey)) redo();
+      else return;
+      event.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
+}
+
+/** Messages de sauvegarde bloquée : modifié ailleurs, ou session expirée. */
+export function SaveNotices({ status, retry }: { status: SaveStatus; retry(): void }) {
+  if (status === "conflict") {
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+        <span>
+          Ce personnage a été modifié dans un autre onglet. Rechargez pour repartir de la dernière
+          version : vos modifications non enregistrées ici seront perdues.
+        </span>
+        <Button onClick={() => window.location.reload()}>Recharger</Button>
+      </div>
+    );
+  }
+  if (status === "unauthenticated") {
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+        <span>
+          Votre session a expiré : les dernières modifications ne sont pas enregistrées.
+          Reconnectez-vous dans un autre onglet, puis revenez ici et cliquez sur « Réessayer ».
+        </span>
+        <span className="flex shrink-0 gap-2">
+          <a className="underline" href="/login" target="_blank" rel="noreferrer">
+            Se reconnecter
+          </a>
+          <Button onClick={retry}>Réessayer</Button>
+        </span>
+      </div>
+    );
+  }
+  return null;
+}
+
+/** Une entrée utilisée par la fiche qui a une révision plus récente. */
+export type ContentUpdate = { id: string; from: number; to: number; name: string };
+
+/**
+ * Les entrées de contenu utilisées à une révision dépassée (un objet du
+ * workshop modifié par son auteur), une ligne par identifiant.
+ */
+export function findUpdates(
+  refs: readonly { id: string; revision: number }[],
+  latest: (id: string) => { revision: number; name: string } | undefined,
+): ContentUpdate[] {
+  const updates = new Map<string, ContentUpdate>();
+  for (const ref of refs) {
+    const found = latest(ref.id);
+    if (found && found.revision > ref.revision && !updates.has(ref.id)) {
+      updates.set(ref.id, { id: ref.id, from: ref.revision, to: found.revision, name: found.name });
+    }
+  }
+  return [...updates.values()];
+}
+
+/** Annonce les nouvelles versions et permet d'y passer, entrée par entrée. */
+export function ContentUpdates({
+  updates,
+  onUpdate,
+}: {
+  updates: readonly ContentUpdate[];
+  onUpdate(update: ContentUpdate): void;
+}) {
+  if (updates.length === 0) return null;
+  return (
+    <div className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">
+      <p className="mb-1">Nouvelle version disponible :</p>
+      <ul>
+        {updates.map((update) => (
+          <li key={update.id} className="flex items-center justify-between gap-3 py-0.5">
+            <span>
+              {update.name}{" "}
+              <span className="text-xs">
+                (version {update.from} → {update.to})
+              </span>
+            </span>
+            <Button onClick={() => onUpdate(update)}>Mettre à jour</Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

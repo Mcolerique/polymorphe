@@ -13,15 +13,10 @@ import {
   record,
   redo,
   undo,
+  type ContentEntry,
   type ContentPack,
+  type SystemModule,
 } from "@polymorphe/core";
-import {
-  compute,
-  reduce,
-  type Dnd5eAction,
-  type Dnd5eCharacter,
-  type Dnd5eContentEntry,
-} from "@polymorphe/dnd5e";
 import { api, ApiError, type StoredCharacter } from "../api.ts";
 
 /** Délai sans modification avant d'envoyer la sauvegarde. */
@@ -39,10 +34,16 @@ const RETRY_DELAY = 5000;
  */
 export type SaveStatus = "saved" | "dirty" | "saving" | "error" | "conflict" | "unauthenticated";
 
-export function useCharacterEditor(
-  initial: StoredCharacter<Dnd5eCharacter>,
-  content: ContentPack<Dnd5eContentEntry>,
+/**
+ * L'éditeur ne dépend d'aucun système : il reçoit le module du système, qui
+ * fournit le calcul de la fiche et l'application des actions.
+ */
+export function useCharacterEditor<Data, Derived, Action, Entry extends ContentEntry>(
+  system: Pick<SystemModule<Data, Derived, Action, Entry>, "compute" | "reduce">,
+  initial: StoredCharacter<Data>,
+  content: ContentPack<Entry>,
 ) {
+  const { compute, reduce } = system;
   const [history, setHistory] = useState(() => createHistory(initial.data));
   // Dernier état confirmé par le serveur, et sa révision.
   const [saved, setSaved] = useState({ revision: initial.revision, data: initial.data });
@@ -51,12 +52,12 @@ export function useCharacterEditor(
   );
 
   const character = history.present;
-  const sheet = useMemo(() => compute(character, content), [character, content]);
+  const sheet = useMemo(() => compute(character, content), [compute, character, content]);
 
   const dispatch = useCallback(
-    (action: Dnd5eAction) =>
+    (action: Action) =>
       setHistory((current) => record(current, reduce(current.present, action, content))),
-    [content],
+    [reduce, content],
   );
 
   const unsaved = character !== saved.data;
@@ -99,7 +100,7 @@ export function useCharacterEditor(
     return () => window.removeEventListener("beforeunload", warn);
   }, [status]);
 
-  return {
+  const editor: CharacterEditor<Data, Derived, Action> = {
     character,
     sheet,
     status,
@@ -111,6 +112,18 @@ export function useCharacterEditor(
     canUndo: canUndo(history),
     canRedo: canRedo(history),
   };
+  return editor;
 }
 
-export type CharacterEditor = ReturnType<typeof useCharacterEditor>;
+/** L'éditeur d'un personnage d'un système donné. */
+export type CharacterEditor<Data, Derived, Action> = {
+  character: Data;
+  sheet: Derived;
+  status: SaveStatus;
+  dispatch(action: Action): void;
+  undo(): void;
+  redo(): void;
+  retry(): void;
+  canUndo: boolean;
+  canRedo: boolean;
+};
