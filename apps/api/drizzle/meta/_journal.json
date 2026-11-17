@@ -22,6 +22,13 @@
       "when": 1794905738521,
       "tag": "0002_loud_proteus",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794908120793,
+      "tag": "0003_loose_adam_warlock",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,235 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createApp } from "./app.ts";
+import { syncSystemContent } from "./content.ts";
+import { openDatabase, type DatabaseHandle } from "./database.ts";
+import { systems } from "./systems.ts";
+
+let database: DatabaseHandle;
+let app: ReturnType<typeof createApp>;
+/** Sessions : l'admin, et deux joueurs invités. */
+let admin = "";
+let alice = "";
+let bob = "";
+
+/** Lit le corps JSON d'une réponse, au type libre : les tests en vérifient la forme. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function body(response: Response | Promise<Response>): Promise<any> {
+  return (await response).json();
+}
+
+function send(method: string, path: string, data: unknown, cookie: string) {
+  return app.request(path, {
+    method,
+    headers: { "content-type": "application/json", cookie },
+    ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+  });
+}
+
+const get = (path: string, cookie: string) => app.request(path, { headers: { cookie } });
+const cookieOf = (response: Response) => response.headers.get("set-cookie")?.split(";")[0] ?? "";
+
+/** Inscrit un joueur avec une invitation de l'admin et renvoie sa session. */
+async function invite(name: string): Promise<string> {
+  const { token } = await body(send("POST", "/admin/invites", {}, admin));
+  const response = await send(
+    "POST",
+    "/auth/register",
+    { token, name, email: `${name}@example.test`, password: "un-secret-solide" },
+    "",
+  );
+  return cookieOf(response);
+}
+
+beforeAll(async () => {
+  database = await openDatabase();
+  const system = systems.get("dnd5e")!;
+  await syncSystemContent(database.db, system.id, system.loadContent());
+  app = createApp(database.db);
+  admin = cookieOf(
+    await send(
+      "POST",
+      "/auth/setup",
+      { name: "Admin", email: "admin@example.test", password: "un-secret-solide" },
+      "",
+    ),
+  );
+  alice = await invite("alice");
+  bob = await invite("bob");
+});
+
+afterAll(() => database.close());
+
+/** Un anneau de protection maison, au format du contenu D&D 5e. */
+const ring = {
+  type: "item",
+  name: { en: "Anneau de lune", fr: "Anneau de lune" },
+  tags: ["Anneau", "lune"],
+  data: {
+    kind: "gear",
+    weight: 0,
+    requiresAttunement: true,
+    effects: [{ type: "bonus", target: "ac", value: "1", when: "attuned" }],
+  },
+};
+
+describe("workshop", () => {
+  let id = "";
+
+  it("crée une entrée privée, visible de son seul auteur", async () => {
+    const response = await send("POST", "/workshop/dnd5e/entries", ring, alice);
+    expect(response.status).toBe(201);
+    const { entry } = await body(response);
+    id = entry.id;
+    expect(id).toMatch(/^item:anneau-de-lune-[0-9a-f]{6}$/);
+    expect(entry).toMatchObject({
+      visibility: "private",
+      currentRevision: 1,
+      tags: ["anneau", "lune"],
+    });
+
+    expect((await get(`/workshop/dnd5e/entries/${id}`, alice)).status).toBe(200);
+    expect((await get(`/workshop/dnd5e/entries/${id}`, bob)).status).toBe(404);
+    const mine = await body(get("/workshop/dnd5e/entries?scope=mine", alice));
+    expect(mine.entries.map((entry: { id: string }) => entry.id)).toEqual([id]);
+  });
+
+  it("refuse un contenu invalide, ou d'un type non pris en charge", async () => {
+    const invalid = await send(
+      "POST",
+      "/workshop/dnd5e/entries",
+      { ...ring, data: { ...ring.data, effects: [{ type: "bonus", target: "ac", value: "1 +" }] } },
+      alice,
+    );
+    expect(invalid.status).toBe(400);
+    expect((await body(invalid)).error.code).toBe("invalid-entry");
+    const wrongType = await send(
+      "POST",
+      "/workshop/dnd5e/entries",
+      { ...ring, type: "class" },
+      alice,
+    );
+    expect(wrongType.status).toBe(400);
+  });
+
+  it("publie : l'entrée devient visible et utilisable par tous", async () => {
+    expect(
+      (
+        await send(
+          "POST",
+          `/workshop/dnd5e/entries/${id}/visibility`,
+          { visibility: "published" },
+          bob,
+        )
+      ).status,
+    ).toBe(404);
+    const published = await send(
+      "POST",
+      `/workshop/dnd5e/entries/${id}/visibility`,
+      { visibility: "published" },
+      alice,
+    );
+    expect(published.status).toBe(200);
+    expect((await get(`/workshop/dnd5e/entries/${id}`, bob)).status).toBe(200);
+    // Le contenu servi aux fiches l'inclut.
+    const content = await body(get("/systems/dnd5e/content?type=item", bob));
+    expect(content.entries.some((entry: { id: string }) => entry.id === id)).toBe(true);
+  });
+
+  it("trouve par nom ou mot-clé, sans tenir compte des accents", async () => {
+    const byName = await body(get("/workshop/dnd5e/entries?q=ANNEAU%20lune", bob));
+    expect(byName.entries.map((entry: { id: string }) => entry.id)).toEqual([id]);
+    // `all` inclut le contenu officiel, pour repérer les doublons.
+    const all = await body(get("/workshop/dnd5e/entries?scope=all&type=item&q=protection", bob));
+    expect(all.entries.map((entry: { id: string }) => entry.id)).toContain(
+      "item:ring-of-protection",
+    );
+  });
+
+  it("révise : seul l'auteur crée une nouvelle révision, l'ancienne reste lisible", async () => {
+    const revised = {
+      name: ring.name,
+      tags: ring.tags,
+      data: {
+        ...ring.data,
+        effects: [{ type: "bonus", target: "ac", value: "2", when: "attuned" }],
+      },
+    };
+    expect((await send("PUT", `/workshop/dnd5e/entries/${id}`, revised, bob)).status).toBe(403);
+    const response = await send("PUT", `/workshop/dnd5e/entries/${id}`, revised, alice);
+    expect((await body(response)).entry.currentRevision).toBe(2);
+
+    const detail = await body(get(`/workshop/dnd5e/entries/${id}`, bob));
+    expect(detail.revisions.map((revision: { revision: number }) => revision.revision)).toEqual([
+      1, 2,
+    ]);
+    expect(detail.entry.data.effects[0].value).toBe("2");
+    const first = await body(get(`/workshop/dnd5e/entries/${id}?revision=1`, bob));
+    expect(first.entry.data.effects[0].value).toBe("1");
+
+    // Une fiche restée sur la révision 1 la retrouve.
+    const resolved = await body(
+      send("POST", "/systems/dnd5e/content/resolve", { refs: [{ id, revision: 1 }] }, bob),
+    );
+    expect(resolved.entries).toEqual([expect.objectContaining({ id, revision: 1, type: "item" })]);
+  });
+
+  it("archive : retirée des listes, toujours lisible par les fiches", async () => {
+    expect(
+      (await send("POST", `/workshop/dnd5e/entries/${id}/archive`, { archived: true }, bob)).status,
+    ).toBe(403);
+    // Un admin peut archiver le contenu des autres.
+    expect(
+      (await send("POST", `/workshop/dnd5e/entries/${id}/archive`, { archived: true }, admin))
+        .status,
+    ).toBe(200);
+    const list = await body(get("/workshop/dnd5e/entries", bob));
+    expect(list.entries.some((entry: { id: string }) => entry.id === id)).toBe(false);
+    const content = await body(get("/systems/dnd5e/content?type=item", bob));
+    expect(content.entries.some((entry: { id: string }) => entry.id === id)).toBe(false);
+    const resolved = await body(
+      send("POST", "/systems/dnd5e/content/resolve", { refs: [{ id, revision: 2 }] }, bob),
+    );
+    expect(resolved.entries).toHaveLength(1);
+    // L'auteur retrouve ses archives et peut restaurer.
+    const archived = await body(get("/workshop/dnd5e/entries?scope=mine&archived=true", alice));
+    expect(archived.entries.map((entry: { id: string }) => entry.id)).toEqual([id]);
+    expect(
+      (await send("POST", `/workshop/dnd5e/entries/${id}/archive`, { archived: false }, alice))
+        .status,
+    ).toBe(200);
+  });
+
+  it("ne révèle pas les entrées privées des autres, même par leur révision", async () => {
+    const created = await body(
+      send("POST", "/workshop/dnd5e/entries", { ...ring, name: { en: "Secret" } }, bob),
+    );
+    const resolved = await body(
+      send(
+        "POST",
+        "/systems/dnd5e/content/resolve",
+        { refs: [{ id: created.entry.id, revision: 1 }] },
+        alice,
+      ),
+    );
+    expect(resolved.entries).toEqual([]);
+  });
+
+  it("crée un sort", async () => {
+    const spell = {
+      type: "spell",
+      name: { en: "Rayon de lune pâle", fr: "Rayon de lune pâle" },
+      data: {
+        level: 2,
+        school: "evocation",
+        castingTime: { en: "1 action" },
+        range: { en: "18 m" },
+        duration: { en: "Instantanée" },
+        components: ["V", "S"],
+        description: { en: "Un rayon froid frappe une cible." },
+        classes: ["class:bard"],
+      },
+    };
+    const response = await send("POST", "/workshop/dnd5e/entries", spell, alice);
+    expect(response.status).toBe(201);
+  });
+});

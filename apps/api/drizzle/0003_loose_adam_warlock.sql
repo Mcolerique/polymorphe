@@ -1,0 +1,2 @@
+ALTER TABLE "content_entries" ADD COLUMN "tags" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "content_entries" ADD COLUMN "updated_at" timestamp with time zone DEFAULT now() NOT NULL;
