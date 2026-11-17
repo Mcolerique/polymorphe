@@ -22,6 +22,7 @@ import { adminLoader, protectedLoader, ProtectedLayout } from "./session.tsx";
 import { characterLoader, CharacterPage } from "./pages/CharacterPage.tsx";
 import { editEntryLoader, newEntryLoader, WorkshopEditor } from "./workshop/WorkshopEditor.tsx";
 import { entryLoader, WorkshopEntryPage } from "./workshop/WorkshopEntryPage.tsx";
+import { ImportPage } from "./workshop/ImportPage.tsx";
 import { workshopIndexLoader, workshopLoader, WorkshopPage } from "./workshop/WorkshopPage.tsx";
 
 /**
@@ -89,6 +90,12 @@ export const router = createBrowserRouter([
       {
         path: "/workshop/:systemId",
         element: <WorkshopPage />,
+        loader: workshopLoader,
+        errorElement: <ErrorPage />,
+      },
+      {
+        path: "/workshop/:systemId/import",
+        element: <ImportPage />,
         loader: workshopLoader,
         errorElement: <ErrorPage />,
       },

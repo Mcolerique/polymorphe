@@ -91,6 +91,12 @@ export function WorkshopPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link
+            to={`/workshop/${system.id}/import`}
+            className="rounded-md border border-neutral-300 bg-white px-3 py-1 text-sm hover:bg-neutral-100"
+          >
+            Importer un pack
+          </Link>
           {workshop.types.map(({ type, createLabel: label }) => (
             <Link
               key={type}
