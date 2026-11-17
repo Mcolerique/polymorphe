@@ -1,0 +1,334 @@
+# Polymorphe — architecture
+
+Gestionnaire de fiches de personnage de JDR multi-systèmes. Ce document consigne
+les décisions prises avant le début du développement.
+
+## Objectifs
+
+- Fiche dont les valeurs dérivées se recalculent automatiquement à chaque action.
+- Montée de niveau assistée (import des capacités, emplacements de sorts).
+- Gestion de l'inventaire.
+- Plusieurs systèmes de jeu, faciles à ajouter : D&D 5e (2014) d'abord, puis
+  Cyberpunk RED et Avatar Legends.
+- Un workshop pour créer et partager du contenu (objets, races, monstres, sorts ;
+  classes et sous-classes plus tard).
+
+## Contexte d'utilisation
+
+- Environ 50 utilisateurs au maximum (amis), jamais en simultané sur une même fiche.
+- Pas de partage de fiche ni de vue MJ.
+- PC uniquement. Plus tard, éventuellement une app allégée de consultation
+  sur mobile.
+- Hébergement personnel, en conteneurs Docker.
+- Inscription sur invitation. Deux rôles : admin et utilisateur.
+
+## Principe central : on stocke les choix, on calcule le reste
+
+- **Stocké** : caractéristiques de base, choix faits à chaque niveau, inventaire,
+  état courant (PV actuels, emplacements utilisés…).
+- **Jamais stocké** : les valeurs dérivées (modificateurs, compétences, CA,
+  nombre d'emplacements…). Une fonction pure `compute(personnage, contenu)` les
+  recalcule entièrement à chaque changement.
+- Chaque valeur calculée sort sous la forme `{ total, parts: [{ source, value }] }`
+  pour afficher le détail du calcul.
+- Toute valeur peut être surchargée à la main : une valeur forcée (`overrides`)
+  ou un effet ajouté hors contenu (`customEffects`), par exemple une maîtrise
+  accordée par le MJ.
+- Dans le détail d'un calcul, `source` est un identifiant stable
+  (`class:bard#expertise`, `ability:dex`) que l'interface traduit à l'affichage.
+- Le calcul ne plante jamais sur un contenu incomplet : il renvoie des
+  avertissements (`warnings`) et la liste des choix sans réponse
+  (`pendingChoices`).
+
+### Limites assumées
+
+- Les bonus situationnels (« avantage contre le charme ») ne sont pas calculés :
+  ils s'affichent comme rappels à côté de la valeur concernée.
+- Pas de contrôle strict de légalité : l'app propose les choix valides mais
+  n'interdit rien.
+
+## Organisation du code
+
+Monorepo TypeScript (pnpm workspaces) :
+
+```
+packages/
+  core/            contrat SystemModule, moteur d'effets, formules (TS pur, sans React)
+  ui-kit/          composants de fiche réutilisables
+  systems/
+    dnd5e/         règles, composants de fiche, assistant de niveau, schéma Zod
+    cpr/
+    avatar/
+  content/         contenu livré avec l'application (SRD 5.1) et scripts d'import
+apps/
+  web/             React + React Router
+  api/             serveur
+```
+
+Chaque système implémente un contrat commun :
+
+```ts
+interface SystemModule<Data, Derived> {
+  id: string;
+  schema: ZodSchema<Data>;                 // validation + migrations par version
+  create(): Data;
+  compute(data: Data, content: ContentPack): Derived;
+  reduce(data: Data, action: Action, content: ContentPack): Data;   // toutes les modifications
+  advancement: AdvancementFlow<Data>;      // assistant de progression
+  Sheet: React.ComponentType<SheetProps<Data, Derived>>;
+}
+```
+
+Les règles sont du code propre à chaque système ; le contenu (sorts, classes,
+objets) est de la donnée. On ne cherche pas un moteur générique piloté
+uniquement par du JSON : les trois systèmes sont trop différents (niveaux et
+classes en 5e, points d'amélioration en Cyberpunk RED, croissance narrative en
+Avatar Legends).
+
+## Technologies
+
+| Zone | Choix |
+|---|---|
+| Front | Vite, React, React Router (mode data), Tailwind. État de la fiche dans un hook React ; Zustand, TanStack Query ou shadcn/ui seront ajoutés si le besoin apparaît |
+| API | Hono, Zod partagé avec le front ; le front appelle l'API par un petit client `fetch` typé à la main |
+| Base | PostgreSQL en production, PGlite (PostgreSQL embarqué) en développement et en test, Drizzle |
+| Authentification | better-auth, inscription sur invitation |
+| Tests | Vitest, en priorité sur les moteurs de règles |
+| Déploiement | docker-compose : app (API + front compilé), Postgres, Caddy (HTTPS) ; `pg_dump` planifié |
+
+## Contenu et workshop
+
+Le contenu vit en base. Le SRD 5.1 (CC-BY-4.0) est un pack de contenu comme un
+autre, dont le propriétaire est « système ».
+
+- **Visibilité** : système (SRD), publié (workshop), privé.
+- **Publication immédiate** ; l'admin peut archiver ou supprimer.
+- **Révisions immuables** : un personnage référence une entrée et sa révision.
+  Une modification par l'auteur ne change pas les fiches existantes, qui
+  affichent « mise à jour disponible ». Une suppression est un archivage.
+- **Contre les doublons** : recherche avant création, tags, « dupliquer et adapter ».
+- **Identifiants stables** (`spell:fireball`) : règles et personnages référencent
+  l'identifiant, jamais le nom affiché.
+- **Textes localisables** : `name: { en, fr? }`, repli sur l'anglais. On part du
+  SRD anglais, la traduction française viendra ensuite.
+- Le contenu de Cyberpunk RED et d'Avatar Legends est sous copyright : saisie
+  pour usage privé, jamais publié avec le code.
+
+### Import du SRD
+
+Le paquet `packages/content` contient le SRD 5.1 converti, dans
+`data/dnd5e-srd/` (un fichier par type d'entrée, une entrée par ligne).
+
+- `srd:fetch` télécharge les données de 5e-database à une révision figée, en
+  anglais et en français, dans un dossier `.cache/` non versionné.
+- `srd:convert` les convertit et valide chaque entrée avec les schémas du
+  système. Le résultat est versionné : ni l'installation ni la pipeline n'ont
+  besoin du réseau.
+- La source ne décrit les aptitudes qu'en texte. Les effets calculables
+  (défense sans armure, ressources, Touche-à-tout…) sont écrits à la main dans
+  `scripts/srd-effects.ts`.
+- Le chargement en base se fera depuis ces fichiers quand l'API aura sa base.
+
+Limites connues : les objets magiques n'ont pas d'effets calculés ni de
+traduction, et les options à effets propres (styles de combat, ascendance
+draconique) sont enregistrées comme simples choix.
+
+### Schéma de base
+
+```
+users, invites
+characters         (owner, system_id, schema_version, data JSONB, revision)
+character_history  (dernières versions, pour restaurer)
+content_entries    (system_id, type, slug, owner, visibilité)
+content_revisions  (entry_id, n° de révision, data JSONB)
+```
+
+Le champ `revision` d'un personnage évite qu'un onglet périmé écrase une
+version plus récente.
+
+## API
+
+L'API stocke les personnages et sert le contenu. Elle ne calcule pas les
+fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
+
+| Route | Rôle |
+|---|---|
+| `GET /systems/:systemId/content` | Contenu visible (officiel, publié, privé de l'utilisateur), filtrable par `type` |
+| `GET /characters` | Liste des personnages, sans les documents |
+| `POST /characters` | Crée un personnage vierge pour un système |
+| `GET /characters/:id` | Lit un personnage |
+| `PUT /characters/:id` | Sauvegarde ; le corps cite la révision lue |
+| `DELETE /characters/:id` | Supprime |
+| `GET /characters/:id/history` | Dernières sauvegardes |
+| `POST /characters/:id/history/:revision/restore` | Restaure une sauvegarde comme nouvelle version |
+
+- Une sauvegarde est validée par le schéma du système, puis écrite seulement si
+  la révision citée est la dernière. Sinon l'API répond 409 avec l'état actuel.
+- Les 20 dernières sauvegardes de chaque personnage sont conservées.
+- Le contenu officiel est resynchronisé depuis `packages/content` au
+  démarrage, seulement si son empreinte a changé : un démarrage ordinaire
+  n'écrit rien.
+- La base embarquée (PGlite) est fermée proprement à l'arrêt de l'API, et un
+  fichier de verrou empêche deux processus d'ouvrir le même dossier : chacun
+  travaillerait sur sa copie en mémoire et le dernier fermé écraserait l'autre.
+- Tant que l'authentification n'existe pas, toutes les requêtes sont
+  attribuées à un compte local unique.
+- Les migrations SQL (`apps/api/drizzle/`) sont générées par drizzle-kit et
+  appliquées au démarrage.
+
+## Interface
+
+- Deux pages : la liste des personnages et la fiche (`apps/web/src/sheet/`).
+- La fiche charge le personnage et le contenu de son système, puis calcule tout
+  dans le navigateur avec `compute`. L'API n'est appelée que pour sauvegarder.
+- `useCharacterEditor` porte l'état : historique d'annulation, fiche calculée,
+  sauvegarde automatique après 0,8 s sans modification, nouvel essai en cas
+  d'échec, et arrêt avec proposition de recharger en cas de conflit.
+- Disposition : bandeau (nom, annuler, repos), ligne des valeurs vitales,
+  caractéristiques regroupant sauvegarde et compétences, et onglets Combat,
+  Sorts, Inventaire, Capacités, Construction, Notes.
+- Cliquer une valeur calculée ouvre le détail de son calcul et permet de la
+  forcer.
+- Montée de niveau : un assistant en trois étapes (classe et points de vie,
+  choix du niveau, récapitulatif) travaille sur un brouillon et applique une
+  seule action `levelUp`. Les prérequis de multiclassage et de dons sont
+  signalés sans bloquer.
+- L'interface est en français. Les identifiants du moteur et du contenu sont
+  traduits dans `apps/web/src/i18n.ts`.
+
+## Personnage D&D 5e
+
+```ts
+type Ref = { id: string; revision: number };
+
+type Dnd5eCharacter = {
+  identity:   { name; portrait?; description; backstory; notes };
+  abilities:  { str; dex; con; int; wis; cha };    // scores de base, avant bonus
+  race:       { ref: Ref; choices: Choices };
+  background: { ref: Ref; choices: Choices };
+  levels:     LevelEntry[];                        // un par niveau, dans l'ordre de prise
+  spells:     SpellEntry[];
+  inventory:  ItemInstance[];
+  currency:   { pp; po; pe; pa; pc };
+  state: {
+    hp: { current; temp };
+    hitDiceUsed:    Record<string, number>;        // par type de dé
+    spellSlotsUsed: Record<number, number>;
+    resourcesUsed:  Record<string, number>;
+    deathSaves; conditions; inspiration;
+  };
+  customEffects: { label: string; effect: Effect }[];   // ajouts manuels
+  overrides: { target: string; value: number }[];       // valeurs forcées
+};
+
+type LevelEntry = {
+  class: Ref;
+  subclass?: Ref;
+  hp: { mode: "average" | "rolled"; value: number };   // au choix à chaque niveau
+  choices: Choices;
+};
+
+type SpellEntry = {
+  spellRef: Ref;
+  source: { kind: "class"; classId: string } | { kind: "item" | "feat" | "race"; ref: Ref };
+  prepared: boolean;
+};
+
+type ItemInstance = {
+  ref: Ref; quantity: number;
+  equipped: boolean; attuned: boolean;
+  containerId?: string;
+  customName?: string; notes?: string;
+};
+```
+
+- Les choix sont définis par le contenu ; le personnage ne stocke que les réponses.
+- `levels` est une liste ordonnée : elle donne les dés de vie, les PV, les
+  emplacements multiclasse et les maîtrises de départ.
+- `state` regroupe ce qui bouge en partie ; un repos en remet une partie à zéro.
+- Les sorts de classe sont rattachés à leur classe (caractéristique
+  d'incantation) ; ceux venant d'un objet, d'un don ou d'une race sont une
+  source à part.
+
+## Effets
+
+Toute source (race, trait de classe, don, objet équipé) porte une liste
+d'effets déclaratifs, validés par Zod.
+
+```jsonc
+{ "type": "bonus", "target": "ac", "value": "1", "when": "attuned" }
+{ "type": "base", "target": "ac", "value": "10 + mod.dex + mod.con", "when": "no_armor" }
+{ "type": "proficiency", "target": "skill:persuasion", "level": "expertise" }
+{ "type": "resource", "id": "bardic-inspiration", "max": "max(1, mod.cha)", "recharge": "long_rest" }
+{ "type": "flag", "id": "jack-of-all-trades" }
+```
+
+- `bonus` s'additionne ; pour `base`, le moteur garde la meilleure formule.
+- `proficiency` : demi-maîtrise, maîtrise ou expertise.
+- `flag` active une mécanique codée dans le module du système.
+- S'y ajoutent les octrois simples : langue, sort, vitesse, résistance.
+- Les formules utilisent un mini-langage sûr (opérations, `min`, `max`,
+  `floor`, variables comme `mod.cha`, `prof`, `class.bard.level`). Jamais d'`eval`.
+
+## Ordre de calcul (5e)
+
+1. Collecte des sources : race, historique, traits des niveaux, objets équipés
+2. Caractéristiques : scores finaux, modificateurs
+3. Maîtrises : bonus de maîtrise, compétences, sauvegardes, outils
+4. Défense et vitalité : CA, PV max, vitesse, initiative
+5. Magie : emplacements (table multiclasse), DD, bonus d'attaque
+6. Attaques : une ligne par arme équipée
+7. Ressources : maximums et recharges
+8. Contrôles : effets et valeurs forcées visant une cible inconnue
+
+Une valeur forcée s'applique au moment où sa cible est calculée, et non à la
+fin : forcer une caractéristique se répercute ainsi sur tout ce qui en dépend.
+
+Une formule ne lit que les valeurs des étapes précédentes, ce qui exclut les
+dépendances circulaires.
+
+## Choix
+
+Un choix (`choiceSchema`) laisse le joueur répondre ; le personnage ne stocke
+que les réponses.
+
+- Chaque réponse produit les effets du modèle `effects`, où `$choice` est
+  remplacé par la réponse.
+- `features` : chaque option est une petite capacité avec ses propres effets
+  (styles de combat, ascendance draconique).
+- `entryType` : chaque option est une entrée de contenu, aujourd'hui un don,
+  dont toutes les capacités s'ajoutent. La réponse s'écrit `identifiant@révision`.
+- `group` : des choix d'un même groupe sont des alternatives (améliorer ses
+  caractéristiques ou prendre un don) ; en répondre à un seul suffit.
+- Les classes déclarent leur niveau de sous-classe et leurs prérequis de
+  multiclassage ; les dons, leurs prérequis.
+
+## Modifications par actions
+
+L'interface n'écrit jamais dans la fiche : elle envoie des actions
+(`setAbility`, `addLevel`, `updateItem`, `spendSpellSlot`, `longRest`…) que le
+module du système applique avec `reduce(personnage, action, contenu)`.
+
+- `reduce` renvoie un nouveau personnage sans toucher à l'ancien (Immer). Une
+  action sans effet renvoie le même objet.
+- Guider sans interdire : une action garde les données bien formées (pas de PV
+  négatifs, pas plus d'emplacements dépensés qu'il n'en existe) mais ne juge
+  pas la légalité des choix.
+- L'annulation est un historique générique d'états successifs, dans `core`.
+  Les états voisins partagent leur mémoire, donc pas besoin de patches.
+
+## Ordre de construction
+
+1. `core` et moteur 5e sans interface, testés sur une fiche réelle
+   (Barde 5 / Ensorceleur 1)
+2. Import du SRD dans le format de contenu
+3. Fiche 5e : édition, sauvegarde, annulation, en trois morceaux :
+   actions et annulation, puis base (PGlite en développement, PostgreSQL en
+   production) et API des personnages, puis la fiche dans le navigateur.
+   L'authentification vient après la fiche.
+4. Montée de niveau, puis inventaire
+5. Workshop
+6. Cyberpunk RED (premier vrai test du contrat `SystemModule`)
+7. Avatar Legends
+8. Plus tard : classes et sous-classes dans le workshop, traduction française,
+   vue mobile de consultation

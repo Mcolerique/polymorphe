@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Paquet exécuté par Node : lecture des fichiers de données, scripts d'import.
+    "types": ["node"]
+  },
+  "include": ["src", "scripts"]
+}

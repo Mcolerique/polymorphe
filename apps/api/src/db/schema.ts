@@ -1,0 +1,120 @@
+/**
+ * Schéma de la base de données (PostgreSQL, décrit avec Drizzle).
+ *
+ * Les personnages et le contenu de jeu sont des documents JSON : leur forme
+ * dépend du système de jeu et elle est validée par les schémas Zod des
+ * systèmes, pas par la base. La base ne porte que ce qui sert à retrouver,
+ * versionner et protéger ces documents.
+ */
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import type { LocalizedText } from "@polymorphe/core";
+
+/** Colonne de date avec fuseau, remplie à la création de la ligne. */
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+/** Réglages internes de l'application, rangés par clé. */
+export const appMeta = pgTable("app_meta", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
+
+/** Utilisateurs. L'authentification viendra remplir cette table ; en attendant, un seul compte local. */
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  /** `admin` ou `user`. */
+  role: text("role").notNull().default("user"),
+  createdAt: createdAt(),
+});
+
+/** Personnages : un document par personnage, tous systèmes confondus. */
+export const characters = pgTable(
+  "characters",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Système de jeu : `dnd5e`. */
+    systemId: text("system_id").notNull(),
+    /** Version du format de `data`, pour les migrations de personnages. */
+    schemaVersion: integer("schema_version").notNull(),
+    /** Nom recopié depuis le document, pour lister sans lire les documents. */
+    name: text("name").notNull(),
+    data: jsonb("data").notNull(),
+    /**
+     * Numéro de sauvegarde, incrémenté à chaque écriture. Une sauvegarde doit
+     * citer la révision qu'elle a lue : sinon un onglet resté ouvert écraserait
+     * des changements plus récents.
+     */
+    revision: integer("revision").notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("characters_owner_idx").on(table.ownerId)],
+);
+
+/** Dernières sauvegardes de chaque personnage, pour revenir en arrière. */
+export const characterHistory = pgTable(
+  "character_history",
+  {
+    characterId: uuid("character_id")
+      .notNull()
+      .references(() => characters.id, { onDelete: "cascade" }),
+    revision: integer("revision").notNull(),
+    data: jsonb("data").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.characterId, table.revision] })],
+);
+
+/**
+ * Entrées de contenu : une ligne par sort, classe, objet… Le contenu du SRD
+ * appartient au système (`ownerId` nul) ; celui du workshop à son auteur.
+ */
+export const contentEntries = pgTable(
+  "content_entries",
+  {
+    systemId: text("system_id").notNull(),
+    /** Identifiant stable, préfixé par le type : `spell:fireball`. */
+    id: text("id").notNull(),
+    /** Type d'entrée : `spell`, `class`, `item`… */
+    type: text("type").notNull(),
+    ownerId: uuid("owner_id").references(() => users.id, { onDelete: "set null" }),
+    /** `system` (SRD), `published` (workshop) ou `private`. */
+    visibility: text("visibility").notNull(),
+    /** Révision proposée par défaut aux nouveaux personnages. */
+    currentRevision: integer("current_revision").notNull(),
+    /** Une entrée archivée n'est plus proposée, mais reste lisible par les fiches qui l'utilisent. */
+    archived: boolean("archived").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.systemId, table.id] }),
+    index("content_entries_type_idx").on(table.systemId, table.type),
+  ],
+);
+
+/** Révisions du contenu. Une révision publiée ne change plus. */
+export const contentRevisions = pgTable(
+  "content_revisions",
+  {
+    systemId: text("system_id").notNull(),
+    entryId: text("entry_id").notNull(),
+    revision: integer("revision").notNull(),
+    name: jsonb("name").$type<LocalizedText>().notNull(),
+    data: jsonb("data").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.systemId, table.entryId, table.revision] })],
+);

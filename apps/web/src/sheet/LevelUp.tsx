@@ -1,0 +1,352 @@
+/**
+ * Assistant de montée de niveau.
+ *
+ * Il travaille sur un brouillon : rien ne change sur la fiche avant la
+ * validation. Trois étapes : la classe et les points de vie, les choix du
+ * nouveau niveau, puis le récapitulatif de ce qui change. La validation
+ * applique une seule action `levelUp`, qu'une annulation défait d'un coup.
+ */
+import { useMemo, useState } from "react";
+import type { Ref } from "@polymorphe/core";
+import {
+  compareSheets,
+  compute,
+  meetsPrerequisites,
+  reduce,
+  scoresOf,
+  type Dnd5eAction,
+  type Prerequisites,
+} from "@polymorphe/dnd5e";
+import { ABILITY_NAMES, humanize, localize, RESOURCE_NAMES, signed } from "../i18n.ts";
+import { Button, Card, CommitNumber, cx, Select } from "../ui.tsx";
+import { ChoiceList } from "./choices.tsx";
+import { useSheet } from "./context.ts";
+import { entryName, sourceLabel } from "./labels.ts";
+
+const STEPS = ["Classe et points de vie", "Choix", "Récapitulatif"] as const;
+
+/** Les prérequis sous forme lisible : « Force 13 ou Dextérité 13, Sagesse 13 ». */
+function describePrerequisites(prerequisites: Prerequisites): string {
+  return prerequisites
+    .map((anyOf) =>
+      anyOf.map(({ ability, minimum }) => `${ABILITY_NAMES[ability]} ${minimum}`).join(" ou "),
+    )
+    .join(", ");
+}
+
+export function LevelUp({ onClose }: { onClose(): void }) {
+  const { character, sheet, content, entries, find, dispatch } = useSheet();
+  const levelIndex = character.levels.length;
+  const takenClasses = Object.keys(sheet.classLevels);
+
+  const [step, setStep] = useState(0);
+  // Par défaut, on continue dans la dernière classe prise.
+  const [classId, setClassId] = useState(character.levels.at(-1)?.class.id ?? "");
+  const [hpMode, setHpMode] = useState<"average" | "rolled">("average");
+  const [rolled, setRolled] = useState(1);
+  const [subclassId, setSubclassId] = useState("");
+  const [choices, setChoices] = useState<Record<string, string[]>>({});
+
+  const classEntry = find(classId);
+  const classData = classEntry?.type === "class" ? classEntry.data : undefined;
+  const classLevel = (sheet.classLevels[classId] ?? 0) + 1;
+  const die = classData?.hitDie ?? 0;
+  // Au tout premier niveau du personnage, le dé de vie compte au maximum.
+  const firstLevel = levelIndex === 0;
+  const hpValue = firstLevel ? die : hpMode === "average" ? die / 2 + 1 : Math.min(rolled, die);
+  // La sous-classe se choisit au niveau prévu, si elle ne l'a pas déjà été.
+  const hasSubclass = character.levels.some(
+    (level) => level.class.id === classId && level.subclass,
+  );
+  const needsSubclass = classData?.subclassLevel === classLevel && !hasSubclass;
+  const subclassOptions = entries
+    .filter((entry) => entry.type === "subclass" && entry.data.classId === classId)
+    .map((entry) => ({ value: entry.id, label: localize(entry.name) }));
+
+  /** Référence vers la révision courante d'une entrée. */
+  const refOf = (id: string): Ref | undefined => {
+    const entry = find(id);
+    return entry ? { id: entry.id, revision: entry.revision } : undefined;
+  };
+
+  // L'action qui sera appliquée, et la fiche telle qu'elle serait ensuite.
+  const action = useMemo<Dnd5eAction | undefined>(() => {
+    const classRef = refOf(classId);
+    if (!classRef || !die) return undefined;
+    const subclass = needsSubclass ? refOf(subclassId) : undefined;
+    return {
+      type: "levelUp",
+      class: classRef,
+      hp: { mode: firstLevel || hpMode === "average" ? "average" : "rolled", value: hpValue },
+      ...(subclass ? { subclass } : {}),
+      choices,
+    };
+    // `refOf` lit le contenu, qui ne change pas pendant la vie de l'assistant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [classId, die, needsSubclass, subclassId, firstLevel, hpMode, hpValue, choices]);
+
+  const preview = useMemo(() => {
+    if (!action) return undefined;
+    const after = reduce(character, action, content);
+    return { character: after, sheet: compute(after, content) };
+  }, [action, character, content]);
+
+  // Les choix du nouveau niveau, avec les réponses du brouillon.
+  const newChoices = (preview?.sheet.choices ?? []).filter(
+    (offered) => offered.owner.kind === "level" && offered.owner.index === levelIndex,
+  );
+  const pending = (preview?.sheet.pendingChoices ?? []).filter((pendingChoice) =>
+    newChoices.some(
+      (offered) =>
+        offered.key === pendingChoice.choiceId && offered.source === pendingChoice.source,
+    ),
+  );
+  const changes = preview ? compareSheets(sheet, preview.sheet) : undefined;
+
+  // Multiclassage : il faut remplir les prérequis de la nouvelle classe et de
+  // celles déjà prises. L'assistant prévient sans interdire.
+  const scores = scoresOf(sheet);
+  const multiclassing = levelIndex > 0 && !takenClasses.includes(classId);
+  const unmet = multiclassing
+    ? [classId, ...takenClasses].flatMap((id) => {
+        const entry = find(id);
+        if (entry?.type !== "class") return [];
+        const prerequisites = entry.data.multiclassPrerequisites;
+        return meetsPrerequisites(prerequisites, scores)
+          ? []
+          : [`${localize(entry.name)} demande ${describePrerequisites(prerequisites)}`];
+      })
+    : [];
+
+  const classOptions = entries
+    .filter((entry) => entry.type === "class")
+    .map((entry) => ({
+      value: entry.id,
+      label: `${localize(entry.name)}${
+        takenClasses.includes(entry.id) ? ` (niveau ${(sheet.classLevels[entry.id] ?? 0) + 1})` : ""
+      }`,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, "fr"));
+
+  const canContinue =
+    step === 0 ? Boolean(action) && (!needsSubclass || Boolean(subclassId)) : true;
+
+  const validate = () => {
+    if (!action) return;
+    dispatch(action);
+    onClose();
+  };
+
+  return (
+    <Card className="border-neutral-400">
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h2 className="font-semibold">Monter au niveau {levelIndex + 1}</h2>
+          <ol className="mt-1 flex gap-3 text-xs">
+            {STEPS.map((label, index) => (
+              <li
+                key={label}
+                className={cx(
+                  index === step ? "font-semibold text-neutral-900" : "text-neutral-400",
+                )}
+              >
+                {index + 1}. {label}
+              </li>
+            ))}
+          </ol>
+        </div>
+        {/* « Annuler » est déjà le bouton de l'historique : on évite la confusion. */}
+        <Button variant="ghost" onClick={onClose}>
+          Fermer sans valider
+        </Button>
+      </div>
+
+      {step === 0 && (
+        <div className="flex flex-col gap-4 text-sm">
+          <div>
+            <p className="mb-1 font-medium">Classe</p>
+            <Select
+              aria-label="Classe du nouveau niveau"
+              placeholder="Choisir une classe"
+              value={classId}
+              onChange={(value) => {
+                setClassId(value);
+                // Les choix dépendent de la classe : on repart de zéro.
+                setChoices({});
+                setSubclassId("");
+                setRolled(1);
+              }}
+              options={classOptions}
+            />
+            {multiclassing && (
+              <p className="mt-1 text-xs text-neutral-500">
+                Nouvelle classe : multiclassage. Les maîtrises accordées sont réduites.
+              </p>
+            )}
+            {unmet.map((message) => (
+              <p key={message} className="mt-1 text-xs text-amber-800">
+                Prérequis non remplis : {message}. Vous pouvez continuer si votre MJ l'accepte.
+              </p>
+            ))}
+          </div>
+
+          {classData && (
+            <div>
+              <p className="mb-1 font-medium">Points de vie gagnés</p>
+              {firstLevel ? (
+                <p className="text-neutral-600">
+                  Premier niveau : le dé de vie compte au maximum, {die} PV{" "}
+                  {signed(sheet.abilities.con.modifier)} de Constitution.
+                </p>
+              ) : (
+                <div className="flex flex-wrap items-center gap-4">
+                  <label className="flex items-center gap-1">
+                    <input
+                      type="radio"
+                      name="hp-mode"
+                      checked={hpMode === "average"}
+                      onChange={() => setHpMode("average")}
+                    />
+                    Moyenne : {die / 2 + 1}
+                  </label>
+                  <label className="flex items-center gap-1">
+                    <input
+                      type="radio"
+                      name="hp-mode"
+                      checked={hpMode === "rolled"}
+                      onChange={() => setHpMode("rolled")}
+                    />
+                    Résultat du d{die}
+                    <CommitNumber
+                      aria-label={`Résultat du d${die}`}
+                      min={1}
+                      max={die}
+                      className="w-14"
+                      value={rolled}
+                      onCommit={(value) => {
+                        setRolled(Math.min(Math.max(value, 1), die));
+                        setHpMode("rolled");
+                      }}
+                    />
+                  </label>
+                  <span className="text-xs text-neutral-500">
+                    plus {signed(sheet.abilities.con.modifier)} de Constitution
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {needsSubclass && (
+            <div>
+              <p className="mb-1 font-medium">Sous-classe</p>
+              <Select
+                aria-label="Sous-classe"
+                placeholder="Choisir une sous-classe"
+                value={subclassId}
+                onChange={(value) => {
+                  setSubclassId(value);
+                  setChoices({});
+                }}
+                options={subclassOptions}
+              />
+              <p className="mt-1 text-xs text-neutral-500">
+                {localize(classEntry?.name)} choisit sa voie au niveau {classLevel}.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {step === 1 && (
+        <div className="text-sm">
+          {newChoices.length === 0 ? (
+            <p className="text-neutral-500">Ce niveau n'apporte aucun choix à faire.</p>
+          ) : (
+            <ChoiceList
+              choices={newChoices}
+              onChange={(offered, values) =>
+                setChoices((previous) => ({ ...previous, [offered.key]: values }))
+              }
+            />
+          )}
+        </div>
+      )}
+
+      {step === 2 && changes && (
+        <div className="grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
+          <ul>
+            {changes.hpMax && (
+              <li>
+                Points de vie maximum : {changes.hpMax.before} → {changes.hpMax.after}
+              </li>
+            )}
+            {changes.proficiencyBonus && (
+              <li>
+                Bonus de maîtrise : {signed(changes.proficiencyBonus.before)} →{" "}
+                {signed(changes.proficiencyBonus.after)}
+              </li>
+            )}
+            {changes.abilities.map(({ ability, before, after }) => (
+              <li key={ability}>
+                {ABILITY_NAMES[ability]} : {before} → {after}
+              </li>
+            ))}
+            {changes.slots.map(({ level, before, after }) => (
+              <li key={level}>
+                Emplacements de niveau {level} : {before} → {after}
+              </li>
+            ))}
+            {changes.pact && (
+              <li>
+                Magie de pacte : {changes.pact.after?.count ?? 0} emplacement(s) de niveau{" "}
+                {changes.pact.after?.slotLevel ?? 0}
+              </li>
+            )}
+            {changes.resources.map(({ id, name, before, after }) => (
+              <li key={id}>
+                {localize(name) || RESOURCE_NAMES[id] || humanize(id)} : {before} → {after}
+              </li>
+            ))}
+          </ul>
+          <div>
+            <p className="font-medium">Nouvelles capacités</p>
+            {changes.newFeatures.length === 0 ? (
+              <p className="text-neutral-500">Aucune.</p>
+            ) : (
+              <ul>
+                {changes.newFeatures.map((feature) => (
+                  <li key={feature.id}>
+                    {sourceLabel(find, feature.id) || localize(feature.name)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {pending.length > 0 && (
+            <p className="text-xs text-amber-800 md:col-span-2">
+              {pending.length} choix de ce niveau {pending.length > 1 ? "restent" : "reste"} sans
+              réponse. Vous pourrez y revenir dans l'onglet Construction.
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="mt-4 flex justify-between gap-2">
+        <Button onClick={() => setStep(step - 1)} disabled={step === 0}>
+          Précédent
+        </Button>
+        {step < STEPS.length - 1 ? (
+          <Button variant="primary" onClick={() => setStep(step + 1)} disabled={!canContinue}>
+            Suivant
+          </Button>
+        ) : (
+          <Button variant="primary" onClick={validate} disabled={!action}>
+            Valider le niveau {levelIndex + 1}
+            {classEntry ? ` (${entryName(find, classEntry.id)} ${classLevel})` : ""}
+          </Button>
+        )}
+      </div>
+    </Card>
+  );
+}
