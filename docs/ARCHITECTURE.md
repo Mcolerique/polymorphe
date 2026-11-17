@@ -133,6 +133,33 @@ Limites connues : les objets magiques n'ont pas d'effets calculés ni de
 traduction, et les options à effets propres (styles de combat, ascendance
 draconique) sont enregistrées comme simples choix.
 
+### Workshop
+
+- Création guidée par formulaires : objets (divers, armes, armures, boucliers,
+  contenants, avec leurs effets) et sorts pour l'instant. Les races et les
+  monstres suivront.
+- Une entrée est privée à sa création (sauf « publier tout de suite »), puis
+  publiée ou repassée en privé par son auteur. Archiver (auteur ou admin) la
+  retire des listes sans casser les fiches qui l'utilisent.
+- Chaque modification crée une révision. Une fiche garde la révision qu'elle
+  utilise ; elle annonce « nouvelle version disponible » et passe à la
+  suivante sur demande (action `updateContentRef`).
+- Une fiche charge le contenu courant, plus les révisions précises qu'elle
+  utilise et qui n'en font plus partie (`POST /systems/:id/content/resolve`).
+- Contre les doublons : pendant la saisie du nom, les contenus aux noms
+  proches (officiels compris) sont proposés, avec « dupliquer et adapter ».
+  Les mots-clés servent aussi à la recherche.
+- Un objet maison d'une fiche peut être publié depuis l'inventaire : il
+  devient une entrée du workshop et la fiche y fait référence.
+
+| Route | Rôle |
+|---|---|
+| `GET /workshop/:systemId/entries` | Liste et recherche (`type`, `q`, `scope`, `archived`) |
+| `GET /workshop/:systemId/entries/:id` | Détail, à la révision courante ou demandée |
+| `POST /workshop/:systemId/entries` | Création |
+| `PUT /workshop/:systemId/entries/:id` | Nouvelle révision (auteur) |
+| `POST …/:id/visibility`, `POST …/:id/archive` | Publier, archiver |
+
 ### Schéma de base
 
 ```
