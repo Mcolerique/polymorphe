@@ -1,0 +1,751 @@
+/**
+ * Monstres : affichage du bloc de statistiques et éditeur.
+ *
+ * Les distances s'affichent en mètres et se saisissent en mètres ; le contenu
+ * les garde en pieds, comme le reste (30 pieds = 9 mètres).
+ */
+import { type ReactNode } from "react";
+import {
+  ABILITIES,
+  abilityModifier,
+  CHALLENGE_XP,
+  monsterProficiency,
+  SKILL_ABILITIES,
+  SKILLS,
+  type Ability,
+  type EntryOf,
+  type MonsterAction,
+  type Skill,
+} from "@polymorphe/dnd5e";
+import { ABILITY_NAMES, DAMAGE_TYPES, humanize, localize, signed, SKILL_NAMES } from "../i18n.ts";
+import { Button, Select } from "../ui.tsx";
+import { frenchText } from "./editors.tsx";
+
+export type MonsterData = EntryOf<"monster">["data"];
+
+const METERS_PER_FOOT = 0.3;
+const meters = (feet: number) => Math.round(feet * METERS_PER_FOOT * 10) / 10;
+const toFeet = (meters: number) => Math.round(meters / METERS_PER_FOOT);
+
+export const MONSTER_SIZES: Record<MonsterData["size"], string> = {
+  tiny: "Très petite",
+  small: "Petite",
+  medium: "Moyenne",
+  large: "Grande",
+  huge: "Très grande",
+  gargantuan: "Gigantesque",
+};
+
+export const CREATURE_TYPES: Record<string, string> = {
+  aberration: "Aberration",
+  beast: "Bête",
+  celestial: "Céleste",
+  construct: "Créature artificielle",
+  dragon: "Dragon",
+  elemental: "Élémentaire",
+  fey: "Fée",
+  fiend: "Fiélon",
+  giant: "Géant",
+  humanoid: "Humanoïde",
+  monstrosity: "Créature monstrueuse",
+  ooze: "Vase",
+  plant: "Plante",
+  undead: "Mort-vivant",
+};
+
+export const CONDITIONS: Record<string, string> = {
+  blinded: "aveuglé",
+  charmed: "charmé",
+  deafened: "assourdi",
+  exhaustion: "épuisement",
+  frightened: "effrayé",
+  grappled: "agrippé",
+  incapacitated: "neutralisé",
+  invisible: "invisible",
+  paralyzed: "paralysé",
+  petrified: "pétrifié",
+  poisoned: "empoisonné",
+  prone: "à terre",
+  restrained: "entravé",
+  stunned: "étourdi",
+  unconscious: "inconscient",
+};
+
+const SPEEDS = [
+  { key: "walk", label: "au sol" },
+  { key: "fly", label: "en vol" },
+  { key: "swim", label: "à la nage" },
+  { key: "climb", label: "en escalade" },
+  { key: "burrow", label: "en creusant" },
+] as const;
+
+const SENSES = [
+  { key: "darkvision", label: "vision dans le noir" },
+  { key: "blindsight", label: "vision aveugle" },
+  { key: "tremorsense", label: "perception des vibrations" },
+  { key: "truesight", label: "vision véritable" },
+] as const;
+
+const SECTIONS = [
+  { key: "traits", label: "Capacités" },
+  { key: "actions", label: "Actions" },
+  { key: "bonusActions", label: "Actions bonus" },
+  { key: "reactions", label: "Réactions" },
+  { key: "legendaryActions", label: "Actions légendaires" },
+] as const;
+
+/** Traduit un élément d'une liste (dégât, état) s'il est connu, sinon le garde tel quel. */
+const translate = (value: string) => DAMAGE_TYPES[value] ?? CONDITIONS[value] ?? value;
+
+// ─── Bloc de statistiques ────────────────────────────────────────────────────
+
+/** Une ligne « intitulé : valeur » du bloc, masquée si la valeur est vide. */
+function Line({ label, children }: { label: string; children: ReactNode }) {
+  if (!children) return null;
+  return (
+    <p>
+      <span className="font-semibold">{label}</span> {children}
+    </p>
+  );
+}
+
+export function StatBlock({ data }: { data: MonsterData }) {
+  const proficiency = monsterProficiency(data.challenge);
+  const speeds = SPEEDS.flatMap(({ key, label }) => {
+    const value = data.speed[key];
+    if (!value) return [];
+    return [
+      `${meters(value)} m${key === "walk" ? "" : ` ${label}`}${key === "fly" && data.speed.hover ? " (stationnaire)" : ""}`,
+    ];
+  });
+  const senses = [
+    ...SENSES.flatMap(({ key, label }) =>
+      data.senses[key] ? [`${label} ${meters(data.senses[key]!)} m`] : [],
+    ),
+    `Perception passive ${data.senses.passivePerception}`,
+  ];
+  const saves = ABILITIES.flatMap((ability) =>
+    data.saves[ability] !== undefined
+      ? [`${ABILITY_NAMES[ability]} ${signed(data.saves[ability]!)}`]
+      : [],
+  );
+  const skills = Object.entries(data.skills).map(
+    ([skill, bonus]) => `${SKILL_NAMES[skill as Skill] ?? humanize(skill)} ${signed(bonus)}`,
+  );
+
+  return (
+    <div className="flex flex-col gap-2 text-sm">
+      <p className="text-neutral-600 italic">
+        {CREATURE_TYPES[data.creatureType] ?? humanize(data.creatureType)}
+        {data.subtype && ` (${data.subtype})`} de taille {MONSTER_SIZES[data.size].toLowerCase()}
+        {data.alignment && `, ${data.alignment}`}
+      </p>
+      <div className="border-y border-neutral-300 py-2">
+        <Line label="Classe d'armure">
+          {data.armorClass.value}
+          {data.armorClass.note && ` (${data.armorClass.note})`}
+        </Line>
+        <Line label="Points de vie">
+          {data.hitPoints.average}
+          {data.hitPoints.dice && ` (${data.hitPoints.dice})`}
+        </Line>
+        <Line label="Vitesse">{speeds.join(", ") || "0 m"}</Line>
+      </div>
+      <div className="grid grid-cols-6 gap-1 border-b border-neutral-300 pb-2 text-center">
+        {ABILITIES.map((ability) => (
+          <div key={ability}>
+            <p className="text-xs font-semibold">
+              {ABILITY_NAMES[ability].slice(0, 3).toUpperCase()}
+            </p>
+            <p>
+              {data.abilities[ability]} ({signed(abilityModifier(data.abilities[ability]))})
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="border-b border-neutral-300 pb-2">
+        <Line label="Jets de sauvegarde">{saves.join(", ")}</Line>
+        <Line label="Compétences">{skills.join(", ")}</Line>
+        <Line label="Vulnérabilités">{data.damageVulnerabilities.map(translate).join(", ")}</Line>
+        <Line label="Résistances">{data.damageResistances.map(translate).join(", ")}</Line>
+        <Line label="Immunités">{data.damageImmunities.map(translate).join(", ")}</Line>
+        <Line label="Immunités aux états">
+          {data.conditionImmunities.map(translate).join(", ")}
+        </Line>
+        <Line label="Sens">{senses.join(", ")}</Line>
+        <Line label="Langues">{data.languages || "—"}</Line>
+        <Line label="Puissance">
+          {data.challenge} ({data.xp.toLocaleString("fr-FR")} PX) · bonus de maîtrise{" "}
+          {signed(proficiency)}
+        </Line>
+      </div>
+      {SECTIONS.map(({ key, label }) =>
+        data[key].length === 0 ? null : (
+          <div key={key}>
+            {key !== "traits" && (
+              <p className="mb-1 border-b border-neutral-300 font-semibold">{label}</p>
+            )}
+            {data[key].map((action, index) => (
+              <p key={index} className="mb-1 whitespace-pre-line">
+                <span className="font-semibold italic">{localize(action.name)}.</span>{" "}
+                {localize(action.description)}
+              </p>
+            ))}
+          </div>
+        ),
+      )}
+      {data.description && (
+        <p className="mt-2 whitespace-pre-line text-neutral-700">{localize(data.description)}</p>
+      )}
+    </div>
+  );
+}
+
+// ─── Éditeur ─────────────────────────────────────────────────────────────────
+
+/** Données d'un monstre neuf : une créature humanoïde sans particularité. */
+export function blankMonster(): MonsterData {
+  return {
+    size: "medium",
+    creatureType: "humanoid",
+    alignment: "",
+    armorClass: { value: 10 },
+    hitPoints: { average: 10, dice: "3d6" },
+    speed: { walk: 30, hover: false },
+    abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+    saves: {},
+    skills: {},
+    damageVulnerabilities: [],
+    damageResistances: [],
+    damageImmunities: [],
+    conditionImmunities: [],
+    senses: { passivePerception: 10 },
+    languages: "",
+    challenge: "1/4",
+    xp: 50,
+    traits: [],
+    actions: [],
+    bonusActions: [],
+    reactions: [],
+    legendaryActions: [],
+  };
+}
+
+const field = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
+
+/** Champ numérique ; vide donne `undefined`. */
+function NumberInput({
+  value,
+  onChange,
+  label,
+  step = 1,
+  className = "w-20",
+}: {
+  value: number | undefined;
+  onChange(value: number | undefined): void;
+  label: string;
+  step?: number;
+  className?: string;
+}) {
+  return (
+    <input
+      type="number"
+      aria-label={label}
+      step={step}
+      className={`${field} ${className} text-right`}
+      value={value ?? ""}
+      onChange={(event) =>
+        onChange(event.target.value === "" ? undefined : Number(event.target.value))
+      }
+    />
+  );
+}
+
+/** Une liste séparée par des virgules, éditée comme un texte. */
+function ListInput({
+  value,
+  onChange,
+  label,
+  placeholder,
+}: {
+  value: readonly string[];
+  onChange(value: string[]): void;
+  label: string;
+  placeholder: string;
+}) {
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="w-40 text-neutral-600">{label}</span>
+      <input
+        aria-label={label}
+        placeholder={placeholder}
+        className={`${field} min-w-48 flex-1`}
+        value={value.map(translate).join(", ")}
+        onChange={(event) =>
+          onChange(
+            event.target.value
+              .split(",")
+              .map((item) => item.trim())
+              .filter(Boolean)
+              // Un nom français connu est rangé sous son identifiant (feu → fire).
+              .map(
+                (item) =>
+                  Object.entries({ ...DAMAGE_TYPES, ...CONDITIONS }).find(
+                    ([, french]) => french.toLowerCase() === item.toLowerCase(),
+                  )?.[0] ?? item,
+              ),
+          )
+        }
+      />
+    </label>
+  );
+}
+
+/** Liste d'actions ou de capacités : nom, texte, attaque éventuelle. */
+function ActionList({
+  actions,
+  onChange,
+  label,
+}: {
+  actions: readonly MonsterAction[];
+  onChange(actions: MonsterAction[]): void;
+  label: string;
+}) {
+  const update = (index: number, changes: Partial<MonsterAction>) =>
+    onChange(
+      actions.map((action, position) => (position === index ? { ...action, ...changes } : action)),
+    );
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm font-medium">{label}</p>
+      {actions.map((action, index) => (
+        <div key={index} className="flex flex-col gap-1 rounded-md border border-neutral-200 p-2">
+          <div className="flex gap-2">
+            <input
+              aria-label="Nom"
+              placeholder="Nom : Cimeterre"
+              className={`${field} flex-1 font-medium`}
+              value={localize(action.name)}
+              onChange={(event) => update(index, { name: frenchText(event.target.value) })}
+            />
+            <Button
+              variant="ghost"
+              onClick={() => onChange(actions.filter((_, position) => position !== index))}
+            >
+              Retirer
+            </Button>
+          </div>
+          <textarea
+            aria-label="Texte"
+            rows={2}
+            placeholder="Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m…"
+            className={`${field} w-full`}
+            value={localize(action.description)}
+            onChange={(event) => update(index, { description: frenchText(event.target.value) })}
+          />
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <label className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={Boolean(action.attack)}
+                onChange={(event) =>
+                  update(index, {
+                    attack: event.target.checked ? { bonus: 0, damage: [] } : undefined,
+                  })
+                }
+              />
+              Attaque
+            </label>
+            {action.attack && (
+              <>
+                <span className="text-neutral-600">au toucher</span>
+                <NumberInput
+                  label="Bonus au toucher"
+                  className="w-16"
+                  value={action.attack.bonus}
+                  onChange={(bonus) =>
+                    update(index, { attack: { ...action.attack!, bonus: bonus ?? 0 } })
+                  }
+                />
+                {action.attack.damage.map((damage, damageIndex) => (
+                  <span key={damageIndex} className="flex items-center gap-1">
+                    <input
+                      aria-label="Dés de dégâts"
+                      placeholder="1d6+2"
+                      className={`${field} w-24`}
+                      value={damage.dice}
+                      onChange={(event) =>
+                        update(index, {
+                          attack: {
+                            ...action.attack!,
+                            damage: action.attack!.damage.map((part, position) =>
+                              position === damageIndex
+                                ? { ...part, dice: event.target.value.trim() }
+                                : part,
+                            ),
+                          },
+                        })
+                      }
+                    />
+                    <Select
+                      aria-label="Type de dégâts"
+                      value={damage.type}
+                      onChange={(type) =>
+                        update(index, {
+                          attack: {
+                            ...action.attack!,
+                            damage: action.attack!.damage.map((part, position) =>
+                              position === damageIndex ? { ...part, type } : part,
+                            ),
+                          },
+                        })
+                      }
+                      options={Object.entries(DAMAGE_TYPES).map(([value, text]) => ({
+                        value,
+                        label: text,
+                      }))}
+                    />
+                  </span>
+                ))}
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    update(index, {
+                      attack: {
+                        ...action.attack!,
+                        damage: [...action.attack!.damage, { dice: "1d6", type: "slashing" }],
+                      },
+                    })
+                  }
+                >
+                  + dégâts
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      ))}
+      <Button
+        className="self-start"
+        onClick={() =>
+          onChange([...actions, { name: frenchText(""), description: frenchText("") }])
+        }
+      >
+        Ajouter
+      </Button>
+    </div>
+  );
+}
+
+const CHALLENGES = Object.keys(CHALLENGE_XP);
+
+export function MonsterEditor({
+  data,
+  onChange,
+}: {
+  data: MonsterData;
+  onChange(data: MonsterData): void;
+}) {
+  const set = (changes: Partial<MonsterData>) => onChange({ ...data, ...changes });
+  const proficiency = monsterProficiency(data.challenge);
+  const modifier = (ability: Ability) => abilityModifier(data.abilities[ability]);
+
+  return (
+    <div className="flex flex-col gap-4 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <Select
+          aria-label="Taille"
+          value={data.size}
+          onChange={(size) => set({ size: size as MonsterData["size"] })}
+          options={Object.entries(MONSTER_SIZES).map(([value, label]) => ({ value, label }))}
+        />
+        <Select
+          aria-label="Type de créature"
+          value={data.creatureType}
+          onChange={(creatureType) => set({ creatureType })}
+          options={[
+            ...Object.entries(CREATURE_TYPES).map(([value, label]) => ({ value, label })),
+            // Un type inconnu (venu d'un monstre dupliqué) reste sélectionnable.
+            ...(CREATURE_TYPES[data.creatureType]
+              ? []
+              : [{ value: data.creatureType, label: humanize(data.creatureType) }]),
+          ]}
+        />
+        <input
+          aria-label="Sous-type"
+          placeholder="sous-type : gobelinoïde"
+          className={`${field} w-44`}
+          value={data.subtype ?? ""}
+          onChange={(event) => set({ subtype: event.target.value || undefined })}
+        />
+        <input
+          aria-label="Alignement"
+          placeholder="alignement : neutre mauvais"
+          className={`${field} w-48`}
+          value={data.alignment}
+          onChange={(event) => set({ alignment: event.target.value })}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="w-40 text-neutral-600">Classe d'armure</span>
+        <NumberInput
+          label="Classe d'armure"
+          className="w-16"
+          value={data.armorClass.value}
+          onChange={(value) => set({ armorClass: { ...data.armorClass, value: value ?? 10 } })}
+        />
+        <input
+          aria-label="Origine de la CA"
+          placeholder="armure naturelle"
+          className={`${field} w-56`}
+          value={data.armorClass.note ?? ""}
+          onChange={(event) =>
+            set({ armorClass: { ...data.armorClass, note: event.target.value || undefined } })
+          }
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="w-40 text-neutral-600">Points de vie</span>
+        <NumberInput
+          label="Points de vie moyens"
+          className="w-16"
+          value={data.hitPoints.average}
+          onChange={(average) => set({ hitPoints: { ...data.hitPoints, average: average ?? 1 } })}
+        />
+        <input
+          aria-label="Dés de vie"
+          placeholder="2d6"
+          className={`${field} w-32`}
+          value={data.hitPoints.dice ?? ""}
+          onChange={(event) =>
+            set({ hitPoints: { ...data.hitPoints, dice: event.target.value.trim() || undefined } })
+          }
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="w-40 text-neutral-600">Vitesse (m)</span>
+        {SPEEDS.map(({ key, label }) => (
+          <label key={key} className="flex items-center gap-1">
+            <NumberInput
+              label={`Vitesse ${label}`}
+              step={1.5}
+              className="w-16"
+              value={data.speed[key] === undefined ? undefined : meters(data.speed[key]!)}
+              onChange={(value) =>
+                set({
+                  speed: {
+                    ...data.speed,
+                    [key]: value === undefined ? (key === "walk" ? 0 : undefined) : toFeet(value),
+                  },
+                })
+              }
+            />
+            {label}
+          </label>
+        ))}
+        <label className="flex items-center gap-1">
+          <input
+            type="checkbox"
+            checked={data.speed.hover}
+            onChange={(event) => set({ speed: { ...data.speed, hover: event.target.checked } })}
+          />
+          stationnaire
+        </label>
+      </div>
+
+      <div>
+        <p className="mb-1 font-medium">Caractéristiques et sauvegardes</p>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {ABILITIES.map((ability) => {
+            const save = data.saves[ability];
+            return (
+              <div
+                key={ability}
+                className="flex flex-col items-center gap-1 rounded-md bg-neutral-50 p-2"
+              >
+                <span className="text-xs font-semibold">{ABILITY_NAMES[ability]}</span>
+                <NumberInput
+                  label={ABILITY_NAMES[ability]}
+                  className="w-16"
+                  value={data.abilities[ability]}
+                  onChange={(value) =>
+                    set({
+                      abilities: {
+                        ...data.abilities,
+                        [ability]: Math.min(Math.max(value ?? 10, 1), 30),
+                      },
+                    })
+                  }
+                />
+                <span className="text-xs text-neutral-500">{signed(modifier(ability))}</span>
+                <label className="flex items-center gap-1 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={save !== undefined}
+                    onChange={(event) => {
+                      const saves = { ...data.saves };
+                      // Une sauvegarde maîtrisée vaut modificateur + bonus de maîtrise.
+                      if (event.target.checked) saves[ability] = modifier(ability) + proficiency;
+                      else delete saves[ability];
+                      set({ saves });
+                    }}
+                  />
+                  sauv. {save !== undefined && signed(save)}
+                </label>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <p className="mb-1 font-medium">Compétences maîtrisées</p>
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          {SKILLS.map((skill) => {
+            const bonus = data.skills[skill];
+            return (
+              <label key={skill} className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={bonus !== undefined}
+                  onChange={(event) => {
+                    const skills = { ...data.skills };
+                    if (event.target.checked) {
+                      skills[skill] = modifier(SKILL_ABILITIES[skill]) + proficiency;
+                    } else delete skills[skill];
+                    set({ skills });
+                  }}
+                />
+                {SKILL_NAMES[skill]} {bonus !== undefined && signed(bonus)}
+              </label>
+            );
+          })}
+        </div>
+        <p className="mt-1 text-xs text-neutral-500">
+          Cocher une sauvegarde ou une compétence calcule son bonus (modificateur + maîtrise{" "}
+          {signed(proficiency)}).
+        </p>
+      </div>
+
+      <ListInput
+        label="Vulnérabilités"
+        placeholder="feu, froid"
+        value={data.damageVulnerabilities}
+        onChange={(damageVulnerabilities) => set({ damageVulnerabilities })}
+      />
+      <ListInput
+        label="Résistances"
+        placeholder="poison, tonnerre"
+        value={data.damageResistances}
+        onChange={(damageResistances) => set({ damageResistances })}
+      />
+      <ListInput
+        label="Immunités"
+        placeholder="nécrotique"
+        value={data.damageImmunities}
+        onChange={(damageImmunities) => set({ damageImmunities })}
+      />
+      <ListInput
+        label="Immunités aux états"
+        placeholder="charmé, empoisonné"
+        value={data.conditionImmunities}
+        onChange={(conditionImmunities) => set({ conditionImmunities })}
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="w-40 text-neutral-600">Sens (m)</span>
+        {SENSES.map(({ key, label }) => (
+          <label key={key} className="flex items-center gap-1">
+            <NumberInput
+              label={label}
+              step={1.5}
+              className="w-16"
+              value={data.senses[key] === undefined ? undefined : meters(data.senses[key]!)}
+              onChange={(value) =>
+                set({
+                  senses: {
+                    ...data.senses,
+                    [key]: value === undefined ? undefined : toFeet(value),
+                  },
+                })
+              }
+            />
+            {label}
+          </label>
+        ))}
+        <label className="flex items-center gap-1">
+          perception passive
+          <NumberInput
+            label="Perception passive"
+            className="w-16"
+            value={data.senses.passivePerception}
+            onChange={(value) =>
+              set({ senses: { ...data.senses, passivePerception: value ?? 10 } })
+            }
+          />
+        </label>
+      </div>
+      <label className="flex flex-wrap items-center gap-2">
+        <span className="w-40 text-neutral-600">Langues</span>
+        <input
+          aria-label="Langues"
+          placeholder="commun, gobelin"
+          className={`${field} min-w-48 flex-1`}
+          value={data.languages}
+          onChange={(event) => set({ languages: event.target.value })}
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="w-40 text-neutral-600">Facteur de puissance</span>
+        <Select
+          aria-label="Facteur de puissance"
+          value={data.challenge}
+          // Les PX suivent la table du facteur de puissance.
+          onChange={(challenge) => set({ challenge, xp: CHALLENGE_XP[challenge] ?? data.xp })}
+          options={CHALLENGES.map((value) => ({ value, label: value }))}
+        />
+        <NumberInput
+          label="Points d'expérience"
+          value={data.xp}
+          onChange={(xp) => set({ xp: xp ?? 0 })}
+        />
+        PX
+      </div>
+
+      {SECTIONS.map(({ key, label }) => (
+        <ActionList
+          key={key}
+          label={label}
+          actions={data[key]}
+          onChange={(actions) => set({ [key]: actions })}
+        />
+      ))}
+
+      <label className="flex flex-col gap-1">
+        <span className="text-neutral-600">Description et histoire</span>
+        <textarea
+          aria-label="Description du monstre"
+          rows={3}
+          className={`${field} w-full`}
+          value={localize(data.description)}
+          onChange={(event) =>
+            set({ description: event.target.value ? frenchText(event.target.value) : undefined })
+          }
+        />
+      </label>
+    </div>
+  );
+}
+
+/** Les problèmes d'un monstre, à afficher avant l'enregistrement. */
+export function monsterProblems(data: MonsterData): string[] {
+  const problems: string[] = [];
+  if (!(data.hitPoints.average > 0)) problems.push("Les points de vie doivent être positifs.");
+  for (const { key, label } of SECTIONS) {
+    if (data[key].some((action) => !localize(action.name).trim())) {
+      problems.push(`${label} : chaque élément doit avoir un nom.`);
+    }
+  }
+  return problems;
+}

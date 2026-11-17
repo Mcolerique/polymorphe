@@ -53,6 +53,18 @@ describe("contenu du SRD", () => {
       feat: 1,
       spell: 319,
       item: 599,
+      monster: 334,
+    });
+  });
+
+  it("importe les monstres avec leur bloc de statistiques", () => {
+    const goblin = entries.find((entry) => entry.id === "monster:goblin");
+    expect(goblin?.type === "monster" && goblin.data).toMatchObject({
+      size: "small",
+      armorClass: { value: 15 },
+      hitPoints: { average: 7, dice: "2d6" },
+      challenge: "1/4",
+      skills: { stealth: 6 },
     });
   });
 

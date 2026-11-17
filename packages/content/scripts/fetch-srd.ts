@@ -14,7 +14,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 const COMMIT = "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f";
 const BASE = `https://raw.githubusercontent.com/5e-bits/5e-database/${COMMIT}/src/2014`;
 
-/** Fichiers utiles à la fiche de personnage. Les monstres viendront avec le workshop. */
+/** Fichiers utiles à la fiche de personnage et au workshop (monstres). */
 const FILES = [
   "Backgrounds",
   "Classes",
@@ -22,6 +22,7 @@ const FILES = [
   "Feats",
   "Features",
   "Magic-Items",
+  "Monsters",
   "Proficiencies",
   "Races",
   "Spells",
@@ -30,10 +31,10 @@ const FILES = [
   "Traits",
 ];
 
-/** Langues à récupérer. La traduction française ne couvre pas les objets magiques. */
+/** Langues à récupérer. La traduction française ne couvre ni les objets magiques ni les monstres. */
 const LANGUAGES: Record<string, (file: string) => boolean> = {
   en: () => true,
-  "fr-FR": (file) => file !== "Magic-Items",
+  "fr-FR": (file) => file !== "Magic-Items" && file !== "Monsters",
 };
 
 const cache = new URL("../.cache/5e-database/", import.meta.url);

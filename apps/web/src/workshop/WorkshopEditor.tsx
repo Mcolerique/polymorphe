@@ -26,6 +26,7 @@ import {
 } from "./editors.tsx";
 import { effectProblems } from "./EffectsEditor.tsx";
 import { featureProblems } from "./FeaturesEditor.tsx";
+import { blankMonster, MonsterEditor, monsterProblems, type MonsterData } from "./monsters.tsx";
 import { authorLabel, SYSTEM_ID } from "./labels.ts";
 import {
   blankRace,
@@ -42,16 +43,18 @@ const NEW_TITLES: Record<string, string> = {
   spell: "Nouveau sort",
   race: "Nouvelle race",
   subrace: "Nouvelle sous-race",
+  monster: "Nouveau monstre",
 };
 
 /** Types que l'éditeur sait créer. */
-export const EDITABLE = ["item", "spell", "race", "subrace"];
+export const EDITABLE = ["item", "spell", "race", "subrace", "monster"];
 
 /** Données d'une entrée neuve, selon son type. */
 function blankData(type: string): unknown {
   if (type === "spell") return blankSpell();
   if (type === "race") return blankRace();
   if (type === "subrace") return blankSubrace();
+  if (type === "monster") return blankMonster();
   return blankItem();
 }
 
@@ -173,6 +176,7 @@ export function WorkshopEditor() {
         : []),
       ...(loaded.type === "race" ? featureProblems((data as RaceData).features) : []),
       ...(loaded.type === "subrace" ? featureProblems((data as SubraceData).features) : []),
+      ...(loaded.type === "monster" ? monsterProblems(data as MonsterData) : []),
       ...(loaded.type === "subrace" && !(data as SubraceData).raceId
         ? ["Choisissez la race parente."]
         : []),
@@ -261,6 +265,9 @@ export function WorkshopEditor() {
           )}
           {loaded.type === "item" && <ItemEditor data={data as ItemData} onChange={setData} />}
           {loaded.type === "race" && <RaceEditor data={data as RaceData} onChange={setData} />}
+          {loaded.type === "monster" && (
+            <MonsterEditor data={data as MonsterData} onChange={setData} />
+          )}
           {loaded.type === "subrace" && (
             <SubraceEditor data={data as SubraceData} onChange={setData} races={loaded.races} />
           )}

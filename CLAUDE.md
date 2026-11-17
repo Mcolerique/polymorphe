@@ -47,5 +47,7 @@ modification du schéma de base (`apps/api/src/db/schema.ts`) :
 `pnpm --filter @polymorphe/api db:generate`. En développement, la base est un
 PGlite dans `apps/api/.data/` (non versionné) ; une seule instance de l'API
 peut l'ouvrir à la fois. Au premier lancement de l'application, il faut
-créer le compte admin (page `/setup`). TypeScript reste en 6.x tant que
+créer le compte admin (page `/setup`). Si le front affiche une page blanche
+avec « does not provide an export named » après une modification d'un paquet
+partagé, redémarrer le serveur Vite : son cache garde l'ancienne version. TypeScript reste en 6.x tant que
 typescript-eslint ne prend pas en charge la 7.

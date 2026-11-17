@@ -2,7 +2,7 @@
  * Contenu de jeu en base : synchronisation du contenu officiel et lecture.
  */
 import { createHash } from "node:crypto";
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, eq, notInArray, or, sql } from "drizzle-orm";
 import type { ContentEntry } from "@polymorphe/core";
 import type { Database } from "./database.ts";
 import { appMeta, contentEntries, contentRevisions } from "./db/schema.ts";
@@ -87,6 +87,8 @@ export async function listContent(
   systemId: string,
   userId: string,
   type?: string,
+  /** Types à laisser de côté : les fiches n'ont pas besoin des monstres. */
+  excludeTypes: readonly string[] = [],
 ): Promise<ContentEntry[]> {
   return db
     .select({
@@ -110,6 +112,7 @@ export async function listContent(
         eq(contentEntries.systemId, systemId),
         eq(contentEntries.archived, false),
         type ? eq(contentEntries.type, type) : undefined,
+        excludeTypes.length > 0 ? notInArray(contentEntries.type, [...excludeTypes]) : undefined,
         or(
           eq(contentEntries.visibility, "system"),
           eq(contentEntries.visibility, "published"),

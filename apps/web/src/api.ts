@@ -202,7 +202,11 @@ export const api = {
   // ── Contenu et personnages ──
   /** Contenu de jeu visible pour un système, à sa révision courante. */
   async content<Entry extends ContentEntry>(systemId: string): Promise<Entry[]> {
-    const { entries } = await request<{ entries: Entry[] }>("GET", `/systems/${systemId}/content`);
+    // Les monstres ne servent pas aux fiches : ils restent dans le workshop.
+    const { entries } = await request<{ entries: Entry[] }>(
+      "GET",
+      `/systems/${systemId}/content?exclude=monster`,
+    );
     return entries;
   },
 

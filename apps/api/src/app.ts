@@ -132,14 +132,24 @@ export function createApp(db: Database) {
       // ── Contenu ──
       .get(
         "/systems/:systemId/content",
-        zValidator("query", z.object({ type: z.string().optional() })),
+        zValidator(
+          "query",
+          z.object({
+            type: z.string().optional(),
+            // Types à exclure, séparés par des virgules : `exclude=monster`.
+            exclude: z.string().optional(),
+          }),
+        ),
         async (c) => {
           const systemId = c.req.param("systemId");
           if (!systems.has(systemId)) {
             return c.json(error("unknown-system", "Système de jeu inconnu."), 404);
           }
-          const { type } = c.req.valid("query");
-          return c.json({ entries: await listContent(db, systemId, c.get("userId"), type) });
+          const { type, exclude } = c.req.valid("query");
+          const excluded = exclude?.split(",").filter(Boolean) ?? [];
+          return c.json({
+            entries: await listContent(db, systemId, c.get("userId"), type, excluded),
+          });
         },
       )
 
