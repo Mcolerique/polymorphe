@@ -240,6 +240,15 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   (saisie libre, points comptés face aux 62 et 86 de la « Formule complète »)
   et Partie (progression payée en PAM). Un personnage qui n'a jamais gagné de
   PAM s'ouvre en Création.
+- Fiche Avatar Legends (`apps/web/src/avatar/`) : en haut ce qui bouge en
+  séance (jauge d'équilibre cliquable avec son centre, centrer et décentrer,
+  alerte de perte d'équilibre ; fatigue ; états avec leurs malus ; statuts),
+  puis livret, caractéristiques, manœuvres de base et approches à gauche, et
+  les onglets Manœuvres, Techniques, Particularité (notes et compteurs
+  libres), Progression (cases, évolutions, moment d'équilibre, bilan de la
+  création) et Personnage. Le workshop crée livrets (avec leurs manœuvres) et
+  techniques ; un module de workshop peut mettre en forme les données avant
+  l'envoi (`normalize`).
 - La fiche charge le personnage et le contenu de son système, puis calcule tout
   dans le navigateur avec `compute`. L'API n'est appelée que pour sauvegarder.
 - `useCharacterEditor` porte l'état : historique d'annulation, fiche calculée,
