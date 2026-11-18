@@ -105,10 +105,46 @@ describe("workshop", () => {
     const wrongType = await send(
       "POST",
       "/workshop/dnd5e/entries",
-      { ...ring, type: "class" },
+      { ...ring, type: "feat" },
       alice,
     );
     expect(wrongType.status).toBe(400);
+    expect((await body(wrongType)).error.code).toBe("invalid-type");
+  });
+
+  it("crée une classe et sa sous-classe", async () => {
+    const cls = {
+      type: "class",
+      name: { en: "Arpenteur", fr: "Arpenteur" },
+      tags: [],
+      data: {
+        hitDie: 10,
+        subclassLevel: 3,
+        multiclassPrerequisites: [[{ ability: "wis", minimum: 13 }]],
+        features: [
+          {
+            id: "starting-proficiencies",
+            name: { en: "Maîtrises" },
+            only: "starting",
+            effects: [{ type: "proficiency", target: "save:wis" }],
+          },
+        ],
+      },
+    };
+    const created = await send("POST", "/workshop/dnd5e/entries", cls, alice);
+    expect(created.status).toBe(201);
+    const classId = (await body(created)).entry.id;
+    expect(classId).toMatch(/^class:arpenteur-[0-9a-f]{6}$/);
+    const subclass = {
+      type: "subclass",
+      name: { en: "Voie des cimes" },
+      tags: [],
+      data: { classId, features: [{ id: "f", name: { en: "Pied sûr" }, level: 3 }] },
+    };
+    expect((await send("POST", "/workshop/dnd5e/entries", subclass, alice)).status).toBe(201);
+    // Un dé de vie absent est refusé.
+    const broken = { ...cls, data: { ...cls.data, hitDie: undefined } };
+    expect((await send("POST", "/workshop/dnd5e/entries", broken, alice)).status).toBe(400);
   });
 
   it("publie : l'entrée devient visible et utilisable par tous", async () => {
