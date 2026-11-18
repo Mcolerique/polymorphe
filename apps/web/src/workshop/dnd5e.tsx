@@ -30,6 +30,17 @@ import {
   type SpellData,
 } from "./editors.tsx";
 import { effectProblems } from "./EffectsEditor.tsx";
+import {
+  BackgroundDetails,
+  BackgroundEditor,
+  blankBackground,
+  blankFeat,
+  FeatDetails,
+  FeatEditor,
+  featProblems,
+  type BackgroundData,
+  type FeatData,
+} from "./featEditors.tsx";
 import { featureProblems } from "./FeaturesEditor.tsx";
 import { DND5E_ID, TYPE_NAMES } from "./labels.ts";
 import {
@@ -101,6 +112,10 @@ function Editor({
       />
     );
   }
+  if (type === "background") {
+    return <BackgroundEditor data={data as BackgroundData} onChange={onChange} />;
+  }
+  if (type === "feat") return <FeatEditor data={data as FeatData} onChange={onChange} />;
   if (type === "monster") return <MonsterEditor data={data as MonsterData} onChange={onChange} />;
   return <ItemEditor data={data as ItemData} onChange={onChange} />;
 }
@@ -147,6 +162,8 @@ function Details({ entry }: { entry: WorkshopEntry }) {
   if (entry.type === "subrace") return <SubraceView data={entry.data as SubraceData} />;
   if (entry.type === "class") return <ClassDetails data={entry.data as ClassData} />;
   if (entry.type === "subclass") return <SubclassView data={entry.data as SubclassData} />;
+  if (entry.type === "background") return <BackgroundDetails data={entry.data as BackgroundData} />;
+  if (entry.type === "feat") return <FeatDetails data={entry.data as FeatData} />;
   if (entry.type === "monster") return <StatBlock data={entry.data as MonsterData} />;
   return null;
 }
@@ -175,6 +192,13 @@ export const dnd5eWorkshop: WorkshopModule = {
       newTitle: "Nouvelle sous-classe",
     },
     {
+      type: "background",
+      plural: "Historiques",
+      createLabel: "Créer un historique",
+      newTitle: "Nouvel historique",
+    },
+    { type: "feat", plural: "Dons", createLabel: "Créer un don", newTitle: "Nouveau don" },
+    {
       type: "monster",
       plural: "Monstres",
       createLabel: "Créer un monstre",
@@ -190,6 +214,8 @@ export const dnd5eWorkshop: WorkshopModule = {
     if (type === "subrace") return blankSubrace();
     if (type === "class") return blankClass();
     if (type === "subclass") return blankSubclass();
+    if (type === "background") return blankBackground();
+    if (type === "feat") return blankFeat();
     if (type === "monster") return blankMonster();
     return blankItem();
   },
@@ -232,6 +258,11 @@ export const dnd5eWorkshop: WorkshopModule = {
     if (type === "subclass") {
       const subclass = data as SubclassData;
       return [...featureProblems(subclass.features), ...subclassProblems(subclass)];
+    }
+    if (type === "background") return featureProblems((data as BackgroundData).features);
+    if (type === "feat") {
+      const feat = data as FeatData;
+      return [...featureProblems(feat.features), ...featProblems(feat)];
     }
     if (type === "monster") return monsterProblems(data as MonsterData);
     return [];

@@ -111,15 +111,18 @@ function SpellcastingField({
 }
 
 /**
- * Prérequis de multiclassage : chaque ligne doit être remplie, et une ligne
- * l'est si l'une de ses conditions est atteinte (« Force 13 ou Dextérité 13 »).
+ * Prérequis de caractéristiques (multiclassage, dons) : chaque ligne doit être
+ * remplie, et une ligne l'est si l'une de ses conditions est atteinte
+ * (« Force 13 ou Dextérité 13 »).
  */
-function PrerequisitesField({
+export function PrerequisitesField({
   value,
   onChange,
+  label = "Prérequis de multiclassage",
 }: {
   value: Prerequisites;
   onChange(value: Prerequisites): void;
+  label?: string;
 }) {
   const setGroup = (index: number, group: Prerequisites[number]) =>
     onChange(
@@ -129,7 +132,7 @@ function PrerequisitesField({
     );
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <span className="text-neutral-600">Prérequis de multiclassage</span>
+      <span className="text-neutral-600">{label}</span>
       {value.length === 0 && <span className="text-xs text-neutral-500">Aucun.</span>}
       {value.map((group, index) => (
         <div key={index} className="flex flex-wrap items-center gap-2">
@@ -355,7 +358,7 @@ export function subclassProblems(data: SubclassData): string[] {
 }
 
 /** Prérequis lisibles : « Force 13 ou Dextérité 13, et Sagesse 13 ». */
-function prerequisitesText(prerequisites: Prerequisites): string {
+export function prerequisitesText(prerequisites: Prerequisites): string {
   return prerequisites
     .map((group) =>
       group
