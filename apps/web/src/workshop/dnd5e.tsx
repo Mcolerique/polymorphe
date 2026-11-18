@@ -8,6 +8,18 @@ import type { WorkshopEntry } from "../api.ts";
 import { loadContent } from "../content.ts";
 import { localize } from "../i18n.ts";
 import type { WorkshopModule } from "../systems/types.ts";
+import {
+  blankClass,
+  blankSubclass,
+  ClassDetails,
+  ClassEditor,
+  SubclassDetails,
+  SubclassEditor,
+  subclassProblems,
+  type ClassData,
+  type ParentClass,
+  type SubclassData,
+} from "./classEditors.tsx";
 import { ItemDetails, RaceDetails, SpellDetails, SubraceDetails } from "./dnd5eDetails.tsx";
 import {
   blankItem,
@@ -45,6 +57,8 @@ type Options = {
   classes: Option[];
   /** Races du contenu, pour l'éditeur de sous-races. */
   races: Option[];
+  /** Ce que l'éditeur de sous-classes doit savoir de chaque classe. */
+  classInfo: Record<string, ParentClass>;
 };
 
 /** Options d'une liste déroulante pour les entrées d'un type du contenu. */
@@ -68,7 +82,7 @@ function Editor({
   onChange(data: unknown): void;
   options: unknown;
 }) {
-  const { classes, races } = options as Options;
+  const { classes, races, classInfo } = options as Options;
   if (type === "spell") {
     return <SpellEditor data={data as SpellData} onChange={onChange} classes={classes} />;
   }
@@ -76,27 +90,53 @@ function Editor({
   if (type === "subrace") {
     return <SubraceEditor data={data as SubraceData} onChange={onChange} races={races} />;
   }
+  if (type === "class") return <ClassEditor data={data as ClassData} onChange={onChange} />;
+  if (type === "subclass") {
+    return (
+      <SubclassEditor
+        data={data as SubclassData}
+        onChange={onChange}
+        classes={classes}
+        classInfo={classInfo}
+      />
+    );
+  }
   if (type === "monster") return <MonsterEditor data={data as MonsterData} onChange={onChange} />;
   return <ItemEditor data={data as ItemData} onChange={onChange} />;
 }
 
-/** Une sous-race, avec le nom de sa race parente. */
-function SubraceView({ data }: { data: SubraceData }) {
-  const [raceName, setRaceName] = useState<string>();
+/**
+ * Nom d'une entrée parente (race d'une sous-race, classe d'une sous-classe),
+ * cherché dans le contenu.
+ */
+function useParentName(id: string, fallback: string): string | undefined {
+  const [name, setName] = useState<string>();
   useEffect(() => {
     let current = true;
     loadContent(DND5E_ID)
       .then((content) => {
-        const parent = content.find((entry) => entry.id === data.raceId);
-        if (current) setRaceName(parent ? localize(parent.name) : "race inconnue");
+        const parent = content.find((entry) => entry.id === id);
+        if (current) setName(parent ? localize(parent.name) : fallback);
       })
-      .catch(() => current && setRaceName("race inconnue"));
+      .catch(() => current && setName(fallback));
     // Une réponse arrivée après un changement de page est ignorée.
     return () => {
       current = false;
     };
-  }, [data.raceId]);
+  }, [id, fallback]);
+  return name;
+}
+
+/** Une sous-race, avec le nom de sa race parente. */
+function SubraceView({ data }: { data: SubraceData }) {
+  const raceName = useParentName(data.raceId, "race inconnue");
   return <SubraceDetails data={data} raceName={raceName ?? "…"} />;
+}
+
+/** Une sous-classe, avec le nom de sa classe parente. */
+function SubclassView({ data }: { data: SubclassData }) {
+  const className = useParentName(data.classId, "classe inconnue");
+  return <SubclassDetails data={data} className={className ?? "…"} />;
 }
 
 /** Résumé lisible d'une entrée, selon son type. */
@@ -105,6 +145,8 @@ function Details({ entry }: { entry: WorkshopEntry }) {
   if (entry.type === "spell") return <SpellDetails data={entry.data as SpellData} />;
   if (entry.type === "race") return <RaceDetails data={entry.data as RaceData} />;
   if (entry.type === "subrace") return <SubraceView data={entry.data as SubraceData} />;
+  if (entry.type === "class") return <ClassDetails data={entry.data as ClassData} />;
+  if (entry.type === "subclass") return <SubclassView data={entry.data as SubclassData} />;
   if (entry.type === "monster") return <StatBlock data={entry.data as MonsterData} />;
   return null;
 }
@@ -121,6 +163,18 @@ export const dnd5eWorkshop: WorkshopModule = {
       newTitle: "Nouvelle sous-race",
     },
     {
+      type: "class",
+      plural: "Classes",
+      createLabel: "Créer une classe",
+      newTitle: "Nouvelle classe",
+    },
+    {
+      type: "subclass",
+      plural: "Sous-classes",
+      createLabel: "Créer une sous-classe",
+      newTitle: "Nouvelle sous-classe",
+    },
+    {
       type: "monster",
       plural: "Monstres",
       createLabel: "Créer un monstre",
@@ -134,13 +188,27 @@ export const dnd5eWorkshop: WorkshopModule = {
     if (type === "spell") return blankSpell();
     if (type === "race") return blankRace();
     if (type === "subrace") return blankSubrace();
+    if (type === "class") return blankClass();
+    if (type === "subclass") return blankSubclass();
     if (type === "monster") return blankMonster();
     return blankItem();
   },
 
   async loadOptions(): Promise<Options> {
-    const [classes, races] = await Promise.all([optionsOf("class"), optionsOf("race")]);
-    return { classes, races };
+    const [classes, races, content] = await Promise.all([
+      optionsOf("class"),
+      optionsOf("race"),
+      loadContent(DND5E_ID),
+    ]);
+    const classInfo: Record<string, ParentClass> = {};
+    for (const entry of content) {
+      if (entry.type !== "class") continue;
+      classInfo[entry.id] = {
+        ...(entry.data.subclassLevel && { subclassLevel: entry.data.subclassLevel }),
+        ...(entry.data.spellcasting && { spellcasting: entry.data.spellcasting }),
+      };
+    }
+    return { classes, races, classInfo };
   },
 
   Editor,
@@ -159,6 +227,11 @@ export const dnd5eWorkshop: WorkshopModule = {
         ...featureProblems(subrace.features),
         ...(subrace.raceId ? [] : ["Choisissez la race parente."]),
       ];
+    }
+    if (type === "class") return featureProblems((data as ClassData).features);
+    if (type === "subclass") {
+      const subclass = data as SubclassData;
+      return [...featureProblems(subclass.features), ...subclassProblems(subclass)];
     }
     if (type === "monster") return monsterProblems(data as MonsterData);
     return [];
