@@ -37,7 +37,7 @@ fiche guide sans bloquer : un choix hors des règles est signalé, jamais refus�
   points d'amélioration pour Cyberpunk RED, évolutions pour Avatar Legends.
 - **Inventaire** : contenants, objets équipés, objets maison créés à la volée
   depuis la fiche puis publiables.
-- **Workshop** : le contenu partagé du groupe (objets, sorts, races, monstres,
+- **Workshop** : le contenu partagé du groupe (objets, sorts, races, classes, monstres,
   armes, cyberimplants, livrets, techniques…), avec versions, archivage et
   détection des doublons.
 - **Packs de contenu** : import en masse de fichiers JSON gardés hors du dépôt,
