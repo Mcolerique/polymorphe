@@ -134,7 +134,10 @@ const subraceSchema = contentEntryBaseSchema.extend({
 
 const backgroundSchema = contentEntryBaseSchema.extend({
   type: z.literal("background"),
-  data: z.object({ features: z.array(featureSchema).default([]) }),
+  data: z.object({
+    description: localizedTextSchema.optional(),
+    features: z.array(featureSchema).default([]),
+  }),
 });
 
 const classSchema = contentEntryBaseSchema.extend({
