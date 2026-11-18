@@ -28,7 +28,8 @@ Une liste d'entrées, ou un objet qui précise le système :
 
 - `type` : un type que le workshop du système sait créer (Cyberpunk RED :
   `weapon`, `armor`, `cyberware`, `gear` ; Avatar Legends : `playbook`,
-  `technique` ; D&D 5e : `item`, `spell`, `race`, `subrace`, `monster`).
+  `technique` ; D&D 5e : `item`, `spell`, `race`, `subrace`, `class`, `subclass`,
+  `monster`).
 - `name` : un texte, ou `{ "en": "…", "fr": "…" }`.
 - `tags` : facultatif.
 - `data` : les champs de l'éditeur du workshop. Les champs facultatifs ont une
@@ -118,6 +119,26 @@ caractéristiques au choix :
   "effects": [{ "type": "bonus", "target": "ability:$choice", "value": "1" }]
 }
 ```
+
+### Classes (`class`) et sous-classes (`subclass`)
+
+| Champ                     | Rôle                                                                                                                       |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `hitDie`                  | classe : faces du dé de vie (6, 8, 10 ou 12)                                                                               |
+| `spellcasting`            | magie : `{ "ability": "wis", "progression": "full" }` ; progression `full`, `half`, `third` ou `pact`                      |
+| `subclassLevel`           | classe : niveau de classe auquel la sous-classe se choisit                                                                  |
+| `multiclassPrerequisites` | classe : liste de conditions, chacune remplie par l'une de ses options : `[[{ "ability": "str", "minimum": 13 }, { "ability": "dex", "minimum": 13 }]]` (Force 13 ou Dextérité 13) |
+| `classId`                 | sous-classe : identifiant de la classe parente (`class:fighter`)                                                            |
+| `description`             | sous-classe : texte                                                                                                         |
+| `features`                | aptitudes, au format des traits de race ; `level` est un **niveau de classe**                                               |
+
+Une aptitude de niveau 1 peut porter `"only": "starting"` (seulement si c'est
+la première classe du personnage : maîtrises de départ) ou `"only":
+"multiclass"` (seulement si la classe est prise en multiclassage). Les sorts de
+la classe se rattachent depuis les sorts eux-mêmes, par leur champ `classes`.
+Les aptitudes d'une sous-classe ne s'obtiennent pas avant le `subclassLevel` de
+sa classe, et une sous-classe ne porte `spellcasting` que si sa classe ne lance
+pas de sorts.
 
 ### Monstres (`monster`)
 
