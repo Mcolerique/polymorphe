@@ -29,7 +29,7 @@ Une liste d'entrées, ou un objet qui précise le système :
 - `type` : un type que le workshop du système sait créer (Cyberpunk RED :
   `weapon`, `armor`, `cyberware`, `gear` ; Avatar Legends : `playbook`,
   `technique` ; D&D 5e : `item`, `spell`, `race`, `subrace`, `class`, `subclass`,
-  `monster`).
+  `background`, `feat`, `monster`).
 - `name` : un texte, ou `{ "en": "…", "fr": "…" }`.
 - `tags` : facultatif.
 - `data` : les champs de l'éditeur du workshop. Les champs facultatifs ont une
@@ -139,6 +139,19 @@ la classe se rattachent depuis les sorts eux-mêmes, par leur champ `classes`.
 Les aptitudes d'une sous-classe ne s'obtiennent pas avant le `subclassLevel` de
 sa classe, et une sous-classe ne porte `spellcasting` que si sa classe ne lance
 pas de sorts.
+
+### Historiques (`background`) et dons (`feat`)
+
+| Champ           | Rôle                                                                                   |
+| --------------- | -------------------------------------------------------------------------------------- |
+| `description`   | texte                                                                                  |
+| `prerequisites` | don : conditions de caractéristiques, au format de `multiclassPrerequisites`           |
+| `features`      | capacités, au format des traits de race ; `level` est le niveau total du personnage    |
+
+Les maîtrises d'un historique sont des effets (compétences imposées) ou des
+choix (langues au choix). Un don peut n'avoir aucune capacité : sa description
+s'affiche alors sur la fiche. Ses capacités s'ajoutent quand le personnage le
+prend, par un choix de don (amélioration de caractéristiques, humain variante).
 
 ### Monstres (`monster`)
 
