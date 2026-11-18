@@ -337,11 +337,17 @@ function FeatureEditor({
   onChange,
   onRemove,
   levelLabel,
+  forClass,
+  minLevel,
 }: {
   feature: Feature;
   onChange(feature: Feature): void;
   onRemove(): void;
   levelLabel: string;
+  /** Niveau d'obtention le plus bas possible (niveau d'accès à la sous-classe). */
+  minLevel: number;
+  /** Aptitude de classe : au niveau 1, elle peut être réservée à la première classe ou au multiclassage. */
+  forClass: boolean;
 }) {
   const set = (changes: Partial<Feature>) => onChange({ ...feature, ...changes });
   return (
@@ -358,7 +364,7 @@ function FeatureEditor({
           {levelLabel}
           <input
             type="number"
-            min={1}
+            min={minLevel}
             max={20}
             aria-label={levelLabel}
             className={`${field} w-16 text-right`}
@@ -366,8 +372,36 @@ function FeatureEditor({
             onChange={(event) =>
               set({ level: Math.min(Math.max(Number(event.target.value) || 1, 1), 20) })
             }
+            // Le minimum s'applique en quittant le champ : pendant la saisie
+            // de « 12 », le « 1 » ne doit pas sauter au minimum.
+            onBlur={() => {
+              if (feature.level < minLevel) set({ level: minLevel });
+            }}
           />
         </label>
+        {feature.level < minLevel && (
+          <span className="text-xs text-amber-700">
+            La sous-classe n'est acquise qu'au niveau {minLevel}.
+          </span>
+        )}
+        {forClass && feature.level === 1 && (
+          <Select
+            aria-label="Pour qui"
+            value={feature.only ?? ""}
+            onChange={(only) => {
+              // « Toujours » retire le champ plutôt que de le laisser vide.
+              const next: Feature = { ...feature };
+              if (only) next.only = only as "starting" | "multiclass";
+              else delete next.only;
+              onChange(next);
+            }}
+            options={[
+              { value: "", label: "Toujours" },
+              { value: "starting", label: "Première classe seulement" },
+              { value: "multiclass", label: "Prise en multiclassage seulement" },
+            ]}
+          />
+        )}
         <Button variant="ghost" onClick={onRemove}>
           Retirer la capacité
         </Button>
@@ -563,11 +597,20 @@ export function FeaturesEditor({
   features,
   onChange,
   levelLabel = "Niveau",
+  forClass = false,
+  minLevel = 1,
 }: {
   features: readonly Feature[];
   onChange(features: Feature[]): void;
   /** Ce que signifie le niveau d'obtention : niveau du personnage, de classe… */
   levelLabel?: string;
+  /** Aptitudes d'une classe : réservables à la première classe ou au multiclassage. */
+  forClass?: boolean;
+  /**
+   * Niveau d'obtention le plus bas : pour une sous-classe, le niveau où elle se
+   * choisit. Les capacités ajoutées ou reprises partent de ce niveau.
+   */
+  minLevel?: number;
 }) {
   const [picking, setPicking] = useState(false);
 
@@ -577,7 +620,7 @@ export function FeaturesEditor({
     const taken = features.map((feature) => feature.id);
     // Deux capacités d'une même entrée ne peuvent pas partager un identifiant.
     const id = taken.includes(copy.id) ? uniqueId(copy.id, taken) : copy.id;
-    onChange([...features, { ...copy, id }]);
+    onChange([...features, { ...copy, id, level: Math.max(copy.level, minLevel) }]);
     setPicking(false);
   };
 
@@ -591,6 +634,8 @@ export function FeaturesEditor({
           key={feature.id}
           feature={feature}
           levelLabel={levelLabel}
+          forClass={forClass}
+          minLevel={minLevel}
           onChange={(next) =>
             onChange(features.map((current, position) => (position === index ? next : current)))
           }
@@ -608,7 +653,7 @@ export function FeaturesEditor({
                   features.map((feature) => feature.id),
                 ),
                 name: frenchText(""),
-                level: 1,
+                level: minLevel,
                 effects: [],
                 choices: [],
               },
