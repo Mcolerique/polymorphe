@@ -83,8 +83,8 @@ export function ItemDetails({ data }: { data: ItemData }) {
   );
 }
 
-/** Liste lisible des capacités d'une race ou d'une sous-race. */
-function FeatureList({ features }: { features: RaceData["features"] }) {
+/** Liste lisible des capacités d'une race, d'une sous-race, d'un don ou d'un historique. */
+export function FeatureList({ features }: { features: RaceData["features"] }) {
   return (
     <ul className="mt-2 flex flex-col gap-2 text-sm">
       {features.map((feature) => (
