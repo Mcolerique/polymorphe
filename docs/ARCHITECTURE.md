@@ -10,8 +10,8 @@ les décisions prises avant le début du développement.
 - Gestion de l'inventaire.
 - Plusieurs systèmes de jeu, faciles à ajouter : D&D 5e (2014) d'abord, puis
   Cyberpunk RED et Avatar Legends.
-- Un workshop pour créer et partager du contenu (objets, races, monstres, sorts ;
-  classes et sous-classes plus tard).
+- Un workshop pour créer et partager du contenu (objets, sorts, races, classes
+  et sous-classes, monstres).
 
 ## Contexte d'utilisation
 
@@ -136,7 +136,15 @@ draconique) sont enregistrées comme simples choix.
 ### Workshop
 
 - Création guidée par formulaires : objets (divers, armes, armures, boucliers,
-  contenants, avec leurs effets), sorts, races, sous-races et monstres.
+  contenants, avec leurs effets), sorts, races, sous-races, classes,
+  sous-classes et monstres. Une classe a son dé de vie, sa magie, le niveau du
+  choix de sous-classe, ses prérequis de multiclassage et ses aptitudes par
+  niveau de classe ; les maîtrises de départ et celles du multiclassage sont
+  des aptitudes de niveau 1 réservées (`only`) à la première classe ou au
+  multiclassage, comme dans le SRD. Dans l'éditeur de sous-classe, les
+  aptitudes partent du niveau où la classe parente donne sa sous-classe, et la
+  magie de la classe parente est reprise (le champ ne sert qu'aux sous-classes
+  qui apportent leurs propres sorts, comme le chevalier occulte).
 - Monstres : un bloc de statistiques complet (CA, PV, vitesses, caractéristiques,
   sauvegardes, compétences, résistances, sens, langues, facteur de puissance,
   capacités, actions, réactions, actions légendaires). Le moteur ne les calcule
@@ -531,5 +539,5 @@ utilisent du contenu inventé (`src/fixtures/academy.ts`).
    morceaux : application multi-système, moteur, fiche, puis éditeurs du
    workshop et import d'un pack local
 7. Avatar Legends, en morceaux : moteur, puis fiche et éditeurs du workshop
-8. Plus tard : classes et sous-classes dans le workshop, traduction française,
-   vue mobile de consultation
+8. Classes et sous-classes dans le workshop
+9. Plus tard : traduction française, vue mobile de consultation
