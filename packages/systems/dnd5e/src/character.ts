@@ -75,6 +75,14 @@ export const characterSchema = z.object({
     description: z.string(),
     backstory: z.string(),
     notes: z.string(),
+    // Personnalité, remplie à la création. Les personnages enregistrés avant
+    // l'arrivée de ces champs n'en ont pas, d'où les valeurs par défaut.
+    alignment: z.string().default(""),
+    /** Traits de personnalité. */
+    traits: z.string().default(""),
+    ideals: z.string().default(""),
+    bonds: z.string().default(""),
+    flaws: z.string().default(""),
   }),
   /** Scores de base, avant tout bonus de race ou de niveau. */
   abilities: z.record(z.enum(ABILITIES), z.number().int().min(1).max(30)),
@@ -133,7 +141,17 @@ export type Dnd5eCharacter = z.infer<typeof characterSchema>;
 export function createCharacter(): Dnd5eCharacter {
   return {
     schemaVersion: SCHEMA_VERSION,
-    identity: { name: "", description: "", backstory: "", notes: "" },
+    identity: {
+      name: "",
+      description: "",
+      backstory: "",
+      notes: "",
+      alignment: "",
+      traits: "",
+      ideals: "",
+      bonds: "",
+      flaws: "",
+    },
     abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     race: null,
     subrace: null,
