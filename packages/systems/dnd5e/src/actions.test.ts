@@ -314,3 +314,57 @@ describe("références au contenu", () => {
     );
   });
 });
+
+describe("sorts appris et équipement de départ", () => {
+  const bard = { id: "class:bard", revision: 1 };
+  const spell = (id: string) => ({
+    spellRef: { id, revision: 1 },
+    source: { kind: "class" as const, classId: "class:bard" },
+    prepared: true,
+  });
+
+  it("ajoute à la montée de niveau les sorts appris, sans doublon", () => {
+    const withSpell = apply(fun, { type: "addSpell", spell: spell("spell:connu") });
+    const after = apply(withSpell, {
+      type: "levelUp",
+      class: bard,
+      hp: { mode: "average", value: 5 },
+      choices: {},
+      spells: [spell("spell:nouveau"), spell("spell:connu")],
+    });
+    expect(after.spells.map((known) => known.spellRef.id)).toEqual([
+      "spell:connu",
+      "spell:nouveau",
+    ]);
+    expect(after.levels.length).toBe(fun.levels.length + 1);
+  });
+
+  it("range l'équipement de départ dans l'inventaire et la bourse", () => {
+    const equipment = {
+      items: [
+        { instanceId: "depart-1", ref: { id: "item:whip", revision: 1 }, quantity: 1 },
+        { instanceId: "depart-2", ref: { id: "item:shield", revision: 1 }, quantity: 2 },
+      ],
+      gold: 15,
+    };
+    const after = apply(fun, { type: "addStartingEquipment", equipment });
+    expect(after.inventory.length).toBe(fun.inventory.length + 2);
+    expect(after.inventory.at(-1)).toMatchObject({ instanceId: "depart-2", quantity: 2 });
+    expect(after.currency.gp).toBe(fun.currency.gp + 15);
+    // Rejouer la même action n'ajoute pas les exemplaires une seconde fois.
+    expect(
+      apply(after, { type: "addStartingEquipment", equipment: { ...equipment, gold: 0 } }),
+    ).toBe(after);
+  });
+
+  it("change la provenance d'un sort", () => {
+    const withSpell = apply(fun, { type: "addSpell", spell: spell("spell:nouveau") });
+    const index = withSpell.spells.length - 1;
+    const after = apply(withSpell, {
+      type: "setSpellSource",
+      index,
+      source: { kind: "other", label: "Bénédiction" },
+    });
+    expect(after.spells[index]?.source).toEqual({ kind: "other", label: "Bénédiction" });
+  });
+});

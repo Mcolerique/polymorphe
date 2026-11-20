@@ -107,6 +107,18 @@ export const CATEGORY_NAMES: Record<string, string> = {
   "darkvision-60": "Vision dans le noir (18 m)",
 };
 
+/** Catégories dans lesquelles l'équipement de départ laisse choisir un objet. */
+export const EQUIPMENT_CATEGORY_NAMES: Record<string, string> = {
+  "simple-weapon": "arme courante",
+  "martial-weapon": "arme de guerre",
+  "simple-melee-weapon": "arme courante de corps à corps",
+  "martial-melee-weapon": "arme de guerre de corps à corps",
+  "arcane-focus": "focaliseur arcanique",
+  "druidic-focus": "focaliseur druidique",
+  "holy-symbol": "symbole sacré",
+  "musical-instrument": "instrument de musique",
+};
+
 export const GRANT_KINDS: Record<string, string> = {
   language: "Langues",
   resistance: "Résistances",

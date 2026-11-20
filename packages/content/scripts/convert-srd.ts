@@ -25,14 +25,19 @@ import {
   type Ability,
   choiceSchema,
   contentEntrySchema,
+  type EquipmentCategory,
   featureSchema,
   type Dnd5eContentInput,
+  type startingEquipmentSchema,
+  type startingItemSchema,
 } from "@polymorphe/dnd5e";
 import { SRD_EFFECTS } from "./srd-effects.ts";
 
 type Raw = Record<string, any>;
 type FeatureInput = z.input<typeof featureSchema>;
 type ChoiceInput = z.input<typeof choiceSchema>;
+type StartingItemInput = z.input<typeof startingItemSchema>;
+type StartingEquipmentInput = z.input<typeof startingEquipmentSchema>;
 
 const CACHE = new URL("../.cache/5e-database/", import.meta.url);
 const OUTPUT = new URL("../data/dnd5e-srd/", import.meta.url);
@@ -542,6 +547,67 @@ for (const subrace of english("Subraces")) {
   });
 }
 
+// ─── Équipement de départ ────────────────────────────────────────────────────
+
+/** Catégories d'équipement de 5e-database, vers celles de Polymorphe. */
+const EQUIPMENT_CATEGORIES: Record<string, EquipmentCategory> = {
+  "simple-weapons": "simple-weapon",
+  "martial-weapons": "martial-weapon",
+  "simple-melee-weapons": "simple-melee-weapon",
+  "martial-melee-weapons": "martial-melee-weapon",
+  "arcane-foci": "arcane-focus",
+  "druidic-foci": "druidic-focus",
+  "holy-symbols": "holy-symbol",
+  "musical-instruments": "musical-instrument",
+};
+
+/** Un objet à choisir dans une catégorie : « une arme de guerre ». */
+function categoryItem(choice: Raw): StartingItemInput {
+  const index = choice.from.equipment_category.index;
+  const category = EQUIPMENT_CATEGORIES[index];
+  if (!category) throw new Error(`Catégorie d'équipement inconnue : ${index}`);
+  return { category, quantity: choice.choose };
+}
+
+/** Le contenu d'une option : un objet compté, plusieurs objets, ou un choix dans une catégorie. */
+function startingItems(option: Raw): StartingItemInput[] {
+  switch (option.option_type) {
+    case "counted_reference":
+      return [{ item: `item:${option.of.index}`, quantity: option.count }];
+    case "multiple":
+      return option.items.flatMap(startingItems);
+    case "choice":
+      return [categoryItem(option.choice)];
+    default:
+      throw new Error(`Option d'équipement inconnue : ${option.option_type}`);
+  }
+}
+
+/**
+ * Équipement de départ d'une classe ou d'un historique : les objets donnés,
+ * les alternatives (« (a) … ou (b) … ») et l'or éventuel.
+ */
+function startingEquipment(source: Raw): StartingEquipmentInput | undefined {
+  const items: StartingItemInput[] = (source.starting_equipment ?? []).map((given: Raw) => ({
+    item: `item:${given.equipment.index}`,
+    quantity: given.quantity,
+  }));
+  const choices: { options: StartingItemInput[][] }[] = [];
+  for (const choice of source.starting_equipment_options ?? []) {
+    if (choice.from.option_set_type === "equipment_category") {
+      // « Un symbole sacré au choix » : un seul lot, à choisir dans la catégorie.
+      items.push(categoryItem(choice));
+      continue;
+    }
+    const options: StartingItemInput[][] = choice.from.options.map(startingItems);
+    if (options.length > 1) choices.push({ options });
+    else items.push(...(options[0] ?? []));
+  }
+  const gold = source.starting_gold?.unit === "gp" ? source.starting_gold.quantity : undefined;
+  if (items.length === 0 && choices.length === 0 && !gold) return undefined;
+  return compact({ items, choices, gold });
+}
+
 // Historiques
 const backgroundsFr = french("Backgrounds");
 for (const background of english("Backgrounds")) {
@@ -573,7 +639,7 @@ for (const background of english("Backgrounds")) {
     id: `background:${background.index}`,
     revision: REVISION,
     name: nameOf(background, translated),
-    data: { features },
+    data: compact({ startingEquipment: startingEquipment(background), features }),
   });
 }
 
@@ -593,6 +659,42 @@ const PROGRESSIONS: Record<string, "full" | "half" | "pact"> = {
   ranger: "half",
   warlock: "pact",
 };
+
+/**
+ * Classes qui choisissent chaque jour leurs sorts préparés. Le magicien les
+ * prend dans son grimoire, les autres dans toute la liste de leur classe.
+ */
+const PREPARED_CASTERS = new Set(["cleric", "druid", "paladin", "wizard"]);
+
+/** Tables de niveaux de 5e-database, hors sous-classes, rangées par classe puis niveau. */
+const classLevels = new Map<string, Raw[]>();
+for (const level of english("Levels")) {
+  if (level.subclass) continue;
+  const list = classLevels.get(level.class.index) ?? [];
+  list[level.level - 1] = level;
+  classLevels.set(level.class.index, list);
+}
+
+/** Une valeur de la table d'incantation pour chacun des 20 niveaux, si la classe en a. */
+function perLevel(classIndex: string, field: string): number[] | undefined {
+  const levels = classLevels.get(classIndex) ?? [];
+  const values = Array.from(
+    { length: 20 },
+    (_, index) => levels[index]?.spellcasting?.[field] as number | undefined,
+  );
+  if (values.every((value) => value === undefined)) return undefined;
+  return values.map((value) => value ?? 0);
+}
+
+/**
+ * Nombre de sorts appris par niveau de classe. Le magicien n'a pas de table de
+ * sorts connus : son grimoire compte six sorts au niveau 1, puis deux de plus
+ * à chaque niveau.
+ */
+function spellsKnown(classIndex: string): number[] | undefined {
+  if (classIndex === "wizard") return Array.from({ length: 20 }, (_, index) => 6 + 2 * index);
+  return perLevel(classIndex, "spells_known");
+}
 
 const classesFr = french("Classes");
 for (const cls of english("Classes")) {
@@ -652,8 +754,15 @@ for (const cls of english("Classes")) {
       ),
       spellcasting:
         progression && cls.spellcasting
-          ? { ability: cls.spellcasting.spellcasting_ability.index, progression }
+          ? compact({
+              ability: cls.spellcasting.spellcasting_ability.index,
+              progression,
+              cantripsKnown: perLevel(cls.index, "cantrips_known"),
+              spellsKnown: spellsKnown(cls.index),
+              preparesSpells: PREPARED_CASTERS.has(cls.index) || undefined,
+            })
           : undefined,
+      startingEquipment: startingEquipment(cls),
       features: [
         starting,
         ...(hasMulticlassing ? [multiclassing] : []),
