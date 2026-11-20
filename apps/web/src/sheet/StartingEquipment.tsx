@@ -289,9 +289,9 @@ export function StartingEquipmentForm({
  * créé sans lui ou dont l'historique a été choisi après le premier niveau.
  * On coche les provenances voulues pour ne pas reprendre deux fois la même.
  */
-export function StartingEquipmentPanel() {
+export function StartingEquipmentPanel({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
   const { character, dispatch, find } = useSheet();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [selection, setSelection] = useState<EquipmentSelection>({});
   const [excluded, setExcluded] = useState<string[]>([]);
   const all = startingSources(character.levels[0]?.class.id, character.background?.ref.id, find);

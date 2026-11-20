@@ -9,7 +9,7 @@ import { useCprSheet } from "./context.ts";
 import { ROLE_ABILITY_NAMES, ROLE_NAMES, SKILL_NAMES, STAT_NAMES } from "./labels.ts";
 
 /** Phrase lisible pour un écart aux règles de création. */
-function problemText(problem: CreationProblem): string {
+export function problemText(problem: CreationProblem): string {
   switch (problem.code) {
     case "stat-range":
       return `${STAT_NAMES[problem.stat].long} à ${problem.value} : entre 2 et 8 à la création.`;

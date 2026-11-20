@@ -10,8 +10,8 @@ import { SectionTitle } from "../../ui.tsx";
 import { useSheet } from "../context.ts";
 import { entryName } from "../labels.ts";
 
-/** Onglet des capacités : traits, aptitudes, maîtrises et octrois divers. */
-export function FeaturesTab() {
+/** Maîtrises d'armures, d'armes et d'outils, langues et autres octrois. */
+export function ProficiencySummary() {
   const { sheet, find } = useSheet();
 
   // Octrois regroupés par famille : langues, résistances, sens.
@@ -41,7 +41,7 @@ export function FeaturesTab() {
   ].filter((group) => group.values.length > 0);
 
   return (
-    <div>
+    <>
       <SectionTitle>Maîtrises et langues</SectionTitle>
       {proficiencies.length === 0 && (
         <p className="text-sm text-neutral-500">Aucune pour l'instant.</p>
@@ -54,6 +54,17 @@ export function FeaturesTab() {
           </div>
         ))}
       </dl>
+    </>
+  );
+}
+
+/** Onglet des capacités : traits, aptitudes, maîtrises et octrois divers. */
+export function FeaturesTab() {
+  const { sheet, find } = useSheet();
+
+  return (
+    <div>
+      <ProficiencySummary />
 
       <SectionTitle>Capacités et traits</SectionTitle>
       {sheet.features.length === 0 && (
