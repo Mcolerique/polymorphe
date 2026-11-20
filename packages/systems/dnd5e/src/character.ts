@@ -47,12 +47,17 @@ const itemInstanceSchema = z.object({
 });
 export type ItemInstance = z.infer<typeof itemInstanceSchema>;
 
-/** Un sort connu ou préparé, rattaché à ce qui le donne. */
+/**
+ * Un sort connu ou préparé, rattaché à ce qui le donne : une classe, un objet
+ * (baguette, anneau), un don, une race, ou une provenance libre (« bénédiction
+ * de la déesse »).
+ */
 const spellEntrySchema = z.object({
   spellRef: refSchema,
   source: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("class"), classId: z.string().min(1) }),
     z.object({ kind: z.enum(["item", "feat", "race"]), ref: refSchema }),
+    z.object({ kind: z.literal("other"), label: z.string() }),
   ]),
   prepared: z.boolean(),
 });
