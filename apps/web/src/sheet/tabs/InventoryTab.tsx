@@ -12,6 +12,7 @@ import { ContentPicker } from "../ContentPicker.tsx";
 import { useSheet } from "../context.ts";
 import { HomebrewItemForm, POUNDS_TO_KG } from "../HomebrewItemForm.tsx";
 import { entryName } from "../labels.ts";
+import { StartingEquipmentPanel } from "../StartingEquipment.tsx";
 import { DND5E_ID } from "../../workshop/labels.ts";
 
 /** Monnaies, de la plus forte à la plus faible. */
@@ -263,6 +264,7 @@ export function InventoryTab() {
       </ul>
 
       <SectionTitle>Ajouter un objet</SectionTitle>
+      <StartingEquipmentPanel />
       <ContentPicker
         type="item"
         placeholder="Chercher un objet"
