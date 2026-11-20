@@ -31,7 +31,7 @@ export type Dnd5eAction =
   // ── Identité et bases ──
   | {
       type: "setIdentity";
-      field: "name" | "portrait" | "description" | "backstory" | "notes";
+      field: keyof Dnd5eCharacter["identity"];
       value: string;
     }
   | { type: "setAbility"; ability: Ability; score: number }
