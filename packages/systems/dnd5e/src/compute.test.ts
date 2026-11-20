@@ -4,6 +4,7 @@ import { characterSchema, createCharacter, type Dnd5eCharacter } from "./charact
 import { compute } from "./compute.ts";
 import { contentEntrySchema, type Dnd5eContentInput } from "./content.ts";
 import { fun, funContent } from "./fixtures/fun.ts";
+import { maxSpellLevel, spellsToLearn } from "./progression.ts";
 import { SKILLS } from "./rules.ts";
 
 /** Recalcule la fiche de Fun après une modification du personnage. */
@@ -382,5 +383,46 @@ describe("règles hors de la fiche de Fun", () => {
     const bonusAt = (level: number) =>
       compute(withLevels({ "class:wizard": level }), pack).proficiencyBonus;
     expect([1, 4, 5, 8, 9, 13, 17, 20].map(bonusAt)).toEqual([2, 2, 3, 3, 4, 5, 6, 6]);
+  });
+});
+
+describe("sorts à apprendre", () => {
+  it("donne le plus haut niveau de sort d'une classe seule", () => {
+    expect(maxSpellLevel("full", 1)).toBe(1);
+    expect(maxSpellLevel("full", 5)).toBe(3);
+    expect(maxSpellLevel("full", 17)).toBe(9);
+    expect(maxSpellLevel("half", 1)).toBe(0);
+    expect(maxSpellLevel("half", 2)).toBe(1);
+    expect(maxSpellLevel("half", 9)).toBe(3);
+    expect(maxSpellLevel("third", 3)).toBe(1);
+    expect(maxSpellLevel("third", 7)).toBe(2);
+    expect(maxSpellLevel("third", 19)).toBe(4);
+    expect(maxSpellLevel("pact", 3)).toBe(2);
+    expect(maxSpellLevel("pact", 11)).toBe(5);
+  });
+
+  it("compte ce qui reste à apprendre d'après les tables de la classe", () => {
+    const table = (first: number, step: number) =>
+      Array.from({ length: 20 }, (_, index) => first + index * step);
+    const spellcasting = {
+      ability: "cha" as const,
+      progression: "full" as const,
+      cantripsKnown: table(2, 0),
+      spellsKnown: table(4, 1),
+    };
+    expect(spellsToLearn(spellcasting, 1, { cantrips: 0, spells: 0 })).toEqual({
+      cantrips: 2,
+      spells: 4,
+      maxLevel: 1,
+    });
+    expect(spellsToLearn(spellcasting, 3, { cantrips: 2, spells: 5 })).toEqual({
+      cantrips: 0,
+      spells: 1,
+      maxLevel: 2,
+    });
+    // Sans table (classe qui prépare dans toute sa liste), rien à apprendre.
+    expect(
+      spellsToLearn({ ability: "wis", progression: "full" }, 1, { cantrips: 9, spells: 0 }),
+    ).toEqual({ cantrips: 0, spells: 0, maxLevel: 1 });
   });
 });

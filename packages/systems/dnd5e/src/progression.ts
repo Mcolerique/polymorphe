@@ -1,9 +1,11 @@
 /**
- * Outils de la montée de niveau : prérequis et comparaison avant / après.
+ * Outils de la montée de niveau : prérequis, sorts à apprendre et comparaison
+ * avant / après.
  */
 import type { LocalizedText } from "@polymorphe/core";
 import type { Dnd5eDerived } from "./compute.ts";
-import type { Ability } from "./rules.ts";
+import type { Spellcasting } from "./content.ts";
+import { PACT_SLOTS, SPELL_SLOTS, type Ability, type CasterProgression } from "./rules.ts";
 
 /** Prérequis tels que décrits par le contenu : tous les groupes, l'un des minimums de chaque. */
 export type Prerequisites = readonly (readonly { ability: Ability; minimum: number }[])[];
@@ -93,5 +95,47 @@ export function compareSheets(before: Dnd5eDerived, after: Dnd5eDerived): SheetC
     ...(pactChanged ? { pact: { before: beforePact, after: afterPact } } : {}),
     resources,
     newFeatures: after.features.filter((feature) => !known.has(feature.id)),
+  };
+}
+
+/**
+ * Plus haut niveau de sort qu'une classe permet d'apprendre à un niveau de
+ * classe donné, comme si c'était la seule classe du personnage (règle du
+ * multiclassage pour les sorts connus). 0 : aucun sort de niveau 1 ou plus.
+ */
+export function maxSpellLevel(progression: CasterProgression, classLevel: number): number {
+  const level = Math.min(Math.max(classLevel, 0), 20);
+  if (level === 0) return 0;
+  if (progression === "pact") return PACT_SLOTS[level - 1]?.[1] ?? 0;
+  // Les demi-lanceurs et tiers de lanceur seuls arrondissent au supérieur.
+  const divisor = progression === "full" ? 1 : progression === "half" ? 2 : 3;
+  const casterLevel = level < divisor ? 0 : Math.ceil(level / divisor);
+  return SPELL_SLOTS[casterLevel - 1]?.length ?? 0;
+}
+
+/** Sorts qu'un niveau de classe permet d'apprendre, d'après les tables de la classe. */
+export type SpellsToLearn = {
+  /** Sorts mineurs encore à apprendre. */
+  cantrips: number;
+  /** Sorts de niveau 1 ou plus encore à apprendre. */
+  spells: number;
+  /** Plus haut niveau de sort accessible. */
+  maxLevel: number;
+};
+
+/**
+ * Ce qu'il reste à apprendre à un niveau de classe : l'écart entre la table
+ * de la classe et les sorts déjà rattachés à cette classe. Jamais négatif.
+ */
+export function spellsToLearn(
+  spellcasting: Spellcasting,
+  classLevel: number,
+  known: { cantrips: number; spells: number },
+): SpellsToLearn {
+  const at = (table: readonly number[] | undefined) => table?.[classLevel - 1] ?? 0;
+  return {
+    cantrips: Math.max(at(spellcasting.cantripsKnown) - known.cantrips, 0),
+    spells: Math.max(at(spellcasting.spellsKnown) - known.spells, 0),
+    maxLevel: maxSpellLevel(spellcasting.progression, classLevel),
   };
 }

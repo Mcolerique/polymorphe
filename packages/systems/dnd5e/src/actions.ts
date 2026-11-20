@@ -44,8 +44,9 @@ export type Dnd5eAction =
   | { type: "addLevel"; class: Ref; hp: LevelEntry["hp"] }
   /**
    * Montée de niveau complète, en une seule étape d'historique : le niveau,
-   * sa sous-classe éventuelle et les réponses à ses choix. Les PV actuels
-   * augmentent d'autant que le maximum.
+   * sa sous-classe éventuelle, les réponses à ses choix, les sorts appris et,
+   * au premier niveau, l'équipement de départ. Les PV actuels augmentent
+   * d'autant que le maximum.
    */
   | {
       type: "levelUp";
@@ -53,6 +54,8 @@ export type Dnd5eAction =
       hp: LevelEntry["hp"];
       subclass?: Ref;
       choices: Record<string, string[]>;
+      spells?: SpellEntry[];
+      equipment?: StartingEquipmentPick;
     }
   | { type: "removeLastLevel" }
   | { type: "setLevelHp"; index: number; hp: LevelEntry["hp"] }
@@ -60,6 +63,8 @@ export type Dnd5eAction =
   | { type: "setSubclass"; levelIndex: number; ref: Ref | null }
   // ── Inventaire ──
   | { type: "addItem"; instanceId: string; ref: Ref; quantity?: number }
+  /** Ajoute un équipement de départ choisi : ses objets et son or. */
+  | { type: "addStartingEquipment"; equipment: StartingEquipmentPick }
   | { type: "removeItem"; instanceId: string }
   | {
       type: "updateItem";
@@ -108,11 +113,36 @@ export type Dnd5eAction =
   | { type: "addSpell"; spell: SpellEntry }
   | { type: "removeSpell"; index: number }
   | { type: "setSpellPrepared"; index: number; prepared: boolean }
+  | { type: "setSpellSource"; index: number; source: SpellEntry["source"] }
   // ── Ajustements manuels ──
   | { type: "addCustomEffect"; label: string; effect: Effect }
   | { type: "removeCustomEffect"; index: number }
   /** `null` retire la valeur forcée et rend la main au calcul. */
   | { type: "setOverride"; target: string; value: number | null };
+
+/**
+ * Équipement de départ une fois les choix faits : des objets précis, chacun
+ * avec l'identifiant de son exemplaire, et de l'or.
+ */
+export type StartingEquipmentPick = {
+  items: { instanceId: string; ref: Ref; quantity: number }[];
+  gold: number;
+};
+
+/** Range un équipement de départ choisi dans l'inventaire et la bourse. */
+function addEquipment(draft: Dnd5eCharacter, equipment: StartingEquipmentPick): void {
+  for (const item of equipment.items) {
+    if (draft.inventory.some((owned) => owned.instanceId === item.instanceId)) continue;
+    draft.inventory.push({
+      instanceId: item.instanceId,
+      ref: item.ref,
+      quantity: clamp(item.quantity, 1, Number.MAX_SAFE_INTEGER),
+      equipped: false,
+      attuned: false,
+    });
+  }
+  draft.currency.gp += clamp(equipment.gold, 0, Number.MAX_SAFE_INTEGER);
+}
 
 /** Borne un entier entre un minimum et un maximum. */
 function clamp(value: number, min: number, max: number): number {
@@ -189,6 +219,13 @@ export function reduce(
           choices: action.choices,
           ...(action.subclass ? { subclass: action.subclass } : {}),
         });
+        // Un sort déjà connu n'est pas ajouté une seconde fois.
+        for (const spell of action.spells ?? []) {
+          if (!draft.spells.some((known) => known.spellRef.id === spell.spellRef.id)) {
+            draft.spells.push(spell);
+          }
+        }
+        if (action.equipment) addEquipment(draft, action.equipment);
         // Le calcul se fait sur l'état final, hors du brouillon d'Immer.
         const after = compute(current(draft), content);
         const gained = after.hpMax.total - sheet().hpMax.total;
@@ -215,6 +252,10 @@ export function reduce(
         if (action.ref) level.subclass = action.ref;
         break;
       }
+
+      case "addStartingEquipment":
+        addEquipment(draft, action.equipment);
+        break;
 
       case "addItem":
         if (draft.inventory.some((item) => item.instanceId === action.instanceId)) break;
@@ -427,6 +468,12 @@ export function reduce(
       case "setSpellPrepared": {
         const spell = draft.spells[action.index];
         if (spell) spell.prepared = action.prepared;
+        break;
+      }
+
+      case "setSpellSource": {
+        const spell = draft.spells[action.index];
+        if (spell) spell.source = action.source;
         break;
       }
 
