@@ -8,6 +8,8 @@ import {
   contentEntrySchema,
   createCharacter,
   entryAnswer,
+  EQUIPMENT_CATEGORIES,
+  inEquipmentCategory,
   meetsPrerequisites,
   reduce,
   SKILLS,
@@ -555,5 +557,43 @@ describe("inventaire : contenants et objets maison", () => {
     const old: Partial<Dnd5eCharacter> = start();
     delete old.homebrew;
     expect(characterSchema.parse(old).homebrew).toEqual([]);
+  });
+});
+
+describe("équipement de départ et sorts appris", () => {
+  const items = entries.filter((entry) => entry.type === "item");
+
+  it("ne cite que des objets du SRD, et chaque catégorie propose des objets", () => {
+    const withEquipment = entries.flatMap((entry) =>
+      (entry.type === "class" || entry.type === "background") && entry.data.startingEquipment
+        ? [entry.data.startingEquipment]
+        : [],
+    );
+    // Les douze classes et l'acolyte.
+    expect(withEquipment.length).toBe(13);
+    const lots = withEquipment.flatMap((equipment) => [
+      equipment.items,
+      ...equipment.choices.flatMap((choice) => choice.options),
+    ]);
+    for (const item of lots.flat()) {
+      if ("item" in item) expect(ids.has(item.item), item.item).toBe(true);
+    }
+    for (const category of EQUIPMENT_CATEGORIES) {
+      const found = items.filter((item) => inEquipmentCategory(item, category));
+      expect(found.length, category).toBeGreaterThan(0);
+    }
+  });
+
+  it("donne les tables de sorts des lanceurs", () => {
+    const spellcasting = (id: string) => {
+      const entry = entries.find((candidate) => candidate.id === id);
+      return entry?.type === "class" ? entry.data.spellcasting : undefined;
+    };
+    expect(spellcasting("class:bard")?.spellsKnown?.[0]).toBe(4);
+    expect(spellcasting("class:bard")?.cantripsKnown?.[0]).toBe(2);
+    expect(spellcasting("class:wizard")?.spellsKnown?.slice(0, 3)).toEqual([6, 8, 10]);
+    expect(spellcasting("class:wizard")?.preparesSpells).toBe(true);
+    expect(spellcasting("class:cleric")?.spellsKnown).toBeUndefined();
+    expect(spellcasting("class:paladin")?.cantripsKnown).toBeUndefined();
   });
 });

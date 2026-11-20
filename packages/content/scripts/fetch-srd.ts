@@ -21,6 +21,7 @@ const FILES = [
   "Equipment",
   "Feats",
   "Features",
+  "Levels",
   "Magic-Items",
   "Monsters",
   "Proficiencies",
@@ -31,10 +32,13 @@ const FILES = [
   "Traits",
 ];
 
-/** Langues à récupérer. La traduction française ne couvre ni les objets magiques ni les monstres. */
+/**
+ * Langues à récupérer. La traduction française ne couvre ni les objets
+ * magiques ni les monstres ; les tables de niveaux n'ont pas de texte.
+ */
 const LANGUAGES: Record<string, (file: string) => boolean> = {
   en: () => true,
-  "fr-FR": (file) => file !== "Magic-Items" && file !== "Monsters",
+  "fr-FR": (file) => !["Levels", "Magic-Items", "Monsters"].includes(file),
 };
 
 const cache = new URL("../.cache/5e-database/", import.meta.url);
