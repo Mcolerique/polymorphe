@@ -42,7 +42,11 @@ Le déploiement automatique n'est pas encore en place.
 Node est installé via fnm et n'est disponible que dans fish : lancer les
 commandes avec `fish -lc '…'`. À la racine : `pnpm lint`, `pnpm typecheck`,
 `pnpm test`, `pnpm build`, `pnpm dev`. Pour régénérer le contenu du SRD :
-`pnpm --filter @polymorphe/content srd:fetch` puis `srd:convert`. Après une
+`pnpm --filter @polymorphe/content srd:fetch` puis `srd:convert`. Les textes
+français des monstres et objets magiques (`packages/content/sources/`) se
+régénèrent depuis les PDF officiels du SRD 5.1 (anglais puis français) avec
+`pnpm --filter @polymorphe/content srd:extract-fr <srd-en.pdf> <srd-fr.pdf>`
+(demande `pdftotext`). Après une
 modification du schéma de base (`apps/api/src/db/schema.ts`) :
 `pnpm --filter @polymorphe/api db:generate`. En développement, la base est un
 PGlite dans `apps/api/.data/` (non versionné) ; une seule instance de l'API
