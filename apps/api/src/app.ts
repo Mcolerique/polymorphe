@@ -195,24 +195,43 @@ export function createApp(db: Database) {
         return c.json({ characters: list });
       })
 
-      .post("/characters", zValidator("json", z.object({ systemId: z.string() })), async (c) => {
-        const system = systems.get(c.req.valid("json").systemId);
-        if (!system) return c.json(error("unknown-system", "Système de jeu inconnu."), 400);
-        const data = system.create();
-        const [created] = await db
-          .insert(characters)
-          .values({
-            ownerId: c.get("userId"),
-            systemId: system.id,
-            schemaVersion: system.schemaVersion,
-            name: system.nameOf(data),
-            data,
-          })
-          .returning(characterColumns);
-        if (!created) throw new Error("La création du personnage n'a rien renvoyé");
-        await remember(created.id, created.revision, created.data);
-        return c.json({ character: created }, 201);
-      })
+      // Création d'un personnage : vierge, ou déjà rempli par l'assistant de création.
+      .post(
+        "/characters",
+        zValidator("json", z.object({ systemId: z.string(), data: z.unknown().optional() })),
+        async (c) => {
+          const body = c.req.valid("json");
+          const system = systems.get(body.systemId);
+          if (!system) return c.json(error("unknown-system", "Système de jeu inconnu."), 400);
+          let data = system.create();
+          if (body.data !== undefined) {
+            const parsed = system.schema.safeParse(body.data);
+            if (!parsed.success) {
+              return c.json(
+                {
+                  ...error("invalid-character", "Personnage invalide."),
+                  issues: parsed.error.issues,
+                },
+                400,
+              );
+            }
+            data = parsed.data;
+          }
+          const [created] = await db
+            .insert(characters)
+            .values({
+              ownerId: c.get("userId"),
+              systemId: system.id,
+              schemaVersion: system.schemaVersion,
+              name: system.nameOf(data),
+              data,
+            })
+            .returning(characterColumns);
+          if (!created) throw new Error("La création du personnage n'a rien renvoyé");
+          await remember(created.id, created.revision, created.data);
+          return c.json({ character: created }, 201);
+        },
+      )
 
       .get("/characters/:id", idParam, async (c) => {
         const character = await find(c.req.valid("param").id, c.get("userId"));

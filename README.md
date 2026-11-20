@@ -33,6 +33,9 @@ fiche guide sans bloquer : un choix hors des règles est signalé, jamais refus�
   valeur.
 - **Annulation** (Ctrl+Z / Ctrl+Maj+Z) et **sauvegarde automatique**, avec
   détection des modifications faites dans un autre onglet.
+- **Création guidée** : un assistant par système, étape par étape (race,
+  classe, historique, caractéristiques, maîtrises, sorts, équipement… pour
+  D&D 5e), le personnage restant modifiable ensuite sur sa fiche.
 - **Progression assistée** : montée de niveau pas à pas en D&D 5e, achats en
   points d'amélioration pour Cyberpunk RED, évolutions pour Avatar Legends.
 - **Inventaire** : contenants, objets équipés, objets maison créés à la volée

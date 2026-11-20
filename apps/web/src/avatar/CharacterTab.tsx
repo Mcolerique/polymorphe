@@ -15,7 +15,11 @@ const LINES = [
   { field: "fightingStyle", label: "Style de combat" },
 ] as const;
 
-export function CharacterTab() {
+/**
+ * `trainings` à faux masque l'entraînement : l'assistant de création le
+ * demande déjà à l'étape des techniques.
+ */
+export function CharacterTab({ trainings = true }: { trainings?: boolean }) {
   const { character, find, dispatch } = useAvatarSheet();
   const entry = character.playbook ? find(character.playbook.id) : undefined;
   const playbook = entry?.type === "playbook" ? entry.data : undefined;
@@ -39,21 +43,25 @@ export function CharacterTab() {
         ))}
       </div>
 
-      <SectionTitle>Entraînement</SectionTitle>
-      <div className="grid grid-cols-2 gap-x-3 text-sm sm:grid-cols-3">
-        {TRAININGS.map((training) => (
-          <label key={training} className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={character.trainings.includes(training)}
-              onChange={(event) =>
-                dispatch({ type: "toggleTraining", training, active: event.target.checked })
-              }
-            />
-            {TRAINING_NAMES[training]}
-          </label>
-        ))}
-      </div>
+      {trainings && (
+        <>
+          <SectionTitle>Entraînement</SectionTitle>
+          <div className="grid grid-cols-2 gap-x-3 text-sm sm:grid-cols-3">
+            {TRAININGS.map((training) => (
+              <label key={training} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={character.trainings.includes(training)}
+                  onChange={(event) =>
+                    dispatch({ type: "toggleTraining", training, active: event.target.checked })
+                  }
+                />
+                {TRAINING_NAMES[training]}
+              </label>
+            ))}
+          </div>
+        </>
+      )}
 
       <SectionTitle>Attitude</SectionTitle>
       <CommitInput

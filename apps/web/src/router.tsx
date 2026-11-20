@@ -20,6 +20,7 @@ import {
 } from "./pages/AuthPages.tsx";
 import { adminLoader, protectedLoader, ProtectedLayout } from "./session.tsx";
 import { characterLoader, CharacterPage } from "./pages/CharacterPage.tsx";
+import { creationLoader, CreationPage } from "./pages/CreationPage.tsx";
 import { editEntryLoader, newEntryLoader, WorkshopEditor } from "./workshop/WorkshopEditor.tsx";
 import { entryLoader, WorkshopEntryPage } from "./workshop/WorkshopEntryPage.tsx";
 import { ImportPage } from "./workshop/ImportPage.tsx";
@@ -76,6 +77,12 @@ export const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       { path: "/", element: <HomePage />, loader: homeLoader, errorElement: <ErrorPage /> },
+      {
+        path: "/characters/new/:systemId",
+        element: <CreationPage />,
+        loader: creationLoader,
+        errorElement: <ErrorPage />,
+      },
       {
         path: "/characters/:id",
         element: <CharacterPage />,

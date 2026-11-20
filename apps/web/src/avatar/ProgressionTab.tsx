@@ -18,7 +18,7 @@ import { useAvatarSheet } from "./context.ts";
 import { ADVANCEMENT_NAMES, GROWTH_QUESTIONS, STAT_NAMES } from "./labels.ts";
 
 /** Phrase lisible pour un écart aux règles de création. */
-function problemText(problem: CreationProblem): string {
+export function problemText(problem: CreationProblem): string {
   switch (problem.code) {
     case "no-playbook":
       return "Aucun livret choisi.";
