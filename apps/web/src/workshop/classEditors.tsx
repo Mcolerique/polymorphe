@@ -17,6 +17,11 @@ import { ABILITY_NAMES, localize } from "../i18n.ts";
 import { Button, Select } from "../ui.tsx";
 import { field, frenchText, Row, TextArea } from "./editors.tsx";
 import { FeaturesEditor } from "./FeaturesEditor.tsx";
+import {
+  StartingEquipmentEditor,
+  StartingEquipmentSummary,
+  type ItemOption,
+} from "./StartingEquipmentEditor.tsx";
 
 export type ClassData = EntryOf<"class">["data"];
 /** Ce qu'une sous-classe hérite de sa classe parente. */
@@ -69,6 +74,108 @@ export function blankSubclass(): SubclassData {
   return { classId: "", features: [] };
 }
 
+/** Une valeur par niveau de classe, de 1 à 20. */
+function PerLevelField({
+  label,
+  hint,
+  value,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  value: readonly number[] | undefined;
+  onChange(value: number[] | undefined): void;
+}) {
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={value !== undefined}
+          // Une table neuve part de zéro à chaque niveau.
+          onChange={(event) => onChange(event.target.checked ? Array(20).fill(0) : undefined)}
+        />
+        <span className="text-neutral-600">{label}</span>
+      </label>
+      <p className="pl-6 text-xs text-neutral-500">{hint}</p>
+      {value && (
+        <div className="flex flex-wrap gap-1 pl-6">
+          {value.map((count, index) => (
+            <label key={index} className="flex flex-col items-center text-xs text-neutral-500">
+              {index + 1}
+              <input
+                type="number"
+                min={0}
+                aria-label={`${label}, niveau ${index + 1}`}
+                className={`${field} w-11 px-1 text-right`}
+                value={count}
+                onChange={(event) =>
+                  onChange(
+                    value.map((other, at) =>
+                      at === index
+                        ? Math.max(Math.trunc(Number(event.target.value) || 0), 0)
+                        : other,
+                    ),
+                  )
+                }
+              />
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Tables d'apprentissage des sorts : sorts mineurs et sorts appris par niveau,
+ * et préparation quotidienne. Elles servent au choix des sorts à la montée de
+ * niveau.
+ */
+function SpellTables({
+  value,
+  onChange,
+}: {
+  value: Spellcasting;
+  onChange(value: Spellcasting): void;
+}) {
+  /** Remplace un champ facultatif, ou le retire s'il devient vide. */
+  const setField = <Key extends "cantripsKnown" | "spellsKnown" | "preparesSpells">(
+    key: Key,
+    next: Spellcasting[Key] | undefined,
+  ) => {
+    const copy = { ...value };
+    if (next === undefined) delete copy[key];
+    else copy[key] = next;
+    onChange(copy);
+  };
+  return (
+    <div className="flex flex-col gap-2 pl-4">
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={Boolean(value.preparesSpells)}
+          onChange={(event) => setField("preparesSpells", event.target.checked || undefined)}
+        />
+        <span className="text-neutral-600">Prépare ses sorts chaque jour</span>
+        <span className="text-xs text-neutral-500">(clerc, druide, magicien, paladin)</span>
+      </label>
+      <PerLevelField
+        label="Sorts mineurs connus"
+        hint="par niveau de classe"
+        value={value.cantripsKnown}
+        onChange={(table) => setField("cantripsKnown", table)}
+      />
+      <PerLevelField
+        label="Sorts appris"
+        hint="sorts connus, ou inscrits au grimoire ; sans table, la classe prépare dans toute sa liste"
+        value={value.spellsKnown}
+        onChange={(table) => setField("spellsKnown", table)}
+      />
+    </div>
+  );
+}
+
 /** Choix de la magie : aucune, ou une caractéristique et une progression. */
 function SpellcastingField({
   value,
@@ -87,6 +194,8 @@ function SpellcastingField({
           onChange(
             progression
               ? {
+                  // Les tables de sorts sont gardées quand la progression change.
+                  ...value,
                   ability: value?.ability ?? "int",
                   progression: progression as CasterProgression,
                 }
@@ -107,6 +216,22 @@ function SpellcastingField({
         />
       )}
     </Row>
+  );
+}
+
+/** La magie et, si la classe en a, ses tables d'apprentissage des sorts. */
+function MagicFields({
+  value,
+  onChange,
+}: {
+  value: Spellcasting | undefined;
+  onChange(value: Spellcasting | undefined): void;
+}) {
+  return (
+    <>
+      <SpellcastingField value={value} onChange={onChange} />
+      {value && <SpellTables value={value} onChange={onChange} />}
+    </>
   );
 }
 
@@ -205,9 +330,12 @@ export function PrerequisitesField({
 export function ClassEditor({
   data,
   onChange,
+  items,
 }: {
   data: ClassData;
   onChange(data: ClassData): void;
+  /** Objets ordinaires du contenu, pour l'équipement de départ. */
+  items: readonly ItemOption[];
 }) {
   const set = (changes: Partial<ClassData>) => onChange({ ...data, ...changes });
   return (
@@ -220,10 +348,7 @@ export function ClassEditor({
           options={HIT_DICE.map((faces) => ({ value: String(faces), label: `d${faces}` }))}
         />
       </Row>
-      <SpellcastingField
-        value={data.spellcasting}
-        onChange={(spellcasting) => set({ spellcasting })}
-      />
+      <MagicFields value={data.spellcasting} onChange={(spellcasting) => set({ spellcasting })} />
       <Row label="Sous-classe choisie au niveau">
         <input
           type="number"
@@ -245,6 +370,15 @@ export function ClassEditor({
       <PrerequisitesField
         value={data.multiclassPrerequisites}
         onChange={(multiclassPrerequisites) => set({ multiclassPrerequisites })}
+      />
+      <p className="text-sm font-medium">Équipement de départ</p>
+      <p className="-mt-2 text-xs text-neutral-500">
+        Reçu quand c'est la première classe du personnage, à son premier niveau.
+      </p>
+      <StartingEquipmentEditor
+        value={data.startingEquipment}
+        onChange={(startingEquipment) => set({ startingEquipment })}
+        items={items}
       />
       <p className="text-sm font-medium">Aptitudes de classe</p>
       <p className="text-xs text-neutral-500">
@@ -329,7 +463,7 @@ export function SubclassEditor({
         </Row>
       ) : (
         <>
-          <SpellcastingField
+          <MagicFields
             value={data.spellcasting}
             onChange={(spellcasting) => set({ spellcasting })}
           />
@@ -406,6 +540,10 @@ export function ClassDetails({ data }: { data: ClassData }) {
           Multiclassage : {prerequisitesText(data.multiclassPrerequisites)}
         </p>
       )}
+      {data.spellcasting?.preparesSpells && (
+        <p className="text-sm text-neutral-600">Prépare ses sorts chaque jour.</p>
+      )}
+      <StartingEquipmentSummary value={data.startingEquipment} />
       <FeatureList features={data.features} />
     </>
   );

@@ -14,6 +14,11 @@ import { PrerequisitesField, prerequisitesText } from "./classEditors.tsx";
 import { FeatureList } from "./dnd5eDetails.tsx";
 import { frenchText, TextArea } from "./editors.tsx";
 import { FeaturesEditor } from "./FeaturesEditor.tsx";
+import {
+  StartingEquipmentEditor,
+  StartingEquipmentSummary,
+  type ItemOption,
+} from "./StartingEquipmentEditor.tsx";
 
 export type FeatData = EntryOf<"feat">["data"];
 export type BackgroundData = EntryOf<"background">["data"];
@@ -89,14 +94,23 @@ export function FeatEditor({ data, onChange }: { data: FeatData; onChange(data: 
 export function BackgroundEditor({
   data,
   onChange,
+  items,
 }: {
   data: BackgroundData;
   onChange(data: BackgroundData): void;
+  /** Objets ordinaires du contenu, pour l'équipement de départ. */
+  items: readonly ItemOption[];
 }) {
   const set = (changes: Partial<BackgroundData>) => onChange({ ...data, ...changes });
   return (
     <div className="flex flex-col gap-3">
       <Description value={data.description} onChange={(description) => set({ description })} />
+      <p className="text-sm font-medium">Équipement de départ</p>
+      <StartingEquipmentEditor
+        value={data.startingEquipment}
+        onChange={(startingEquipment) => set({ startingEquipment })}
+        items={items}
+      />
       <p className="text-sm font-medium">Capacités de l'historique</p>
       <p className="text-xs text-neutral-500">
         Les maîtrises se donnent par des effets (compétences imposées) ou par des choix (langues au
@@ -142,6 +156,7 @@ export function BackgroundDetails({ data }: { data: BackgroundData }) {
   return (
     <>
       <DescriptionText value={data.description} />
+      <StartingEquipmentSummary value={data.startingEquipment} />
       <FeatureList features={data.features} />
     </>
   );
