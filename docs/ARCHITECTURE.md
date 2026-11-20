@@ -267,10 +267,22 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   Sorts, Inventaire, Capacités, Construction, Notes.
 - Cliquer une valeur calculée ouvre le détail de son calcul et permet de la
   forcer.
-- Montée de niveau : un assistant en trois étapes (classe et points de vie,
-  choix du niveau, récapitulatif) travaille sur un brouillon et applique une
+- Montée de niveau : un assistant (classe et points de vie, choix du niveau,
+  sorts, équipement, récapitulatif) travaille sur un brouillon et applique une
   seule action `levelUp`. Les prérequis de multiclassage et de dons sont
   signalés sans bloquer.
+  - Sorts : pour une classe de lanceur, le nombre de sorts mineurs et de sorts
+    à apprendre vient des tables de la classe (`cantripsKnown`, `spellsKnown`)
+    moins les sorts déjà rattachés à la classe ; seuls les sorts de sa liste,
+    d'un niveau accessible à ce niveau de classe, sont proposés. Une classe qui
+    prépare ses sorts dans toute sa liste (clerc) n'apprend que ses sorts
+    mineurs. Dépasser le nombre prévu est signalé, pas interdit.
+  - Équipement : au premier niveau du personnage, les lots de la classe et de
+    l'historique (`startingEquipment`), avec les objets à choisir dans une
+    catégorie (« une arme de guerre »). L'onglet Inventaire permet de l'ajouter
+    plus tard (historique choisi après coup).
+- Chaque sort connu a une provenance : une classe, un objet de l'inventaire, ou
+  un texte libre ; elle se change depuis l'onglet Sorts.
 - L'interface est en français. Les identifiants du moteur et du contenu sont
   traduits dans `apps/web/src/i18n.ts`.
 
