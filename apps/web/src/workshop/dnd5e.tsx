@@ -42,6 +42,7 @@ import {
   type FeatData,
 } from "./featEditors.tsx";
 import { featureProblems } from "./FeaturesEditor.tsx";
+import { startingEquipmentProblems } from "./StartingEquipmentEditor.tsx";
 import { DND5E_ID, TYPE_NAMES } from "./labels.ts";
 import {
   blankMonster,
@@ -70,6 +71,8 @@ type Options = {
   races: Option[];
   /** Ce que l'éditeur de sous-classes doit savoir de chaque classe. */
   classInfo: Record<string, ParentClass>;
+  /** Objets ordinaires (non magiques), pour l'équipement de départ. */
+  items: Option[];
 };
 
 /** Options d'une liste déroulante pour les entrées d'un type du contenu. */
@@ -93,7 +96,7 @@ function Editor({
   onChange(data: unknown): void;
   options: unknown;
 }) {
-  const { classes, races, classInfo } = options as Options;
+  const { classes, races, classInfo, items } = options as Options;
   if (type === "spell") {
     return <SpellEditor data={data as SpellData} onChange={onChange} classes={classes} />;
   }
@@ -101,7 +104,9 @@ function Editor({
   if (type === "subrace") {
     return <SubraceEditor data={data as SubraceData} onChange={onChange} races={races} />;
   }
-  if (type === "class") return <ClassEditor data={data as ClassData} onChange={onChange} />;
+  if (type === "class") {
+    return <ClassEditor data={data as ClassData} onChange={onChange} items={items} />;
+  }
   if (type === "subclass") {
     return (
       <SubclassEditor
@@ -113,7 +118,7 @@ function Editor({
     );
   }
   if (type === "background") {
-    return <BackgroundEditor data={data as BackgroundData} onChange={onChange} />;
+    return <BackgroundEditor data={data as BackgroundData} onChange={onChange} items={items} />;
   }
   if (type === "feat") return <FeatEditor data={data as FeatData} onChange={onChange} />;
   if (type === "monster") return <MonsterEditor data={data as MonsterData} onChange={onChange} />;
@@ -234,7 +239,11 @@ export const dnd5eWorkshop: WorkshopModule = {
         ...(entry.data.spellcasting && { spellcasting: entry.data.spellcasting }),
       };
     }
-    return { classes, races, classInfo };
+    const items = content
+      .filter((entry) => entry.type === "item" && !entry.data.rarity)
+      .map((entry) => ({ value: entry.id, label: localize(entry.name) }))
+      .sort((a, b) => a.label.localeCompare(b.label, "fr"));
+    return { classes, races, classInfo, items };
   },
 
   Editor,
@@ -254,12 +263,24 @@ export const dnd5eWorkshop: WorkshopModule = {
         ...(subrace.raceId ? [] : ["Choisissez la race parente."]),
       ];
     }
-    if (type === "class") return featureProblems((data as ClassData).features);
+    if (type === "class") {
+      const cls = data as ClassData;
+      return [
+        ...featureProblems(cls.features),
+        ...startingEquipmentProblems(cls.startingEquipment),
+      ];
+    }
     if (type === "subclass") {
       const subclass = data as SubclassData;
       return [...featureProblems(subclass.features), ...subclassProblems(subclass)];
     }
-    if (type === "background") return featureProblems((data as BackgroundData).features);
+    if (type === "background") {
+      const background = data as BackgroundData;
+      return [
+        ...featureProblems(background.features),
+        ...startingEquipmentProblems(background.startingEquipment),
+      ];
+    }
     if (type === "feat") {
       const feat = data as FeatData;
       return [...featureProblems(feat.features), ...featProblems(feat)];
