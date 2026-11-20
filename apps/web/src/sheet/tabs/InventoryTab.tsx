@@ -213,7 +213,11 @@ function PublishButton({ entryId }: { entryId: string }) {
   );
 }
 
-export function InventoryTab() {
+/**
+ * L'inventaire. `startingOpen` ouvre d'emblée l'équipement de départ (étape
+ * Équipement de l'assistant de création).
+ */
+export function InventoryTab({ startingOpen = false }: { startingOpen?: boolean }) {
   const { character, sheet, dispatch } = useSheet();
   // `null` : formulaire fermé ; `""` : création ; sinon l'objet maison modifié.
   const [editing, setEditing] = useState<string | null>(null);
@@ -264,7 +268,7 @@ export function InventoryTab() {
       </ul>
 
       <SectionTitle>Ajouter un objet</SectionTitle>
-      <StartingEquipmentPanel />
+      <StartingEquipmentPanel initiallyOpen={startingOpen} />
       <ContentPicker
         type="item"
         placeholder="Chercher un objet"

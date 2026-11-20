@@ -14,7 +14,7 @@ import {
   scoresOf,
   type OfferedChoice,
 } from "@polymorphe/dnd5e";
-import { localize, optionLabel } from "../i18n.ts";
+import { LANGUAGE_NAMES, localize, optionLabel } from "../i18n.ts";
 import { CommitInput, cx, Select } from "../ui.tsx";
 import { useSheet } from "./context.ts";
 import { entryName, sourceLabel } from "./labels.ts";
@@ -41,6 +41,22 @@ function choiceHint(offered: OfferedChoice): string {
   return "";
 }
 
+/**
+ * Choix de langues sans liste d'options (« deux langues au choix ») : on
+ * propose toutes les langues connues plutôt qu'une saisie libre.
+ */
+function isOpenLanguageChoice(offered: OfferedChoice): boolean {
+  const { choice } = offered;
+  const [effect] = choice.effects;
+  return (
+    !choice.options &&
+    !choice.entryType &&
+    !choice.features &&
+    effect?.type === "grant" &&
+    effect.kind === "language"
+  );
+}
+
 /** Les options proposées pour un choix, avec leur libellé. */
 function useOptions(offered: OfferedChoice): { value: string; label: string }[] {
   const { entries, find, sheet } = useSheet();
@@ -59,6 +75,10 @@ function useOptions(offered: OfferedChoice): { value: string; label: string }[] 
           label: `${localize(entry.name)}${unmet ? " (prérequis non remplis)" : ""}`,
         };
       });
+  }
+
+  if (isOpenLanguageChoice(offered)) {
+    return Object.entries(LANGUAGE_NAMES).map(([value, label]) => ({ value, label }));
   }
 
   // Options à effets : leur nom est porté par la capacité de l'option.
@@ -129,7 +149,12 @@ export function ChoiceEditor({
         {Array.from({ length: choice.count }, (_, slot) => {
           const current = values[slot] ?? "";
           // Sans liste d'options ni contenu à choisir, la saisie est libre.
-          if (!choice.options && !choice.entryType && !choice.features) {
+          if (
+            !choice.options &&
+            !choice.entryType &&
+            !choice.features &&
+            !isOpenLanguageChoice(offered)
+          ) {
             return (
               <CommitInput
                 key={slot}

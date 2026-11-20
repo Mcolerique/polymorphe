@@ -143,11 +143,14 @@ export function SpellChoice({
 }) {
   const { character, entries } = useSheet();
   const known = new Set(character.spells.map((spell) => spell.spellRef.id));
-  // Sorts de la liste de la classe que le personnage ne connaît pas encore.
+  // Sorts de la liste de la classe que le personnage ne connaît pas encore,
+  // plus ceux déjà cochés (l'assistant de création les ajoute au fur et à mesure).
   const candidates = entries
     .filter(
       (entry): entry is SpellEntry =>
-        entry.type === "spell" && entry.data.classes.includes(classId) && !known.has(entry.id),
+        entry.type === "spell" &&
+        entry.data.classes.includes(classId) &&
+        (!known.has(entry.id) || chosen.includes(entry.id)),
     )
     .sort(
       (a, b) =>
