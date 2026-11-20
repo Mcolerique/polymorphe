@@ -18,10 +18,8 @@ export function HomePage() {
   // Choix du système, ouvert par « Créer un personnage » quand il y en a plusieurs.
   const [choosing, setChoosing] = useState(false);
 
-  const create = async (systemId: string) => {
-    const character = await api.createCharacter(systemId);
-    await navigate(`/characters/${character.id}`);
-  };
+  // La création passe par l'assistant du système.
+  const create = (systemId: string) => navigate(`/characters/new/${systemId}`);
 
   const remove = async (character: CharacterSummary) => {
     const name = character.name || "ce personnage sans nom";
