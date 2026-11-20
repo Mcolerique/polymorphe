@@ -264,9 +264,11 @@ export const api = {
     return characters;
   },
 
-  async createCharacter(systemId: string): Promise<StoredCharacter> {
+  /** Crée un personnage : vierge, ou avec les données remplies par l'assistant de création. */
+  async createCharacter(systemId: string, data?: unknown): Promise<StoredCharacter> {
     const { character } = await request<{ character: StoredCharacter }>("POST", "/characters", {
       systemId,
+      ...(data !== undefined && { data }),
     });
     return character;
   },
