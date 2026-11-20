@@ -2,8 +2,11 @@
  * Convertit les données de 5e-database (dans `.cache/`) vers le format de
  * contenu de Polymorphe, et écrit le résultat dans `data/dnd5e-srd/`.
  *
- * - Les noms et descriptions sont repris en anglais et, quand la source en a
- *   une, en traduction française.
+ * - Les noms et descriptions sont repris en anglais et en français. Le
+ *   français vient de 5e-database ou, à défaut (monstres, objets magiques),
+ *   du SRD 5.1 officiel en français extrait par `extract-srd-fr.ts`.
+ * - Les capacités sans texte dans la source (maîtrises, augmentations de
+ *   caractéristiques) reçoivent une description tirée de leurs effets.
  * - Les maîtrises, bonus de caractéristique, langues et choix sont convertis
  *   en effets. Les autres effets mécaniques viennent de `srd-effects.ts`.
  * - Chaque entrée produite est validée par le schéma du système : une erreur
@@ -54,10 +57,20 @@ function french(file: string): Map<string, Raw> {
   }
 }
 
-/** Assemble un texte localisé. Le français n'est gardé que s'il existe et diffère de l'anglais. */
+/** Assemble un texte localisé. Le français est gardé dès qu'il existe, même identique. */
 function text(en: string, fr?: string): LocalizedText {
-  return fr && fr !== en ? { en, fr } : { en };
+  return fr ? { en, fr } : { en };
 }
+
+/**
+ * Textes français que 5e-database n'a pas, tirés du SRD 5.1 officiel en
+ * français (licence CC-BY-4.0) par `extract-srd-fr.ts`.
+ */
+const SRD_FR: {
+  monsters: Record<string, Raw>;
+  magicItems: Record<string, Raw>;
+  features: Record<string, Raw>;
+} = JSON.parse(readFileSync(new URL("../sources/srd-5.1-fr.json", import.meta.url), "utf8"));
 
 /** Réunit des paragraphes en un seul texte. */
 function paragraphs(value: unknown): string | undefined {
@@ -117,6 +130,111 @@ for (const proficiency of english("Proficiencies")) {
       targets = [`tool:${reference}`];
   }
   proficiencyTargets.set(proficiency.index, targets);
+}
+
+// ─── Descriptions tirées des effets ──────────────────────────────────────────
+
+/** Noms des caractéristiques. */
+const ABILITY_NAMES: Record<string, LocalizedText> = {
+  str: { en: "Strength", fr: "Force" },
+  dex: { en: "Dexterity", fr: "Dextérité" },
+  con: { en: "Constitution", fr: "Constitution" },
+  int: { en: "Intelligence", fr: "Intelligence" },
+  wis: { en: "Wisdom", fr: "Sagesse" },
+  cha: { en: "Charisma", fr: "Charisme" },
+};
+
+/** Nom lisible de chaque cible de maîtrise, tiré des noms de la source. */
+const proficiencyNames = new Map<string, LocalizedText>();
+{
+  const frenchProficiencies = french("Proficiencies");
+  for (const proficiency of english("Proficiencies")) {
+    const fr = frenchProficiencies.get(proficiency.index)?.name ?? proficiency.name;
+    // « Skill: Acrobatics » / « Compétence : Acrobaties » : le préfixe est superflu.
+    const strip = (name: string) => name.replace(/^(Skill|Compétence)\s*:\s*/, "");
+    for (const target of proficiencyTargets.get(proficiency.index) ?? []) {
+      if (target.startsWith("save:")) {
+        const ability = ABILITY_NAMES[target.slice(5)];
+        if (ability) proficiencyNames.set(target, ability);
+      } else if (!proficiencyNames.has(target)) {
+        proficiencyNames.set(target, { en: strip(proficiency.name), fr: strip(fr) });
+      }
+    }
+  }
+}
+
+/** Libellé d'une cible de maîtrise, ou d'une caractéristique. */
+function labelOf(target: string, language: "en" | "fr"): string {
+  const ability = ABILITY_NAMES[target];
+  if (ability) return ability[language] ?? ability.en;
+  const name = proficiencyNames.get(target);
+  return name ? (name[language] ?? name.en) : target.replace(/^\w+:/, "");
+}
+
+/**
+ * Description d'une capacité sans texte dans la source, rédigée à partir de
+ * ses effets et de ses choix : maîtrises, jets de sauvegarde, bonus de
+ * caractéristique, langues.
+ */
+function describeEffects(
+  effects: FeatureInput["effects"] = [],
+  choices: ChoiceInput[] = [],
+): LocalizedText | undefined {
+  const lines = (language: "en" | "fr"): string[] => {
+    const en = language === "en";
+    const result: string[] = [];
+    const proficiencies = (effects ?? []).flatMap((effect) =>
+      effect.type === "proficiency" && !effect.target.startsWith("save:") ? [effect.target] : [],
+    );
+    const saves = (effects ?? []).flatMap((effect) =>
+      effect.type === "proficiency" && effect.target.startsWith("save:") ? [effect.target] : [],
+    );
+    const bonuses = (effects ?? []).flatMap((effect) =>
+      effect.type === "bonus" && effect.target.startsWith("ability:")
+        ? [`${labelOf(effect.target.slice(8), language)} +${effect.value}`]
+        : [],
+    );
+    if (proficiencies.length > 0) {
+      const names = proficiencies.map((target) => labelOf(target, language)).join(", ");
+      result.push(en ? `Proficiencies: ${names}.` : `Maîtrises : ${names}.`);
+    }
+    if (saves.length > 0) {
+      const names = saves.map((target) => labelOf(target, language)).join(", ");
+      result.push(en ? `Saving throws: ${names}.` : `Jets de sauvegarde : ${names}.`);
+    }
+    if (bonuses.length > 0) {
+      result.push(
+        en ? `Ability scores: ${bonuses.join(", ")}.` : `Caractéristiques : ${bonuses.join(", ")}.`,
+      );
+    }
+    for (const choice of choices) {
+      const effect = choice.effects?.[0];
+      const options = (choice.options ?? []).map((option) => labelOf(option, language));
+      const list = options.length > 0 ? ` ${options.join(", ")}` : "";
+      if (effect?.type === "grant" && effect.kind === "language") {
+        result.push(
+          en
+            ? `Choose ${choice.count} language(s)${list ? ` from${list}` : ""}.`
+            : `${choice.count} langue(s) au choix${list ? ` parmi${list}` : ""}.`,
+        );
+      } else if (effect?.type === "bonus") {
+        result.push(
+          en
+            ? `+${effect.value} to ${choice.count} ability score(s) of your choice${list ? `:${list}` : ""}.`
+            : `+${effect.value} à ${choice.count} caractéristique(s) au choix${list ? ` :${list}` : ""}.`,
+        );
+      } else if (effect?.type === "proficiency") {
+        result.push(
+          en
+            ? `Choose ${choice.count}${list ? ` from${list}` : ""}.`
+            : `${choice.count} au choix${list ? ` parmi${list}` : ""}.`,
+        );
+      }
+    }
+    return result;
+  };
+  const en = lines("en");
+  return en.length > 0 ? { en: en.join("\n\n"), fr: lines("fr").join("\n\n") } : undefined;
 }
 
 /** Effets de maîtrise pour une liste de maîtrises de la source. */
@@ -262,13 +380,15 @@ function abilityScoreFeature(entry: Raw): FeatureInput | undefined {
   return {
     id: "ability-scores",
     name: text("Ability Score Increase", "Augmentation de caractéristiques"),
+    description: describeEffects(effects, choices),
     effects,
     choices,
   };
 }
 
 /** Convertit une aptitude de classe ou de sous-classe. */
-function classFeature(feature: Raw, translated?: Raw): FeatureInput {
+function classFeature(feature: Raw, fromSource?: Raw): FeatureInput {
+  const translated = fromSource ?? SRD_FR.features[feature.index];
   const choices: ChoiceInput[] = [];
   const specific: Raw = feature.feature_specific ?? {};
   if (specific.expertise_options) {
@@ -383,6 +503,13 @@ for (const race of english("Races")) {
     revision: REVISION,
     name: nameOf(race, translated),
     data: {
+      // La source n'a pas de présentation : âge, alignement et taille en tiennent lieu.
+      description: text(
+        [race.age, race.alignment, race.size_description].filter(Boolean).join("\n\n"),
+        [translated?.age, translated?.alignment, translated?.size_description]
+          .filter(Boolean)
+          .join("\n\n") || undefined,
+      ),
       speed: race.speed,
       size: kebab(race.size),
       features: [
@@ -419,14 +546,17 @@ for (const subrace of english("Subraces")) {
 const backgroundsFr = french("Backgrounds");
 for (const background of english("Backgrounds")) {
   const translated = backgroundsFr.get(background.index);
+  const backgroundEffects = proficiencyEffects(background.starting_proficiencies ?? []);
+  const backgroundChoices = background.language_options
+    ? [languageChoice(background.language_options, "languages")]
+    : [];
   const features: FeatureInput[] = [
     {
       id: "proficiencies",
       name: text("Proficiencies", "Maîtrises"),
-      effects: proficiencyEffects(background.starting_proficiencies ?? []),
-      choices: background.language_options
-        ? [languageChoice(background.language_options, "languages")]
-        : [],
+      description: describeEffects(backgroundEffects, backgroundChoices),
+      effects: backgroundEffects,
+      choices: backgroundChoices,
     },
   ];
   if (background.feature) {
@@ -471,24 +601,33 @@ for (const cls of english("Classes")) {
   const progression = PROGRESSIONS[cls.index];
 
   // Maîtrises de départ : accordées seulement si c'est la première classe.
+  const startingEffects = proficiencyEffects([
+    ...(cls.proficiencies ?? []),
+    ...(cls.saving_throws ?? []),
+  ]);
+  const startingChoices = (cls.proficiency_choices ?? []).map((choice: Raw, index: number) =>
+    proficiencyChoice(choice, `proficiencies-${index + 1}`),
+  );
   const starting: FeatureInput = {
     id: "starting-proficiencies",
     name: text("Proficiencies", "Maîtrises"),
+    description: describeEffects(startingEffects, startingChoices),
     only: "starting",
-    effects: proficiencyEffects([...(cls.proficiencies ?? []), ...(cls.saving_throws ?? [])]),
-    choices: (cls.proficiency_choices ?? []).map((choice: Raw, index: number) =>
-      proficiencyChoice(choice, `proficiencies-${index + 1}`),
-    ),
+    effects: startingEffects,
+    choices: startingChoices,
   };
   // Maîtrises réduites quand la classe est prise en multiclassage.
+  const multiclassEffects = proficiencyEffects(multiclass.proficiencies ?? []);
+  const multiclassChoices = (multiclass.proficiency_choices ?? []).map(
+    (choice: Raw, index: number) => proficiencyChoice(choice, `proficiencies-${index + 1}`),
+  );
   const multiclassing: FeatureInput = {
     id: "multiclass-proficiencies",
     name: text("Multiclass Proficiencies", "Maîtrises de multiclassage"),
+    description: describeEffects(multiclassEffects, multiclassChoices),
     only: "multiclass",
-    effects: proficiencyEffects(multiclass.proficiencies ?? []),
-    choices: (multiclass.proficiency_choices ?? []).map((choice: Raw, index: number) =>
-      proficiencyChoice(choice, `proficiencies-${index + 1}`),
-    ),
+    effects: multiclassEffects,
+    choices: multiclassChoices,
   };
   const hasMulticlassing =
     (multiclassing.effects?.length ?? 0) > 0 || (multiclassing.choices?.length ?? 0) > 0;
@@ -648,10 +787,135 @@ function containerOf(item: Raw) {
 
 // Équipement
 const equipmentFr = french("Equipment");
-for (const item of english("Equipment")) {
+const equipment = english("Equipment");
+
+/** Types de dégâts et propriétés d'armes, pour les descriptions rédigées. */
+const DAMAGE_TYPES: Record<string, string> = {
+  acid: "acide",
+  bludgeoning: "contondants",
+  cold: "froid",
+  fire: "feu",
+  force: "force",
+  lightning: "foudre",
+  necrotic: "nécrotiques",
+  piercing: "perforants",
+  poison: "poison",
+  psychic: "psychiques",
+  radiant: "radiants",
+  slashing: "tranchants",
+  thunder: "tonnerre",
+};
+const PROPERTIES: Record<string, string> = {
+  ammunition: "munitions",
+  finesse: "finesse",
+  heavy: "lourde",
+  light: "légère",
+  loading: "chargement",
+  monk: "arme de moine",
+  reach: "allonge",
+  special: "spéciale",
+  thrown: "lancer",
+  "two-handed": "à deux mains",
+  versatile: "polyvalente",
+};
+
+/** Pieds en mètres, à la manière du SRD français (5 pieds = 1,5 m). */
+function meters(feet: number): string {
+  return `${String((feet / 5) * 1.5).replace(".", ",")} m`;
+}
+
+/**
+ * Description d'un objet que la source ne décrit pas : caractéristiques d'une
+ * arme ou d'une armure, contenu d'un sac d'équipement.
+ */
+function describeItem(item: Raw): LocalizedText | undefined {
+  if (item.equipment_category.index === "weapon") {
+    const range = item.range?.long
+      ? {
+          en: ` (range ${item.range.normal}/${item.range.long} ft.)`,
+          fr: ` (portée ${meters(item.range.normal)}/${meters(item.range.long)})`,
+        }
+      : { en: "", fr: "" };
+    const damage = item.damage
+      ? {
+          en: `${item.damage.damage_dice} ${item.damage.damage_type.index}`,
+          fr: `${item.damage.damage_dice} ${DAMAGE_TYPES[item.damage.damage_type.index] ?? item.damage.damage_type.index}`,
+        }
+      : { en: "no damage", fr: "aucun dégât" };
+    const versatile = item.two_handed_damage?.damage_dice;
+    const properties = (item.properties ?? []).map((property: Raw) => property.index);
+    const kind = {
+      en: `${item.weapon_category} ${item.weapon_range.toLowerCase()} weapon`,
+      fr: `Arme ${item.weapon_category === "Simple" ? "courante" : "de guerre"} ${item.weapon_range === "Ranged" ? "à distance" : "de corps à corps"}`,
+    };
+    return {
+      en: [
+        `${kind.en}. Damage: ${damage.en}${versatile ? ` (${versatile} two-handed)` : ""}${range.en}.`,
+        properties.length > 0 ? `Properties: ${properties.join(", ")}.` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+      fr: [
+        `${kind.fr}. Dégâts : ${damage.fr}${versatile ? ` (${versatile} à deux mains)` : ""}${range.fr}.`,
+        properties.length > 0
+          ? `Propriétés : ${properties.map((p: string) => PROPERTIES[p] ?? p).join(", ")}.`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    };
+  }
+  if (item.equipment_category.index === "armor") {
+    const ac: Raw = item.armor_class;
+    if (item.armor_category === "Shield") {
+      return { en: `Shield: +${ac.base} to AC.`, fr: `Bouclier : +${ac.base} à la CA.` };
+    }
+    const dex = ac.dex_bonus
+      ? ac.max_bonus
+        ? {
+            en: ` + Dex modifier (max ${ac.max_bonus})`,
+            fr: ` + modificateur de Dex (max ${ac.max_bonus})`,
+          }
+        : { en: " + Dex modifier", fr: " + modificateur de Dex" }
+      : { en: "", fr: "" };
+    const category = { Light: "légère", Medium: "intermédiaire", Heavy: "lourde" }[
+      item.armor_category as string
+    ];
+    return {
+      en: [
+        `${item.armor_category} armor. AC ${ac.base}${dex.en}.`,
+        item.str_minimum ? `Strength ${item.str_minimum} required.` : "",
+        item.stealth_disadvantage ? "Disadvantage on Stealth checks." : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+      fr: [
+        `Armure ${category ?? ""}. CA ${ac.base}${dex.fr}.`,
+        item.str_minimum ? `Force ${item.str_minimum} requise.` : "",
+        item.stealth_disadvantage ? "Désavantage aux tests de Discrétion." : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    };
+  }
+  if (item.contents?.length) {
+    const names = (language: "en" | "fr") =>
+      item.contents
+        .map((content: Raw) => {
+          const source = language === "fr" ? equipmentFr.get(content.item.index) : undefined;
+          const name: string = source?.name ?? content.item.name;
+          return content.quantity > 1 ? `${name} (${content.quantity})` : name;
+        })
+        .join(", ");
+    return { en: `Contains: ${names("en")}.`, fr: `Contient : ${names("fr")}.` };
+  }
+  return undefined;
+}
+
+for (const item of equipment) {
   const translated = equipmentFr.get(item.index);
   const common = {
-    description: describe(item, translated),
+    description: describe(item, translated) ?? describeItem(item),
     weight: item.weight,
     cost: item.cost ? { quantity: item.cost.quantity, unit: item.cost.unit } : undefined,
   };
@@ -707,18 +971,105 @@ for (const item of english("Equipment")) {
 }
 
 // Objets magiques : texte seul, sans effets calculés pour l'instant.
-for (const item of english("Magic-Items")) {
+const magicItems = english("Magic-Items");
+/** Objet parent de chaque variante (`armor-1` → `armor`). */
+const parentOf = new Map<string, string>(
+  magicItems.flatMap((item) =>
+    (item.variants ?? []).map((variant: Raw) => [variant.index, item.index] as [string, string]),
+  ),
+);
+
+/**
+ * Nom français d'une variante : celui du parent, précisé par ce qui distingue
+ * la variante (bonus, couleur, type de géant…), traduit quand on le connaît.
+ */
+const VARIANT_WORDS: Record<string, string> = {
+  Gray: "grise",
+  Rust: "rouille",
+  Tan: "brune",
+  Hill: "des collines",
+  Stone: "des pierres",
+  Frost: "du givre",
+  Fire: "du feu",
+  Cloud: "des nuages",
+  Storm: "des tempêtes",
+  Black: "noir",
+  Blue: "bleu",
+  Brass: "airain",
+  Bronze: "bronze",
+  Copper: "cuivre",
+  Gold: "or",
+  Green: "vert",
+  Red: "rouge",
+  Silver: "argent",
+  White: "blanc",
+  Air: "air",
+  Earth: "terre",
+  Water: "eau",
+  Acid: "acide",
+  Cold: "froid",
+  Force: "force",
+  Lightning: "foudre",
+  Necrotic: "nécrotique",
+  Poison: "poison",
+  Psychic: "psychique",
+  Radiant: "radiant",
+  Thunder: "tonnerre",
+  Greater: "supérieure",
+  Superior: "majeure",
+  Supreme: "suprême",
+  Iron: "fer",
+  Clay: "argile",
+  Flesh: "chair",
+  Cantrip: "sort mineur",
+  "1st": "niveau 1",
+  "2nd": "niveau 2",
+  "3rd": "niveau 3",
+  "4th": "niveau 4",
+  "5th": "niveau 5",
+  "6th": "niveau 6",
+  "7th": "niveau 7",
+  "8th": "niveau 8",
+  "9th": "niveau 9",
+};
+function variantName(item: Raw, parent: Raw | undefined): LocalizedText {
+  const parentFr: string | undefined = parent ? SRD_FR.magicItems[parent.index]?.name : undefined;
+  if (!parent || !parentFr) return nameOf(item);
+  // « +1, +2 ou +3 » : on garde le bonus de la variante.
+  const bonus = /\+\d/.exec(item.name)?.[0];
+  if (bonus && /\+1, \+2 ou \+3/.test(parentFr)) {
+    return text(item.name, parentFr.replace(/\+1, \+2 ou \+3/, bonus));
+  }
+  const parentWords = new Set(parent.name.split(/[\s,()]+/));
+  const extra = item.name
+    .split(/[\s,()]+/)
+    .filter((word: string) => word && !parentWords.has(word) && word !== "of");
+  const translated = extra.map((word: string) => VARIANT_WORDS[word] ?? word).join(" ");
+  return text(item.name, extra.length > 0 ? `${parentFr} (${translated})` : parentFr);
+}
+
+for (const item of magicItems) {
   // La première ligne résume le type, la rareté et l'harmonisation.
   const summary: string = item.desc?.[0] ?? "";
+  const parentIndex = parentOf.get(item.index);
+  const parent = parentIndex ? magicItems.find((other) => other.index === parentIndex) : undefined;
+  const french =
+    SRD_FR.magicItems[item.index] ?? (parentIndex ? SRD_FR.magicItems[parentIndex] : undefined);
+  const description = describe(item);
   entries.push({
     type: "item",
     id: `item:${item.index}`,
     revision: REVISION,
-    name: nameOf(item),
+    name: SRD_FR.magicItems[item.index]
+      ? text(item.name, SRD_FR.magicItems[item.index]?.name)
+      : variantName(item, parent),
     data: compact({
       kind: "gear" as const,
       category: `magic-${item.equipment_category.index}`,
-      description: describe(item),
+      // Le texte français reprend la ligne « type, rareté » comme l'anglais.
+      description: description
+        ? text(description.en, french ? `${french.header}\n\n${french.desc}` : undefined)
+        : undefined,
       rarity: kebab(item.rarity.name),
       requiresAttunement: /requires attunement/i.test(summary) || undefined,
       weight: CONTAINERS[item.index]?.weight,
@@ -727,7 +1078,7 @@ for (const item of english("Magic-Items")) {
   });
 }
 
-// Monstres : le bloc de statistiques, textes en anglais (pas de traduction source).
+// Monstres : le bloc de statistiques ; textes français tirés du SRD officiel.
 
 /** Distance de la source (`"60 ft."`) en pieds, ou `undefined`. */
 function feet(text: unknown): number | undefined {
@@ -745,21 +1096,25 @@ function challengeOf(value: number): string {
 }
 
 /** Action ou capacité de monstre : texte, et attaque si la source en décrit une. */
-function monsterAction(action: Raw) {
+function monsterAction(action: Raw, french?: Raw) {
   const damage = (action.damage ?? []).flatMap((part: Raw) =>
     part.damage_dice && part.damage_type
       ? [{ dice: part.damage_dice, type: part.damage_type.index }]
       : [],
   );
   return compact({
-    name: text(action.name),
-    description: text(paragraphs(action.desc) ?? ""),
+    name: text(action.name, french?.name),
+    description: text(paragraphs(action.desc) ?? "", french?.desc),
     attack:
       typeof action.attack_bonus === "number" ? { bonus: action.attack_bonus, damage } : undefined,
   });
 }
 
 for (const monster of english("Monsters")) {
+  const french: Raw = SRD_FR.monsters[monster.index] ?? {};
+  /** Convertit une section d'actions, avec son texte français s'il a été rattaché. */
+  const section = (list: Raw[] | undefined, field: string) =>
+    (list ?? []).map((action, index) => monsterAction(action, french[field]?.[index]));
   const proficiencies: Raw[] = monster.proficiencies ?? [];
   // CA : la première valeur de la source, et ce qui la donne.
   const armorClass: Raw = monster.armor_class?.[0] ?? { value: 10 };
@@ -781,7 +1136,7 @@ for (const monster of english("Monsters")) {
     type: "monster",
     id: `monster:${monster.index}`,
     revision: REVISION,
-    name: nameOf(monster),
+    name: text(monster.name, french.name),
     data: compact({
       size: monster.size.toLowerCase(),
       creatureType: monster.type,
@@ -834,10 +1189,10 @@ for (const monster of english("Monsters")) {
       challenge: challengeOf(monster.challenge_rating),
       xp: monster.xp ?? 0,
       description: describe(monster),
-      traits: (monster.special_abilities ?? []).map(monsterAction),
-      actions: (monster.actions ?? []).map(monsterAction),
-      reactions: (monster.reactions ?? []).map(monsterAction),
-      legendaryActions: (monster.legendary_actions ?? []).map(monsterAction),
+      traits: section(monster.special_abilities, "traits"),
+      actions: section(monster.actions, "actions"),
+      reactions: section(monster.reactions, "reactions"),
+      legendaryActions: section(monster.legendary_actions, "legendaryActions"),
     }),
   });
 }
