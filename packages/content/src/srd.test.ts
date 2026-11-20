@@ -113,11 +113,41 @@ describe("contenu du SRD", () => {
     expect(Object.keys(SRD_EFFECTS).filter((id) => !featureIds.has(id))).toEqual([]);
   });
 
-  it("donne un nom français à l'essentiel du contenu traduit", () => {
-    const translated = (type: Dnd5eContentEntry["type"]) =>
-      entries.filter((entry) => entry.type === type && entry.name.fr).length;
-    expect(translated("spell")).toBeGreaterThan(300);
-    expect(translated("race")).toBeGreaterThanOrEqual(8);
+  it("donne un nom français à chaque entrée", () => {
+    const untranslated = entries.filter((entry) => !entry.name.fr).map((entry) => entry.id);
+    expect(untranslated).toEqual([]);
+  });
+
+  it("traduit les monstres et les objets magiques depuis le SRD français", () => {
+    const monsters = entries.filter(
+      (entry): entry is Extract<Dnd5eContentEntry, { type: "monster" }> => entry.type === "monster",
+    );
+    const actions = monsters.flatMap((monster) => [
+      ...monster.data.traits,
+      ...monster.data.actions,
+      ...monster.data.reactions,
+      ...monster.data.legendaryActions,
+    ]);
+    // Quelques sections du PDF ne se découpent pas sûrement : elles restent en anglais.
+    const translated = actions.filter((action) => action.description.fr).length;
+    expect(translated / actions.length).toBeGreaterThan(0.75);
+
+    const magic = entries.filter(
+      (entry): entry is Extract<Dnd5eContentEntry, { type: "item" }> =>
+        entry.type === "item" && (entry.data.category?.startsWith("magic-") ?? false),
+    );
+    expect(magic.every((item) => item.data.description?.fr)).toBe(true);
+  });
+
+  it("décrit chaque capacité, y compris maîtrises et augmentations de caractéristiques", () => {
+    const silent = entries.flatMap((entry) =>
+      "features" in entry.data
+        ? entry.data.features
+            .filter((feature) => !feature.description?.en || !feature.description.fr)
+            .map((feature) => `${entry.id} › ${feature.id}`)
+        : [],
+    );
+    expect(silent).toEqual([]);
   });
 });
 

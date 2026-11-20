@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "srd:fetch": "node scripts/fetch-srd.ts",
-    "srd:convert": "node scripts/convert-srd.ts"
+    "srd:convert": "node scripts/convert-srd.ts",
+    "srd:extract-fr": "node scripts/extract-srd-fr.ts"
   },
   "dependencies": {
     "@polymorphe/core": "workspace:*",

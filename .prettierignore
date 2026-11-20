@@ -6,3 +6,4 @@ pnpm-lock.yaml
 
 # Contenu de jeu généré par les scripts d'import
 packages/content/data/
+packages/content/sources/
