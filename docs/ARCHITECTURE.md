@@ -205,7 +205,7 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
 |---|---|
 | `GET /systems/:systemId/content` | Contenu visible (officiel, publié, privé de l'utilisateur), filtrable par `type` |
 | `GET /characters` | Liste des personnages, sans les documents |
-| `POST /characters` | Crée un personnage vierge pour un système |
+| `POST /characters` | Crée un personnage pour un système : vierge, ou avec les données de l'assistant |
 | `GET /characters/:id` | Lit un personnage |
 | `PUT /characters/:id` | Sauvegarde ; le corps cite la révision lue |
 | `DELETE /characters/:id` | Supprime |
@@ -228,7 +228,30 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
 
 ## Interface
 
-- Deux pages : la liste des personnages et la fiche (`apps/web/src/sheet/`).
+- Trois pages : la liste des personnages, l'assistant de création
+  (`/characters/new/:systemId`, `apps/web/src/creation/`) et la fiche
+  (`apps/web/src/sheet/`).
+- Création : chaque système fournit un assistant (`creation` dans le
+  registre). Il remplit un brouillon en mémoire avec `useDraftEditor` (même
+  interface que l'éditeur de la fiche, sans sauvegarde), ce qui permet de
+  réutiliser les composants des fiches ; le personnage n'est envoyé qu'à la
+  fin (`POST /characters` avec ses données, validées par le schéma du
+  système), puis sa fiche s'ouvre. Les étapes se suivent mais restent
+  accessibles dans n'importe quel ordre ; ce qui manque est signalé sous
+  chaque étape sans bloquer, et tout reste modifiable sur la fiche.
+  - D&D 5e : race (et sous-race, avec leurs choix hors maîtrises), classe,
+    historique, niveau de départ et caractéristiques (achat de points,
+    répartition standard, saisie libre ou 4d6), capacités de classe
+    (sous-classe, choix de niveau, dons), maîtrises (tous les choix de
+    compétences, outils et langues), sorts connus, équipement (de départ, puis
+    n'importe quel objet) et personnage (nom, alignement, traits, idéaux,
+    liens, défauts, description, histoire). Les niveaux sont reconstruits
+    quand la classe ou le niveau change : maximum du dé au niveau 1, puis la
+    moyenne ; le personnage commence avec tous ses PV.
+  - Cyberpunk RED : rôle (rang 4), CARAC et compétences en mode création avec
+    les points restants, inventaire et cyberimplants, personnage.
+  - Avatar Legends : livret (+1 de création, manœuvres, particularité),
+    entraînement et techniques, personnage.
 - Multi-système : les pages communes ne connaissent aucun système. Le registre
   `apps/web/src/systems/` associe à chaque identifiant sa fiche (chargement et
   composant) et son workshop (types créables, éditeurs, contrôles, affichage
@@ -325,7 +348,8 @@ celui de l'application (identifiants `uuid`, tables en français dans le code).
 type Ref = { id: string; revision: number };
 
 type Dnd5eCharacter = {
-  identity:   { name; portrait?; description; backstory; notes };
+  identity:   { name; portrait?; description; backstory; notes;
+                alignment; traits; ideals; bonds; flaws };
   abilities:  { str; dex; con; int; wis; cha };    // scores de base, avant bonus
   race:       { ref: Ref; choices: Choices };
   background: { ref: Ref; choices: Choices };
@@ -552,4 +576,5 @@ utilisent du contenu inventé (`src/fixtures/academy.ts`).
    workshop et import d'un pack local
 7. Avatar Legends, en morceaux : moteur, puis fiche et éditeurs du workshop
 8. Classes et sous-classes, puis historiques et dons dans le workshop
-9. Plus tard : traduction française, vue mobile de consultation
+9. Assistants de création des trois systèmes
+10. Plus tard : traduction française, vue mobile de consultation
