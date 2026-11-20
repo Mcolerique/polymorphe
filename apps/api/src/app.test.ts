@@ -138,6 +138,23 @@ describe("personnages", () => {
     expect((await send("DELETE", `/characters/${created.id}`)).status).toBe(404);
   });
 
+  it("crée un personnage déjà rempli par l'assistant, s'il est valide", async () => {
+    const blank = await createCharacter();
+    const data = structuredClone(blank.data);
+    data.identity.name = "Fun";
+    data.abilities.cha = 16;
+    const response = await send("POST", "/characters", { systemId: "dnd5e", data });
+    expect(response.status).toBe(201);
+    const { character } = await body(response);
+    expect(character.name).toBe("Fun");
+    expect(character.data.abilities.cha).toBe(16);
+    // Un personnage qui ne respecte pas le schéma est refusé.
+    const broken = { ...data, abilities: { ...data.abilities, cha: 99 } };
+    const refused = await send("POST", "/characters", { systemId: "dnd5e", data: broken });
+    expect(refused.status).toBe(400);
+    expect((await body(refused)).error.code).toBe("invalid-character");
+  });
+
   it("sauvegarde et incrémente la révision", async () => {
     const created = await createCharacter();
     const data = structuredClone(created.data);
