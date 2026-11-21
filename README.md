@@ -250,6 +250,8 @@ condition de :
 
 ### Licence du contenu
 
-Le contenu D&D 5e livré vient du SRD 5.1 de Wizards of the Coast, sous licence
-Creative Commons Attribution 4.0 : voir
-[packages/content/NOTICE.md](packages/content/NOTICE.md).
+La licence AGPL ne couvre que le code. Le contenu D&D 5e livré vient du SRD 5.1
+de Wizards of the Coast, dans sa version anglaise et dans sa version française
+officielle (DRS 5.1), toutes deux sous licence Creative Commons Attribution
+4.0 : quiconque reprend ce contenu doit conserver cette attribution. Le détail
+est dans [packages/content/NOTICE.md](packages/content/NOTICE.md).
