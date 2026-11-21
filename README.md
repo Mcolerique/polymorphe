@@ -22,7 +22,8 @@ fiche guide sans bloquer : un choix hors des règles est signalé, jamais refus�
   - [Variables d'environnement de l'API](#variables-denvironnement-de-lapi)
 - [Problèmes courants](#problèmes-courants)
 - [Contribuer](#contribuer)
-- [Licence du contenu](#licence-du-contenu)
+- [Licence](#licence)
+  - [Licence du contenu](#licence-du-contenu)
 - Pour aller plus loin : [architecture](docs/ARCHITECTURE.md),
   [packs de contenu](docs/PACKS.md)
 
@@ -233,7 +234,21 @@ versionnez le fichier créé dans `apps/api/drizzle/`.
   `refactor:` ou `test:`.
 - La CI (lint, tests, types et audit, compilation) doit passer avant fusion.
 
-## Licence du contenu
+## Licence
+
+Le code de Polymorphe est distribué sous licence
+[GNU Affero General Public License v3.0](LICENSE) ou toute version ultérieure
+(`AGPL-3.0-or-later`). Copyright (c) 2026 fremond.
+
+Concrètement, vous pouvez utiliser, modifier et redistribuer le code, à
+condition de :
+
+- conserver la mention de copyright et citer le projet d'origine ;
+- distribuer vos modifications sous la même licence ;
+- fournir le code source modifié aux utilisateurs, y compris lorsque
+  l'application est seulement hébergée et utilisée en ligne.
+
+### Licence du contenu
 
 Le contenu D&D 5e livré vient du SRD 5.1 de Wizards of the Coast, sous licence
 Creative Commons Attribution 4.0 : voir
