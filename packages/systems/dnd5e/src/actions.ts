@@ -63,6 +63,7 @@ export type Dnd5eAction =
   | { type: "setSubclass"; levelIndex: number; ref: Ref | null }
   // ── Inventaire ──
   | { type: "addItem"; instanceId: string; ref: Ref; quantity?: number }
+  | { type: "setInventoryNotes"; value: string }
   /** Ajoute un équipement de départ choisi : ses objets et son or. */
   | { type: "addStartingEquipment"; equipment: StartingEquipmentPick }
   | { type: "removeItem"; instanceId: string }
@@ -252,6 +253,10 @@ export function reduce(
         if (action.ref) level.subclass = action.ref;
         break;
       }
+
+      case "setInventoryNotes":
+        draft.inventoryNotes = action.value;
+        break;
 
       case "addStartingEquipment":
         addEquipment(draft, action.equipment);
