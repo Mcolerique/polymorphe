@@ -264,6 +264,21 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   sauvegarde, les messages de conflit, les raccourcis d'annulation et
   l'annonce des nouvelles versions ; `ComputedValue` affiche le détail d'un
   calcul.
+- Portrait (`sheet/Portrait.tsx`), commun aux trois fiches : dans le bandeau,
+  et en grand dans l'onglet des notes ou du personnage (changer, retirer,
+  déposer une image). L'image est réduite dans le navigateur (512 pixels de
+  côté au plus, JPEG) et rangée dans la fiche sous forme de « data URL » :
+  pas de fichier à héberger, et la sauvegarde, l'annulation et l'historique
+  la traitent comme le reste. `portraitSchema` (`core`) n'accepte qu'une
+  image JPEG, PNG ou WebP intégrée, d'environ 375 Ko au plus.
+- Inventaire D&D et Cyberpunk RED : une zone « Autres possessions » en texte
+  libre (`inventoryNotes`) pour ce qui ne change aucune valeur et ne mérite
+  pas d'entrée de contenu.
+- Inventaire D&D et Cyberpunk RED : cliquer le nom d'un objet déplie son
+  détail (le même résumé que dans le workshop : statistiques, prix,
+  description) et les notes propres à cet exemplaire (`notes`). Les
+  cyberimplants posés se déplient de la même façon, et le formulaire de pose
+  affiche la description de l'implant choisi.
 - Fiche Cyberpunk RED (`apps/web/src/cpr/`) : valeurs vitales (PS et blessure
   grave, Humanité avec pertes et thérapies, Chance, sauvegarde contre la mort,
   initiative, PA), CARAC et compétences à gauche, onglets Combat,
@@ -348,7 +363,7 @@ celui de l'application (identifiants `uuid`, tables en français dans le code).
 type Ref = { id: string; revision: number };
 
 type Dnd5eCharacter = {
-  identity:   { name; portrait?; description; backstory; notes;
+  identity:   { name; portrait?; description; backstory; notes;  // portrait : image intégrée
                 alignment; traits; ideals; bonds; flaws };
   abilities:  { str; dex; con; int; wis; cha };    // scores de base, avant bonus
   race:       { ref: Ref; choices: Choices };
@@ -356,6 +371,7 @@ type Dnd5eCharacter = {
   levels:     LevelEntry[];                        // un par niveau, dans l'ordre de prise
   spells:     SpellEntry[];
   inventory:  ItemInstance[];
+  inventoryNotes: string;                          // possessions en texte libre
   currency:   { pp; po; pe; pa; pc };
   state: {
     hp: { current; temp };
