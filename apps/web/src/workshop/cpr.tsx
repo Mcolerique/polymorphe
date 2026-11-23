@@ -12,7 +12,6 @@ import {
   SKILL_NAMES,
   STAT_NAMES,
 } from "../cpr/labels.ts";
-import type { WorkshopEntry } from "../api.ts";
 import { localize } from "../i18n.ts";
 import type { WorkshopModule } from "../systems/types.ts";
 import { Button, Select } from "../ui.tsx";
@@ -508,8 +507,11 @@ function targetLabel(target: string): string {
   return BONUS_TARGETS.find((option) => option.value === target)?.label ?? target;
 }
 
+/** Ce que l'affichage lit d'une entrée : du workshop ou du contenu d'une fiche. */
+type Displayed = { type: string; data: unknown };
+
 /** Résumé lisible d'une entrée, ligne par ligne. */
-function summary(entry: WorkshopEntry): string[] {
+function summary(entry: Displayed): string[] {
   if (entry.type === "weapon") {
     const data = entry.data as WeaponData;
     return [
@@ -565,7 +567,8 @@ function summary(entry: WorkshopEntry): string[] {
   return [`${data.price} ED`];
 }
 
-function Details({ entry }: { entry: WorkshopEntry }) {
+/** Résumé et description d'une entrée ; sert aussi à l'inventaire de la fiche. */
+export function CprEntryDetails({ entry }: { entry: Displayed }) {
   const description = (entry.data as { description?: { en: string; fr?: string } }).description;
   return (
     <>
@@ -682,5 +685,5 @@ export const cprWorkshop: WorkshopModule = {
     return [];
   },
 
-  Details,
+  Details: CprEntryDetails,
 };

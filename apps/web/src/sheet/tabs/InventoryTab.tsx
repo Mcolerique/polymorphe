@@ -7,12 +7,13 @@ import { useRevalidator } from "react-router";
 import { api } from "../../api.ts";
 import { invalidateContent } from "../../content.ts";
 import type { Dnd5eCharacter, ItemInstance } from "@polymorphe/dnd5e";
-import { Button, CommitNumber, cx, SectionTitle, Select } from "../../ui.tsx";
+import { Button, CommitNumber, CommitTextArea, cx, SectionTitle, Select } from "../../ui.tsx";
 import { ContentPicker } from "../ContentPicker.tsx";
 import { useSheet } from "../context.ts";
 import { HomebrewItemForm, POUNDS_TO_KG } from "../HomebrewItemForm.tsx";
 import { entryName } from "../labels.ts";
 import { StartingEquipmentPanel } from "../StartingEquipment.tsx";
+import { ItemDetails } from "../../workshop/dnd5eDetails.tsx";
 import { DND5E_ID } from "../../workshop/labels.ts";
 
 /** Monnaies, de la plus forte à la plus faible. */
@@ -42,6 +43,8 @@ function ItemRow({
   onEdit(entryId: string): void;
 }) {
   const { character, sheet, dispatch, find } = useSheet();
+  // Détail de l'objet (statistiques, description, notes), déplié au clic sur son nom.
+  const [open, setOpen] = useState(false);
   const entry = find(instance.ref.id);
   const item = entry?.type === "item" ? entry.data : undefined;
   const homebrew = instance.ref.id.startsWith("item:homebrew-");
@@ -84,7 +87,23 @@ function ItemRow({
         {/* Le nom passe à la ligne plutôt que d'être tronqué quand la ligne est chargée. */}
         <span className="min-w-40 flex-1">
           {depth > 0 && <span className="text-neutral-400">↳ </span>}
-          {name}
+          <button
+            type="button"
+            aria-expanded={open}
+            title={open ? "Masquer le détail" : "Voir le détail"}
+            className="text-left hover:underline"
+            onClick={() => setOpen(!open)}
+          >
+            <span aria-hidden className="mr-1 inline-block w-3 text-xs text-neutral-400">
+              {open ? "▾" : "▸"}
+            </span>
+            {name}
+          </button>
+          {instance.notes && !open && (
+            <span className="ml-1 text-xs text-neutral-400" title={instance.notes}>
+              ✎
+            </span>
+          )}
           {homebrew && (
             <span className="ml-1 rounded bg-neutral-100 px-1 text-xs text-neutral-600">
               maison
@@ -154,6 +173,26 @@ function ItemRow({
           Retirer
         </Button>
       </li>
+      {open && (
+        <li
+          className="border-b border-neutral-100 bg-neutral-50 px-3 py-2"
+          style={{ marginLeft: `${depth * 1.25 + 1}rem` }}
+        >
+          {item ? (
+            <ItemDetails data={item} />
+          ) : (
+            <p className="text-sm text-neutral-500">Cet objet n'est plus dans le contenu.</p>
+          )}
+          <p className="mt-3 text-xs font-medium text-neutral-500">Notes sur cet exemplaire</p>
+          <CommitTextArea
+            aria-label={`Notes : ${name}`}
+            rows={2}
+            placeholder="Gravure, provenance, charges restantes…"
+            value={instance.notes ?? ""}
+            onCommit={(notes) => update({ notes })}
+          />
+        </li>
+      )}
       {contents.map((child) => (
         <ItemRow
           key={child.instanceId}
@@ -266,6 +305,19 @@ export function InventoryTab({ startingOpen = false }: { startingOpen?: boolean 
           />
         ))}
       </ul>
+
+      <SectionTitle>Autres possessions</SectionTitle>
+      <CommitTextArea
+        aria-label="Autres possessions"
+        rows={3}
+        placeholder="Une lettre de sa sœur, trois dés pipés, une clé rouillée…"
+        value={character.inventoryNotes}
+        onCommit={(value) => dispatch({ type: "setInventoryNotes", value })}
+      />
+      <p className="mt-1 text-xs text-neutral-500">
+        En texte libre : ce qui ne change aucune valeur de la fiche n'a pas besoin d'une entrée du
+        workshop.
+      </p>
 
       <SectionTitle>Ajouter un objet</SectionTitle>
       <StartingEquipmentPanel initiallyOpen={startingOpen} />

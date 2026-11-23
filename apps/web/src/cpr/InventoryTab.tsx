@@ -2,19 +2,111 @@
  * Onglet Inventaire : armes, armures et équipement possédés, et eurodollars.
  */
 import { useState } from "react";
-import { isHomebrewId } from "@polymorphe/cpr";
+import { isHomebrewId, type ItemInstance } from "@polymorphe/cpr";
 import { localize } from "../i18n.ts";
-import { Button, CommitNumber, SectionTitle } from "../ui.tsx";
+import { Button, CommitNumber, CommitTextArea, SectionTitle } from "../ui.tsx";
 import { useCprSheet } from "./context.ts";
 import { HomebrewForm } from "./HomebrewForm.tsx";
 import { ARMOR_LOCATIONS, SKILL_NAMES } from "./labels.ts";
 import { Picker } from "./Picker.tsx";
 import { PublishHomebrew } from "./PublishHomebrew.tsx";
+import { CprEntryDetails } from "../workshop/cpr.tsx";
 
 const KIND_NAMES = { weapon: "Arme", armor: "Armure", gear: "Équipement" } as const;
 
+/**
+ * Une ligne de l'inventaire. Cliquer le nom déplie le détail de l'objet
+ * (statistiques, description) et les notes propres à cet exemplaire.
+ */
+function ItemLine({ instance, onEdit }: { instance: ItemInstance; onEdit(entryId: string): void }) {
+  const { find, dispatch } = useCprSheet();
+  const [open, setOpen] = useState(false);
+  const entry = find(instance.ref.id);
+  const name =
+    instance.customName ?? (entry ? localize(entry.name) : `${instance.ref.id} (introuvable)`);
+  const homebrew = isHomebrewId(instance.ref.id);
+  const update = (changes: { quantity?: number; notes?: string }) =>
+    dispatch({ type: "updateItem", instanceId: instance.instanceId, changes });
+  return (
+    <>
+      <li className="flex flex-wrap items-center gap-2 border-t border-neutral-100 py-1 first:border-t-0">
+        <span className="min-w-0 flex-1">
+          <span className="block">
+            <button
+              type="button"
+              aria-expanded={open}
+              title={open ? "Masquer le détail" : "Voir le détail"}
+              className="text-left hover:underline"
+              onClick={() => setOpen(!open)}
+            >
+              <span aria-hidden className="mr-1 inline-block w-3 text-xs text-neutral-400">
+                {open ? "▾" : "▸"}
+              </span>
+              {name}
+            </button>
+            {homebrew && (
+              <span className="ml-1 rounded bg-neutral-100 px-1 text-xs text-neutral-600">
+                maison
+              </span>
+            )}
+            {instance.notes && !open && (
+              <span className="ml-1 text-xs text-neutral-400" title={instance.notes}>
+                ✎
+              </span>
+            )}
+          </span>
+          {entry && entry.type !== "cyberware" && (
+            <span className="block pl-4 text-xs text-neutral-500">
+              {KIND_NAMES[entry.type]}
+              {entry.type === "weapon" && ` · ${SKILL_NAMES[entry.data.skill]}`}
+              {entry.type === "armor" && ` · ${ARMOR_LOCATIONS[entry.data.location]}`}
+            </span>
+          )}
+        </span>
+        <CommitNumber
+          aria-label={`Quantité de ${name}`}
+          className="w-14 py-0"
+          min={0}
+          value={instance.quantity}
+          onCommit={(quantity) => update({ quantity })}
+        />
+        {homebrew && (
+          <Button variant="ghost" onClick={() => onEdit(instance.ref.id)}>
+            Modifier
+          </Button>
+        )}
+        {homebrew && <PublishHomebrew entryId={instance.ref.id} />}
+        <Button
+          variant="ghost"
+          aria-label={`Retirer ${name}`}
+          onClick={() => dispatch({ type: "removeItem", instanceId: instance.instanceId })}
+        >
+          Retirer
+        </Button>
+      </li>
+      {open && (
+        <li className="ml-4 bg-neutral-50 px-3 py-2">
+          {entry ? (
+            <CprEntryDetails entry={entry} />
+          ) : (
+            <p className="text-sm text-neutral-500">Cet objet n'est plus dans le contenu.</p>
+          )}
+          <p className="mt-3 text-xs font-medium text-neutral-500">Notes sur cet exemplaire</p>
+          <CommitTextArea
+            aria-label={`Notes : ${name}`}
+            rows={2}
+            placeholder="Modifications, provenance, munitions spéciales…"
+            value={instance.notes ?? ""}
+            onCommit={(notes) => update({ notes })}
+          />
+        </li>
+      )}
+    </>
+  );
+}
+
 export function InventoryTab() {
-  const { character, find, dispatch } = useCprSheet();
+  const { character, dispatch } = useCprSheet();
   // `null` : formulaire fermé ; `""` : création ; sinon l'entrée maison modifiée.
   const [editing, setEditing] = useState<string | null>(null);
   const edited = editing ? character.homebrew.find((entry) => entry.id === editing) : undefined;
@@ -40,65 +132,24 @@ export function InventoryTab() {
         <p className="text-sm text-neutral-500">Les poches sont vides.</p>
       ) : (
         <ul className="text-sm">
-          {character.inventory.map((instance) => {
-            const entry = find(instance.ref.id);
-            const name =
-              instance.customName ??
-              (entry ? localize(entry.name) : `${instance.ref.id} (introuvable)`);
-            const homebrew = isHomebrewId(instance.ref.id);
-            return (
-              <li
-                key={instance.instanceId}
-                className="flex flex-wrap items-center gap-2 border-t border-neutral-100 py-1 first:border-t-0"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block">
-                    {name}
-                    {homebrew && (
-                      <span className="ml-1 rounded bg-neutral-100 px-1 text-xs text-neutral-600">
-                        maison
-                      </span>
-                    )}
-                  </span>
-                  {entry && entry.type !== "cyberware" && (
-                    <span className="block text-xs text-neutral-500">
-                      {KIND_NAMES[entry.type]}
-                      {entry.type === "weapon" && ` · ${SKILL_NAMES[entry.data.skill]}`}
-                      {entry.type === "armor" && ` · ${ARMOR_LOCATIONS[entry.data.location]}`}
-                    </span>
-                  )}
-                </span>
-                <CommitNumber
-                  aria-label={`Quantité de ${name}`}
-                  className="w-14 py-0"
-                  min={0}
-                  value={instance.quantity}
-                  onCommit={(quantity) =>
-                    dispatch({
-                      type: "updateItem",
-                      instanceId: instance.instanceId,
-                      changes: { quantity },
-                    })
-                  }
-                />
-                {homebrew && (
-                  <Button variant="ghost" onClick={() => setEditing(instance.ref.id)}>
-                    Modifier
-                  </Button>
-                )}
-                {homebrew && <PublishHomebrew entryId={instance.ref.id} />}
-                <Button
-                  variant="ghost"
-                  aria-label={`Retirer ${name}`}
-                  onClick={() => dispatch({ type: "removeItem", instanceId: instance.instanceId })}
-                >
-                  Retirer
-                </Button>
-              </li>
-            );
-          })}
+          {character.inventory.map((instance) => (
+            <ItemLine key={instance.instanceId} instance={instance} onEdit={setEditing} />
+          ))}
         </ul>
       )}
+      <SectionTitle>Autres possessions</SectionTitle>
+      <CommitTextArea
+        aria-label="Autres possessions"
+        rows={3}
+        placeholder="Un briquet chromé, la photo d'un ex, une clé d'appartement à Watson…"
+        value={character.inventoryNotes}
+        onCommit={(value) => dispatch({ type: "setInventoryNotes", value })}
+      />
+      <p className="mt-1 text-xs text-neutral-500">
+        En texte libre : ce qui ne change aucune valeur de la fiche n'a pas besoin d'une entrée du
+        workshop.
+      </p>
+
       <SectionTitle>Ajouter</SectionTitle>
       <Picker
         types={["weapon", "armor", "gear"]}
