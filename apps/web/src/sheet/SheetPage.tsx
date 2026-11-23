@@ -10,6 +10,7 @@ import { Abilities } from "./Abilities.tsx";
 import { SheetContext, useSheet, type SheetContextValue } from "./context.ts";
 import { entryName } from "./labels.ts";
 import { LevelUp } from "./LevelUp.tsx";
+import { Portrait } from "./Portrait.tsx";
 import { ShortRest } from "./ShortRest.tsx";
 import { BuildTab } from "./tabs/BuildTab.tsx";
 import { CombatTab } from "./tabs/CombatTab.tsx";
@@ -82,7 +83,13 @@ function Header({ onShortRest }: { onShortRest(): void }) {
       >
         ← Personnages
       </Link>
-      <div className="min-w-0 flex-1">
+      <Portrait
+        value={character.identity.portrait}
+        name={character.identity.name}
+        onChange={(value) => dispatch({ type: "setIdentity", field: "portrait", value })}
+      />
+      {/* Largeur minimale : sur un écran étroit, les boutons passent à la ligne. */}
+      <div className="min-w-48 flex-1">
         <CommitInput
           aria-label="Nom du personnage"
           placeholder="Nom du personnage"

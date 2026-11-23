@@ -5,6 +5,7 @@
  */
 import { BACKGROUNDS, TRAININGS } from "@polymorphe/avatar";
 import { CommitInput, CommitTextArea, SectionTitle } from "../ui.tsx";
+import { Portrait } from "../sheet/Portrait.tsx";
 import { useAvatarSheet } from "./context.ts";
 import { BACKGROUND_NAMES, TRAINING_NAMES } from "./labels.ts";
 
@@ -27,6 +28,13 @@ export function CharacterTab({ trainings = true }: { trainings?: boolean }) {
 
   return (
     <>
+      <SectionTitle>Portrait</SectionTitle>
+      <Portrait
+        size="lg"
+        value={identity.portrait}
+        name={identity.name}
+        onChange={(value) => dispatch({ type: "setIdentity", field: "portrait", value })}
+      />
       <SectionTitle>Origines</SectionTitle>
       <div className="grid grid-cols-2 gap-x-3 text-sm sm:grid-cols-3">
         {BACKGROUNDS.map((background) => (

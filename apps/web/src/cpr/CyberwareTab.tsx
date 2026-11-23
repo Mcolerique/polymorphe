@@ -5,12 +5,13 @@
 import { useState } from "react";
 import { isHomebrewId, type EntryOf } from "@polymorphe/cpr";
 import { localize } from "../i18n.ts";
-import { Button, CommitNumber, cx, Select, SectionTitle } from "../ui.tsx";
+import { Button, CommitNumber, CommitTextArea, cx, Select, SectionTitle } from "../ui.tsx";
 import { useCprSheet } from "./context.ts";
 import { CYBERWARE_CATEGORY_NAMES } from "./labels.ts";
 import { HomebrewForm } from "./HomebrewForm.tsx";
 import { Picker } from "./Picker.tsx";
 import { PublishHomebrew } from "./PublishHomebrew.tsx";
+import { CprEntryDetails } from "../workshop/cpr.tsx";
 
 type CyberwareEntry = EntryOf<"cyberware">;
 
@@ -41,6 +42,11 @@ function Install({ entry, onDone }: { entry: CyberwareEntry; onDone(): void }) {
       <p className="text-xs text-neutral-500">
         {CYBERWARE_CATEGORY_NAMES[entry.data.category]} · perte d'Humanité {lossHint(entry)}
       </p>
+      {entry.data.description && (
+        <p className="mt-1 text-xs whitespace-pre-line text-neutral-600">
+          {localize(entry.data.description)}
+        </p>
+      )}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1">
           Humanité perdue
@@ -99,7 +105,10 @@ function Install({ entry, onDone }: { entry: CyberwareEntry; onDone(): void }) {
   );
 }
 
-/** Une ligne d'implant, avec ses options en dessous. */
+/**
+ * Une ligne d'implant, avec ses options en dessous. Cliquer le nom déplie le
+ * détail de l'implant (effets, description) et les notes de cette pose.
+ */
 function Implant({
   instanceId,
   depth = 0,
@@ -110,9 +119,11 @@ function Implant({
   /** Ouvre la modification d'un implant maison. */
   onEdit(entryId: string): void;
 }) {
-  const { character, sheet, dispatch } = useCprSheet();
+  const { character, sheet, dispatch, find } = useCprSheet();
+  const [open, setOpen] = useState(false);
   const line = sheet.cyberware.find((candidate) => candidate.instanceId === instanceId);
   if (!line) return null;
+  const entry = find(line.itemId);
   const children = sheet.cyberware.filter((candidate) => candidate.parentId === instanceId);
   const orphan = sheet.warnings.some(
     (warning) => warning.code === "cyberware-parent" && warning.detail === instanceId,
@@ -122,7 +133,23 @@ function Implant({
   return (
     <li className={depth > 0 ? "ml-5" : undefined}>
       <div className="flex items-center gap-2 border-t border-neutral-100 py-1 text-sm">
-        <span className="shrink-0 font-medium">{localize(line.name)}</span>
+        <button
+          type="button"
+          aria-expanded={open}
+          title={open ? "Masquer le détail" : "Voir le détail"}
+          className="shrink-0 text-left font-medium hover:underline"
+          onClick={() => setOpen(!open)}
+        >
+          <span aria-hidden className="mr-1 inline-block w-3 text-xs font-normal text-neutral-400">
+            {open ? "▾" : "▸"}
+          </span>
+          {localize(line.name)}
+        </button>
+        {stored?.notes && !open && (
+          <span className="shrink-0 text-xs text-neutral-400" title={stored.notes}>
+            ✎
+          </span>
+        )}
         {isHomebrewId(line.itemId) && (
           <span className="shrink-0 rounded bg-neutral-100 px-1 text-xs text-neutral-600">
             maison
@@ -169,6 +196,25 @@ function Implant({
           Retirer
         </Button>
       </div>
+      {open && (
+        <div className="ml-4 bg-neutral-50 px-3 py-2">
+          {entry ? (
+            <CprEntryDetails entry={entry} />
+          ) : (
+            <p className="text-sm text-neutral-500">Cet implant n'est plus dans le contenu.</p>
+          )}
+          <p className="mt-3 text-xs font-medium text-neutral-500">Notes sur cet implant</p>
+          <CommitTextArea
+            aria-label={`Notes : ${localize(line.name)}`}
+            rows={2}
+            placeholder="Clinique, charcudoc, réglages, problèmes…"
+            value={stored?.notes ?? ""}
+            onCommit={(notes) =>
+              dispatch({ type: "updateCyberware", instanceId, changes: { notes } })
+            }
+          />
+        </div>
+      )}
       {children.length > 0 && (
         <ul>
           {children.map((child) => (

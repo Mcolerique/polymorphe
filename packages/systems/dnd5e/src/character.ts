@@ -6,7 +6,7 @@
  * recalculées par `compute`.
  */
 import { z } from "zod";
-import { refSchema } from "@polymorphe/core";
+import { portraitSchema, refSchema } from "@polymorphe/core";
 import { itemEntrySchema } from "./content.ts";
 import { effectSchema } from "./effects.ts";
 import { ABILITIES } from "./rules.ts";
@@ -71,7 +71,8 @@ export const characterSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   identity: z.object({
     name: z.string(),
-    portrait: z.string().optional(),
+    /** Image du personnage, intégrée à la fiche (voir `portraitSchema`). */
+    portrait: portraitSchema.optional(),
     description: z.string(),
     backstory: z.string(),
     notes: z.string(),
@@ -94,6 +95,11 @@ export const characterSchema = z.object({
   levels: z.array(levelEntrySchema).max(20),
   spells: z.array(spellEntrySchema),
   inventory: z.array(itemInstanceSchema),
+  /**
+   * Possessions notées en texte libre : ce qui ne change aucune valeur et ne
+   * mérite pas une entrée de contenu (souvenirs, babioles, lettres…).
+   */
+  inventoryNotes: z.string().default(""),
   currency: z.object({
     pp: z.number().int().nonnegative(),
     gp: z.number().int().nonnegative(),
@@ -159,6 +165,7 @@ export function createCharacter(): Dnd5eCharacter {
     levels: [],
     spells: [],
     inventory: [],
+    inventoryNotes: "",
     currency: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 },
     state: {
       hp: { current: 0, temp: 0 },

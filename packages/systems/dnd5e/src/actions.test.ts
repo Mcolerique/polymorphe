@@ -368,3 +368,10 @@ describe("sorts appris et équipement de départ", () => {
     expect(after.spells[index]?.source).toEqual({ kind: "other", label: "Bénédiction" });
   });
 });
+
+describe("notes d'inventaire", () => {
+  it("garde le texte libre des possessions", () => {
+    const after = apply(fun, { type: "setInventoryNotes", value: "Une lettre de ma sœur" });
+    expect(after.inventoryNotes).toBe("Une lettre de ma sœur");
+  });
+});

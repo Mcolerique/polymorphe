@@ -40,7 +40,9 @@ fiche guide sans bloquer : un choix hors des règles est signalé, jamais refus�
 - **Progression assistée** : montée de niveau pas à pas en D&D 5e, achats en
   points d'amélioration pour Cyberpunk RED, évolutions pour Avatar Legends.
 - **Inventaire** : contenants, objets équipés, objets maison créés à la volée
-  depuis la fiche puis publiables.
+  depuis la fiche puis publiables, et une zone de texte libre pour les
+  possessions sans effet.
+- **Portrait** : une image par personnage, réduite et rangée dans la fiche.
 - **Workshop** : le contenu partagé du groupe (objets, sorts, races, classes, historiques, dons, monstres,
   armes, cyberimplants, livrets, techniques…), avec versions, archivage et
   détection des doublons.

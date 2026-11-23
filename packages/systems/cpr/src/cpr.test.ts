@@ -46,6 +46,32 @@ describe("personnage vierge", () => {
   });
 });
 
+describe("portrait et notes d'inventaire", () => {
+  it("les garde, et complète un personnage enregistré avant les notes", () => {
+    const portrait = "data:image/jpeg;base64,/9j/4AAQ";
+    let character = reduce(
+      createCharacter(),
+      {
+        type: "setIdentity",
+        field: "portrait",
+        value: portrait,
+      },
+      STREET,
+    );
+    character = reduce(
+      character,
+      { type: "setInventoryNotes", value: "Un briquet chromé" },
+      STREET,
+    );
+    expect(character.identity.portrait).toBe(portrait);
+    expect(character.inventoryNotes).toBe("Un briquet chromé");
+    // Un personnage enregistré avant l'arrivée des notes n'a pas le champ.
+    const older: Partial<CprCharacter> = createCharacter();
+    delete older.inventoryNotes;
+    expect(characterSchema.parse(older).inventoryNotes).toBe("");
+  });
+});
+
 describe("règles de calcul", () => {
   it("PS = 10 + 5 × (COR + VOL) / 2 arrondi au supérieur", () => {
     expect(hitPoints(6, 6)).toBe(40);
