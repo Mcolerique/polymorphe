@@ -6,7 +6,7 @@
  * Humanité, PA…) sont recalculées par `compute`.
  */
 import { z } from "zod";
-import { refSchema } from "@polymorphe/core";
+import { portraitSchema, refSchema } from "@polymorphe/core";
 import { contentEntrySchema } from "./content.ts";
 import { effectSchema } from "./effects.ts";
 import {
@@ -72,7 +72,8 @@ export const characterSchema = z.object({
     handle: z.string(),
     /** Nom à l'état civil. */
     name: z.string(),
-    portrait: z.string().optional(),
+    /** Image du personnage, intégrée à la fiche (voir `portraitSchema`). */
+    portrait: portraitSchema.optional(),
     description: z.string(),
     /** Parcours de vie, en texte libre. */
     lifepath: z.string(),
@@ -89,6 +90,11 @@ export const characterSchema = z.object({
   inventory: z.array(itemInstanceSchema),
   cyberware: z.array(cyberwareInstanceSchema),
   eurobucks: z.number().int().nonnegative(),
+  /**
+   * Possessions notées en texte libre : ce qui ne change aucune valeur et ne
+   * mérite pas une entrée de contenu (souvenirs, babioles, contacts…).
+   */
+  inventoryNotes: z.string().default(""),
   /** Points d'amélioration (PAM) : gagnés en tout, et dépensés. */
   ip: z.object({
     earned: z.number().int().nonnegative(),
@@ -159,6 +165,7 @@ export function createCharacter(): CprCharacter {
     inventory: [],
     cyberware: [],
     eurobucks: 0,
+    inventoryNotes: "",
     ip: { earned: 0, spent: 0 },
     state: {
       // 10 + 5 × ceil((6 + 6) / 2) : PS maximum avec COR 6 et VOL 6.

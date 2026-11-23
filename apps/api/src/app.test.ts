@@ -168,6 +168,18 @@ describe("personnages", () => {
     expect(character.data.abilities.cha).toBe(18);
   });
 
+  it("garde un portrait intégré, mais refuse une image externe", async () => {
+    const created = await createCharacter();
+    const data = structuredClone(created.data);
+    data.identity.portrait = "data:image/jpeg;base64,/9j/4AAQ";
+    const saved = await send("PUT", `/characters/${created.id}`, { revision: 1, data });
+    expect(saved.status).toBe(200);
+    expect((await body(saved)).character.data.identity.portrait).toBe(data.identity.portrait);
+    data.identity.portrait = "https://example.test/chat.jpg";
+    const refused = await send("PUT", `/characters/${created.id}`, { revision: 2, data });
+    expect(refused.status).toBe(400);
+  });
+
   it("refuse une sauvegarde partie d'une révision périmée", async () => {
     const created = await createCharacter();
     const first = structuredClone(created.data);
