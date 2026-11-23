@@ -19,6 +19,7 @@ import {
   SaveStatusBadge,
   useUndoShortcuts,
 } from "../sheet/common.tsx";
+import { Portrait } from "../sheet/Portrait.tsx";
 import { useCharacterEditor } from "../sheet/useCharacterEditor.ts";
 import { Button, Card, CommitInput, cx } from "../ui.tsx";
 import { CombatTab } from "./CombatTab.tsx";
@@ -73,7 +74,13 @@ function Header({ onModeChange }: { onModeChange(mode: "creation" | "play"): voi
       >
         ← Personnages
       </Link>
-      <div className="min-w-0 flex-1">
+      <Portrait
+        value={character.identity.portrait}
+        name={character.identity.handle || character.identity.name}
+        onChange={(value) => dispatch({ type: "setIdentity", field: "portrait", value })}
+      />
+      {/* Largeur minimale : sur un écran étroit, les boutons passent à la ligne. */}
+      <div className="min-w-48 flex-1">
         <CommitInput
           aria-label="Pseudo"
           placeholder="Pseudo"

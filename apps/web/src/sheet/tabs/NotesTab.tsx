@@ -1,5 +1,6 @@
 import { CommitInput, CommitTextArea, SectionTitle } from "../../ui.tsx";
 import { useSheet } from "../context.ts";
+import { Portrait } from "../Portrait.tsx";
 
 /**
  * Champs de texte libre du personnage, dans l'ordre d'affichage. `rows` donne
@@ -37,6 +38,13 @@ export function NotesTab() {
 
   return (
     <div>
+      <SectionTitle>Portrait</SectionTitle>
+      <Portrait
+        size="lg"
+        value={character.identity.portrait}
+        name={character.identity.name}
+        onChange={(value) => dispatch({ type: "setIdentity", field: "portrait", value })}
+      />
       {IDENTITY_FIELDS.map((entry) => (
         <div key={entry.field}>
           <SectionTitle>{entry.label}</SectionTitle>
