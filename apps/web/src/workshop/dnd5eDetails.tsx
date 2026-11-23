@@ -1,17 +1,40 @@
 /**
  * Affichage des entrées D&D 5e dans le workshop : un résumé lisible par type.
  */
-import { CATEGORY_NAMES, DAMAGE_TYPES, humanize, localize, WEAPON_PROPERTIES } from "../i18n.ts";
+import { DAMAGE_TYPES, feetToMeters, humanize, localize, WEAPON_PROPERTIES } from "../i18n.ts";
 import type { ItemData, SpellData } from "./editors.tsx";
 import { SIZES, type RaceData, type SubraceData } from "./raceEditors.tsx";
 import { BONUS_TARGETS, CONDITIONS } from "./EffectsEditor.tsx";
+
+/** Catégorie d'une arme ou d'une armure, au singulier. */
+const KIND_CATEGORY: Record<string, string> = {
+  simple: "Arme courante",
+  martial: "Arme de guerre",
+  light: "Armure légère",
+  medium: "Armure intermédiaire",
+  heavy: "Armure lourde",
+};
+
+/** Abréviations françaises des monnaies. */
+const COIN_NAMES: Record<string, string> = { pp: "pp", gp: "po", ep: "pe", sp: "pa", cp: "pc" };
+
+/** Raretés des objets magiques. */
+const RARITY_NAMES: Record<string, string> = {
+  common: "courant",
+  uncommon: "peu courant",
+  rare: "rare",
+  "very-rare": "très rare",
+  legendary: "légendaire",
+  artifact: "artefact",
+  varies: "variable",
+};
 
 /** Résumé lisible d'un objet. */
 export function ItemDetails({ data }: { data: ItemData }) {
   const lines: string[] = [];
   if (data.kind === "weapon") {
     lines.push(
-      `${CATEGORY_NAMES[data.category] ?? data.category}${data.ranged ? ", à distance" : ""}`,
+      `${KIND_CATEGORY[data.category] ?? data.category}${data.ranged ? ", à distance" : ""}`,
       data.damage
         ? `Dégâts : ${data.damage.dice} ${DAMAGE_TYPES[data.damage.type] ?? data.damage.type}`
         : "Pas de dégâts",
@@ -21,11 +44,16 @@ export function ItemDetails({ data }: { data: ItemData }) {
         `Propriétés : ${data.properties.map((property) => WEAPON_PROPERTIES[property] ?? property).join(", ")}`,
       );
     }
+    if (data.range && (data.ranged || data.range.long)) {
+      lines.push(
+        `Portée : ${feetToMeters(data.range.normal)} m${data.range.long ? ` / ${feetToMeters(data.range.long)} m` : ""}`,
+      );
+    }
     if (data.magicBonus) lines.push(`Bonus magique : +${data.magicBonus}`);
   }
   if (data.kind === "armor") {
     lines.push(
-      `${CATEGORY_NAMES[data.category] ?? data.category}, CA ${data.ac}${
+      `${KIND_CATEGORY[data.category] ?? data.category}, CA ${data.ac}${
         data.dexCap === undefined
           ? " + Dextérité"
           : data.dexCap > 0
@@ -36,6 +64,9 @@ export function ItemDetails({ data }: { data: ItemData }) {
   }
   if (data.kind === "shield") lines.push(`Bouclier : +${data.ac} à la CA`);
   lines.push(`Poids : ${Math.round(data.weight * 0.5 * 10) / 10} kg`);
+  if (data.cost)
+    lines.push(`Prix : ${data.cost.quantity} ${COIN_NAMES[data.cost.unit] ?? data.cost.unit}`);
+  if (data.rarity) lines.push(`Rareté : ${RARITY_NAMES[data.rarity] ?? humanize(data.rarity)}`);
   if (data.requiresAttunement) lines.push("Demande une harmonisation");
   if (data.container) lines.push("Contenant");
   const target = (value: string) =>
