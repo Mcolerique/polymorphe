@@ -2,6 +2,7 @@
  * Onglet Notes : nom à l'état civil, description, parcours de vie et notes.
  */
 import { CommitInput, CommitTextArea, SectionTitle } from "../ui.tsx";
+import { Portrait } from "../sheet/Portrait.tsx";
 import { useCprSheet } from "./context.ts";
 
 export function NotesTab() {
@@ -9,6 +10,13 @@ export function NotesTab() {
   const { identity } = character;
   return (
     <>
+      <SectionTitle>Portrait</SectionTitle>
+      <Portrait
+        size="lg"
+        value={identity.portrait}
+        name={identity.handle || identity.name}
+        onChange={(value) => dispatch({ type: "setIdentity", field: "portrait", value })}
+      />
       <SectionTitle>Nom à l'état civil</SectionTitle>
       <CommitInput
         aria-label="Nom à l'état civil"
