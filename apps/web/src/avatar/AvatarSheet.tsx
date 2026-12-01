@@ -36,6 +36,7 @@ import { ProgressionTab } from "./ProgressionTab.tsx";
 import { Stats } from "./Stats.tsx";
 import { TechniquesTab } from "./TechniquesTab.tsx";
 import { Trackers } from "./Trackers.tsx";
+import { t } from "../translate.ts";
 
 type Loaded = {
   stored: StoredCharacter<AvatarCharacter>;
@@ -56,11 +57,11 @@ export async function loadAvatarSheet(stored: StoredCharacter): Promise<Loaded> 
 }
 
 const TABS = [
-  { id: "moves", label: "Manœuvres", Panel: MovesTab },
-  { id: "techniques", label: "Techniques", Panel: TechniquesTab },
-  { id: "feature", label: "Particularité", Panel: FeatureTab },
-  { id: "progression", label: "Progression", Panel: ProgressionTab },
-  { id: "character", label: "Personnage", Panel: CharacterTab },
+  { id: "moves", label: t("Manœuvres"), Panel: MovesTab },
+  { id: "techniques", label: t("Techniques"), Panel: TechniquesTab },
+  { id: "feature", label: t("Particularité"), Panel: FeatureTab },
+  { id: "progression", label: t("Progression"), Panel: ProgressionTab },
+  { id: "character", label: t("Personnage"), Panel: CharacterTab },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -73,9 +74,9 @@ function Header() {
       <Link
         to="/"
         className="text-sm text-neutral-500 hover:text-neutral-900"
-        aria-label="Retour à la liste des personnages"
+        aria-label={t("Retour à la liste des personnages")}
       >
-        ← Personnages
+        {t("← Personnages")}
       </Link>
       <Portrait
         value={character.identity.portrait}
@@ -85,23 +86,23 @@ function Header() {
       {/* Largeur minimale : sur un écran étroit, les boutons passent à la ligne. */}
       <div className="min-w-48 flex-1">
         <CommitInput
-          aria-label="Nom du personnage"
-          placeholder="Nom du personnage"
+          aria-label={t("Nom du personnage")}
+          placeholder={t("Nom du personnage")}
           className="w-full max-w-sm border-transparent bg-transparent text-xl font-bold hover:border-neutral-300"
           value={character.identity.name}
           onCommit={(value) => dispatch({ type: "setIdentity", field: "name", value })}
         />
         <p className="px-2 text-sm text-neutral-500">
-          {sheet.playbook ? localize(sheet.playbook.name) : "Livret à choisir"}
+          {sheet.playbook ? localize(sheet.playbook.name) : t("Livret à choisir")}
           {character.identity.demeanor && ` · ${character.identity.demeanor}`}
         </p>
       </div>
       <SaveStatusBadge status={status} />
-      <Button onClick={undo} disabled={!canUndo} title="Annuler (Ctrl+Z)">
-        Annuler
+      <Button onClick={undo} disabled={!canUndo} title={t("Annuler (Ctrl+Z)")}>
+        {t("Annuler")}
       </Button>
-      <Button onClick={redo} disabled={!canRedo} title="Rétablir (Ctrl+Maj+Z)">
-        Rétablir
+      <Button onClick={redo} disabled={!canRedo} title={t("Rétablir (Ctrl+Maj+Z)")}>
+        {t("Rétablir")}
       </Button>
     </header>
   );
@@ -128,7 +129,7 @@ function Notices() {
       />
       {missing.length > 0 && (
         <div className="rounded-lg bg-neutral-100 px-3 py-2 text-xs text-neutral-600">
-          Certains éléments n'ont pas pu être calculés :{" "}
+          {t("Certains éléments n'ont pas pu être calculés :")}{" "}
           {missing.map((warning) => warning.detail).join(", ")}
         </div>
       )}

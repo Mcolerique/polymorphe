@@ -7,13 +7,14 @@ import { useSheet } from "../context.ts";
 import { entryName } from "../labels.ts";
 import { Value } from "../Value.tsx";
 import { SpellSlots } from "./CombatTab.tsx";
+import { t } from "../../translate.ts";
 
 type Find = (id: string) => Dnd5eContentEntry | undefined;
 
 /** Libellé de la provenance d'un sort : la classe, l'objet, ou le texte libre. */
 function sourceName(source: SpellEntry["source"], find: Find): string {
   if (source.kind === "class") return entryName(find, source.classId);
-  if (source.kind === "other") return source.label || "Autre";
+  if (source.kind === "other") return source.label || t("Autre");
   return entryName(find, source.ref.id);
 }
 
@@ -34,9 +35,9 @@ function sourceOptions(
   }));
   const items = character.inventory.map((item) => ({
     value: `instance:${item.instanceId}`,
-    label: `Objet : ${item.customName || entryName(find, item.ref.id)}`,
+    label: t("Objet : {0}", [item.customName || entryName(find, item.ref.id)]),
   }));
-  return [...classes, ...items, { value: "other", label: "Autre (texte libre)" }];
+  return [...classes, ...items, { value: "other", label: t("Autre (texte libre)") }];
 }
 
 /** Valeur de la liste des provenances qui correspond à la provenance d'un sort. */
@@ -81,9 +82,9 @@ function SourceEditor({ index, spell }: { index: number; spell: SpellEntry }) {
   const value = sourceValue(spell.source, character);
   return (
     <div className="mt-1 flex flex-wrap items-center gap-2 pl-6 text-xs">
-      <span className="text-neutral-500">Provenance</span>
+      <span className="text-neutral-500">{t("Provenance")}</span>
       <Select
-        aria-label="Provenance du sort"
+        aria-label={t("Provenance du sort")}
         placeholder={value ? undefined : sourceName(spell.source, find)}
         value={value}
         onChange={(next) => {
@@ -94,8 +95,8 @@ function SourceEditor({ index, spell }: { index: number; spell: SpellEntry }) {
       />
       {spell.source.kind === "other" && (
         <CommitInput
-          aria-label="Provenance libre"
-          placeholder="D'où vient ce sort ?"
+          aria-label={t("Provenance libre")}
+          placeholder={t("D'où vient ce sort ?")}
           value={spell.source.label}
           onCommit={(label) =>
             dispatch({ type: "setSpellSource", index, source: { kind: "other", label } })
@@ -145,11 +146,12 @@ export function SpellsTab() {
     <div>
       {casters.length === 0 && (
         <p className="mb-2 text-sm text-neutral-500">
-          Aucune classe de lanceur de sorts. Un sort donné par un objet ou une autre source peut
-          quand même s'ajouter ci-dessous.
+          {t(
+            "Aucune classe de lanceur de sorts. Un sort donné par un objet ou une autre source peut quand même s'ajouter ci-dessous.",
+          )}
         </p>
       )}
-      {casters.length > 0 && <SectionTitle>Incantation</SectionTitle>}
+      {casters.length > 0 && <SectionTitle>{t("Incantation")}</SectionTitle>}
       <ul className="text-sm">
         {casters.map((caster) => (
           <li key={caster.classId} className="flex items-center justify-between py-0.5">
@@ -158,16 +160,16 @@ export function SpellsTab() {
               <span className="text-xs text-neutral-500">{ABILITY_NAMES[caster.ability]}</span>
             </span>
             <span>
-              DD{" "}
+              {t("DD")}{" "}
               <Value
                 computed={caster.dc}
-                label="DD de sauvegarde des sorts"
+                label={t("DD de sauvegarde des sorts")}
                 className="font-semibold"
               />
-              {" · attaque "}
+              {t(" · attaque ")}
               <Value
                 computed={caster.attack}
-                label="Bonus d'attaque des sorts"
+                label={t("Bonus d'attaque des sorts")}
                 format={signed}
                 className="font-semibold"
               />
@@ -178,9 +180,11 @@ export function SpellsTab() {
 
       {casters.length > 0 && <SpellSlots />}
 
-      <SectionTitle>Sorts</SectionTitle>
+      <SectionTitle>{t("Sorts")}</SectionTitle>
       {known.length === 0 && (
-        <p className="text-sm text-neutral-500">Ajoutez vos sorts avec la recherche ci-dessous.</p>
+        <p className="text-sm text-neutral-500">
+          {t("Ajoutez vos sorts avec la recherche ci-dessous.")}
+        </p>
       )}
       <ul className="text-sm">
         {known.map(({ spell, index, entry }) => (
@@ -189,7 +193,7 @@ export function SpellsTab() {
               <summary className="flex cursor-pointer items-center gap-2">
                 <input
                   type="checkbox"
-                  aria-label={`Préparé : ${entryName(find, spell.spellRef.id)}`}
+                  aria-label={t("Préparé : {0}", [entryName(find, spell.spellRef.id)])}
                   checked={spell.prepared}
                   onChange={(event) =>
                     dispatch({ type: "setSpellPrepared", index, prepared: event.target.checked })
@@ -203,10 +207,12 @@ export function SpellsTab() {
                 </span>
                 <span className="text-xs text-neutral-500">
                   {entry?.type === "spell" &&
-                    (entry.data.level === 0 ? "sort mineur" : `niveau ${entry.data.level}`)}
+                    (entry.data.level === 0
+                      ? t("sort mineur")
+                      : t("niveau {0}", [entry.data.level]))}
                 </span>
                 <Button variant="ghost" onClick={() => dispatch({ type: "removeSpell", index })}>
-                  Retirer
+                  {t("Retirer")}
                 </Button>
               </summary>
               <SourceEditor index={index} spell={spell} />
@@ -215,8 +221,8 @@ export function SpellsTab() {
                   <p>
                     {localize(entry.data.castingTime)} · {localize(entry.data.range)} ·{" "}
                     {localize(entry.data.duration)}
-                    {entry.data.concentration && " · concentration"}
-                    {entry.data.ritual && " · rituel"}
+                    {entry.data.concentration && t(" · concentration")}
+                    {entry.data.ritual && t(" · rituel")}
                   </p>
                   <p className="mt-1 whitespace-pre-line">{localize(entry.data.description)}</p>
                   {entry.data.higherLevels && (
@@ -229,21 +235,21 @@ export function SpellsTab() {
         ))}
       </ul>
 
-      <SectionTitle>Ajouter un sort</SectionTitle>
+      <SectionTitle>{t("Ajouter un sort")}</SectionTitle>
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-neutral-600">Provenance</span>
+          <span className="text-neutral-600">{t("Provenance")}</span>
           <Select
-            aria-label="Provenance du sort ajouté"
-            placeholder={sourceKey ? undefined : "Choisir une provenance"}
+            aria-label={t("Provenance du sort ajouté")}
+            placeholder={sourceKey ? undefined : t("Choisir une provenance")}
             value={sourceKey}
             onChange={setChosenSource}
             options={options}
           />
           {sourceKey === "other" && (
             <input
-              aria-label="Provenance libre du sort ajouté"
-              placeholder="D'où vient ce sort ?"
+              aria-label={t("Provenance libre du sort ajouté")}
+              placeholder={t("D'où vient ce sort ?")}
               className="rounded-md border border-neutral-300 px-2 py-1 text-sm"
               value={freeLabel}
               onChange={(event) => setFreeLabel(event.target.value)}
@@ -252,12 +258,12 @@ export function SpellsTab() {
         </div>
         <ContentPicker
           type="spell"
-          placeholder="Chercher un sort"
+          placeholder={t("Chercher un sort")}
           detail={(spell) =>
-            `${spell.data.level === 0 ? "Sort mineur" : `Niveau ${spell.data.level}`}${
+            `${spell.data.level === 0 ? t("Sort mineur") : t("Niveau {0}", [spell.data.level])}${
               !classId || spell.data.classes.includes(classId)
                 ? ""
-                : " · hors de la liste de cette classe"
+                : t(" · hors de la liste de cette classe")
             }`
           }
           filter={(spell) => !character.spells.some((known) => known.spellRef.id === spell.id)}

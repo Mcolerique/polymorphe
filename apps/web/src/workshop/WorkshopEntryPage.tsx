@@ -17,6 +17,7 @@ import { findWorkshopSystem, systemFromParams } from "../systems/index.ts";
 import { Button, Card, Select } from "../ui.tsx";
 import { isEditable } from "./WorkshopEditor.tsx";
 import { authorLabel, VISIBILITY_NAMES } from "./labels.ts";
+import { LOCALE, t } from "../translate.ts";
 
 export async function entryLoader({ params, request }: LoaderFunctionArgs) {
   const system = systemFromParams(params);
@@ -48,7 +49,7 @@ export function WorkshopEntryPage() {
     <main className="mx-auto max-w-3xl p-6">
       <p className="mb-2 text-sm">
         <Link to={base} className="text-neutral-500 hover:text-neutral-900">
-          ← Workshop
+          {t("← Workshop")}
         </Link>
       </p>
       <Card>
@@ -58,7 +59,7 @@ export function WorkshopEntryPage() {
             <p className="text-sm text-neutral-500">
               {workshop.typeNames[entry.type] ?? entry.type} ·{" "}
               {authorLabel(entry, workshop.officialLabel)} · {VISIBILITY_NAMES[entry.visibility]}
-              {entry.archived && " · archivé"}
+              {entry.archived && t(" · archivé")}
             </p>
             {entry.tags.length > 0 && (
               <p className="mt-1 flex flex-wrap gap-1">
@@ -75,14 +76,16 @@ export function WorkshopEntryPage() {
           </div>
           {revisions.length > 1 && (
             <Select
-              aria-label="Version affichée"
+              aria-label={t("Version affichée")}
               value={String(entry.revision)}
               onChange={(revision) => navigate(`${entryPath}?revision=${revision}`)}
               options={revisions.map(({ revision, createdAt }) => ({
                 value: String(revision),
-                label: `Version ${revision} du ${new Date(createdAt).toLocaleDateString("fr-FR")}${
-                  revision === entry.currentRevision ? " (actuelle)" : ""
-                }`,
+                label: t("Version {0} du {1}{2}", [
+                  revision,
+                  new Date(createdAt).toLocaleDateString(LOCALE),
+                  revision === entry.currentRevision ? t(" (actuelle)") : "",
+                ]),
               }))}
             />
           )}
@@ -93,7 +96,7 @@ export function WorkshopEntryPage() {
         <div className="mt-4 flex flex-wrap gap-2 border-t border-neutral-200 pt-3">
           {entry.mine && editable && (
             <Button variant="primary" onClick={() => navigate(`${entryPath}/edit`)}>
-              Modifier
+              {t("Modifier")}
             </Button>
           )}
           {entry.mine && (
@@ -108,7 +111,7 @@ export function WorkshopEntryPage() {
                 )
               }
             >
-              {entry.visibility === "published" ? "Repasser en privé" : "Publier"}
+              {entry.visibility === "published" ? t("Repasser en privé") : t("Publier")}
             </Button>
           )}
           {editable && (
@@ -117,7 +120,7 @@ export function WorkshopEntryPage() {
                 navigate(`${base}/new/${entry.type}?from=${encodeURIComponent(entry.id)}`)
               }
             >
-              Dupliquer et adapter
+              {t("Dupliquer et adapter")}
             </Button>
           )}
           {canArchive && (
@@ -127,13 +130,13 @@ export function WorkshopEntryPage() {
                 act(() => api.workshop.setArchived(system.id, entry.id, !entry.archived))
               }
             >
-              {entry.archived ? "Restaurer" : "Archiver"}
+              {entry.archived ? t("Restaurer") : t("Archiver")}
             </Button>
           )}
         </div>
         {entry.visibility === "published" && entry.mine && (
           <p className="mt-2 text-xs text-neutral-500">
-            Repasser en privé n'enlève rien aux fiches qui l'utilisent déjà.
+            {t("Repasser en privé n'enlève rien aux fiches qui l'utilisent déjà.")}
           </p>
         )}
       </Card>

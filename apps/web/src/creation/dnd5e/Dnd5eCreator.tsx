@@ -44,6 +44,7 @@ import {
   unansweredCount,
   withLevels,
 } from "./rules.ts";
+import { t } from "../../translate.ts";
 
 type Loaded = { entries: Dnd5eContentEntry[] };
 
@@ -119,7 +120,6 @@ function Creator({ entries, onCreate }: Loaded & { onCreate(data: unknown): Prom
     level >= subclassLevel &&
     !character.levels.some((entry) => entry.subclass);
   const spent = pointsSpent(character.abilities);
-  const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
   const find = value.find;
   const spellNotes = missingSpells(character, sheet, find, (id) =>
     classSpellcasting(
@@ -131,42 +131,46 @@ function Creator({ entries, onCreate }: Loaded & { onCreate(data: unknown): Prom
     ),
   ).map(({ classId: casterId, cantrips, spells }) => {
     const parts = [
-      ...(cantrips > 0 ? [cantrips > 1 ? `${cantrips} sorts mineurs` : "1 sort mineur"] : []),
-      ...(spells > 0 ? [plural(spells, "sort")] : []),
+      ...(cantrips > 0
+        ? [cantrips > 1 ? t("{0} sorts mineurs", [cantrips]) : t("1 sort mineur")]
+        : []),
+      ...(spells > 0 ? [spells > 1 ? t("{0} sorts", [spells]) : t("1 sort")] : []),
     ];
-    return `${entryName(find, casterId)} : encore ${parts.join(" et ")} à choisir.`;
+    return t("{0} : encore {1} à choisir.", [entryName(find, casterId), parts.join(t(" et "))]);
   });
 
   const steps: WizardStep[] = [
     {
       id: "race",
-      title: "Race",
-      intro: "Le peuple du personnage : sa vitesse, sa taille et ses traits.",
+      title: t("Race"),
+      intro: t("Le peuple du personnage : sa vitesse, sa taille et ses traits."),
       content: <RaceStep />,
       notes: [
-        ...(!raceId ? ["Choisissez une race."] : []),
-        ...(hasSubraces && !character.subrace ? ["Choisissez une sous-race."] : []),
-        ...(racePending > 0 ? [`${plural(racePending, "choix")} de race à faire.`] : []),
+        ...(!raceId ? [t("Choisissez une race.")] : []),
+        ...(hasSubraces && !character.subrace ? [t("Choisissez une sous-race.")] : []),
+        ...(racePending > 0 ? [t("{0} choix de race à faire.", [racePending])] : []),
       ],
     },
     {
       id: "class",
-      title: "Classe",
-      intro: "Le métier d'aventurier du personnage : ses points de vie, ses aptitudes, sa magie.",
+      title: t("Classe"),
+      intro: t(
+        "Le métier d'aventurier du personnage : ses points de vie, ses aptitudes, sa magie.",
+      ),
       content: <ClassStep classId={classId} onSelect={(id) => rebuild(id, level)} />,
-      notes: classId ? [] : ["Choisissez une classe."],
+      notes: classId ? [] : [t("Choisissez une classe.")],
     },
     {
       id: "background",
-      title: "Historique",
-      intro: "Ce que faisait le personnage avant l'aventure.",
+      title: t("Historique"),
+      intro: t("Ce que faisait le personnage avant l'aventure."),
       content: <BackgroundStep />,
-      notes: character.background ? [] : ["Choisissez un historique."],
+      notes: character.background ? [] : [t("Choisissez un historique.")],
     },
     {
       id: "abilities",
-      title: "Niveau et caractéristiques",
-      intro: "Le niveau de départ du personnage, puis les valeurs de ses six caractéristiques.",
+      title: t("Niveau et caractéristiques"),
+      intro: t("Le niveau de départ du personnage, puis les valeurs de ses six caractéristiques."),
       content: (
         <AbilitiesStep
           classId={classId}
@@ -180,55 +184,60 @@ function Creator({ entries, onCreate }: Loaded & { onCreate(data: unknown): Prom
         method === "pointBuy" && spent !== POINT_BUDGET
           ? [
               spent === undefined
-                ? "À l'achat de points, chaque score va de 8 à 15."
+                ? t("À l'achat de points, chaque score va de 8 à 15.")
                 : spent < POINT_BUDGET
-                  ? `Il reste ${plural(POINT_BUDGET - spent, "point")} à dépenser.`
-                  : `${plural(spent - POINT_BUDGET, "point")} de trop.`,
+                  ? POINT_BUDGET - spent > 1
+                    ? t("Il reste {0} points à dépenser.", [POINT_BUDGET - spent])
+                    : t("Il reste 1 point à dépenser.")
+                  : spent - POINT_BUDGET > 1
+                    ? t("{0} points de trop.", [spent - POINT_BUDGET])
+                    : t("1 point de trop."),
             ]
           : [],
     },
     {
       id: "features",
-      title: "Capacités de classe",
-      intro:
+      title: t("Capacités de classe"),
+      intro: t(
         "Selon la classe et le niveau, quelques choix de personnalisation. Si votre MD l'autorise, un don peut remplacer une augmentation de caractéristiques.",
+      ),
       content: <ClassFeaturesStep classId={classId} />,
       notes: [
-        ...(needsSubclass ? ["Choisissez une sous-classe."] : []),
-        ...(classPending > 0 ? [`${plural(classPending, "choix")} de classe à faire.`] : []),
+        ...(needsSubclass ? [t("Choisissez une sous-classe.")] : []),
+        ...(classPending > 0 ? [t("{0} choix de classe à faire.", [classPending])] : []),
       ],
     },
     {
       id: "proficiencies",
-      title: "Maîtrises",
-      intro: "Les compétences, outils et langues que maîtrise le personnage.",
+      title: t("Maîtrises"),
+      intro: t("Les compétences, outils et langues que maîtrise le personnage."),
       content: <ProficienciesStep />,
       notes:
-        proficiencyPending > 0
-          ? [`${plural(proficiencyPending, "choix")} de maîtrise à faire.`]
-          : [],
+        proficiencyPending > 0 ? [t("{0} choix de maîtrise à faire.", [proficiencyPending])] : [],
     },
     {
       id: "spells",
-      title: "Sorts connus",
-      intro:
+      title: t("Sorts connus"),
+      intro: t(
         "Les sorts mineurs et les sorts que connaît le personnage, dans la liste de sa classe.",
+      ),
       content: <SpellsStep />,
       notes: spellNotes,
     },
     {
       id: "equipment",
-      title: "Équipement",
-      intro:
+      title: t("Équipement"),
+      intro: t(
         "L'équipement de départ de la classe et de l'historique ; n'importe quel autre objet peut s'y ajouter.",
+      ),
       content: <InventoryTab startingOpen />,
     },
     {
       id: "identity",
-      title: "Personnage",
-      intro: "Les derniers détails : nom, personnalité, apparence, histoire.",
+      title: t("Personnage"),
+      intro: t("Les derniers détails : nom, personnalité, apparence, histoire."),
       content: <IdentityStep />,
-      notes: character.identity.name.trim() ? [] : ["Donnez un nom au personnage."],
+      notes: character.identity.name.trim() ? [] : [t("Donnez un nom au personnage.")],
     },
   ];
 

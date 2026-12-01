@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import type { Computed } from "@polymorphe/core";
 import { signed } from "./i18n.ts";
 import { Button, CommitNumber, cx } from "./ui.tsx";
+import { t } from "./translate.ts";
 
 export function ComputedValue({
   computed,
@@ -44,7 +45,7 @@ export function ComputedValue({
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        aria-label={`${label} : ${format(computed.total)}. Voir le détail du calcul`}
+        aria-label={t("{0} : {1}. Voir le détail du calcul", [label, format(computed.total)])}
         className={cx(
           "rounded px-1 tabular-nums hover:bg-neutral-200/70",
           computed.overridden && "underline decoration-dotted underline-offset-4",
@@ -58,7 +59,7 @@ export function ComputedValue({
           {/* Voile invisible : un clic en dehors referme le détail. */}
           <button
             type="button"
-            aria-label="Fermer le détail"
+            aria-label={t("Fermer le détail")}
             className="fixed inset-0 z-10 cursor-default"
             onClick={() => setOpen(false)}
           />
@@ -76,22 +77,24 @@ export function ComputedValue({
                   </span>
                 </li>
               ))}
-              {computed.parts.length === 0 && <li className="text-neutral-500">Aucun bonus</li>}
+              {computed.parts.length === 0 && (
+                <li className="text-neutral-500">{t("Aucun bonus")}</li>
+              )}
             </ul>
             {onOverride && (
               <div className="mt-2 flex items-center justify-between gap-2 border-t border-neutral-200 pt-2">
                 <span className="text-xs text-neutral-500">
-                  {computed.overridden ? "Valeur forcée" : "Forcer la valeur"}
+                  {computed.overridden ? t("Valeur forcée") : t("Forcer la valeur")}
                 </span>
                 <span className="flex items-center gap-1">
                   <CommitNumber
-                    aria-label={`Valeur forcée pour ${label}`}
+                    aria-label={t("Valeur forcée pour {0}", [label])}
                     value={computed.total}
                     onCommit={(value) => onOverride(value)}
                   />
                   {computed.overridden && (
                     <Button variant="ghost" onClick={() => onOverride(null)}>
-                      Retirer
+                      {t("Retirer")}
                     </Button>
                   )}
                 </span>

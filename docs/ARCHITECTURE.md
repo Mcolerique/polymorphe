@@ -321,8 +321,26 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
     plus tard (historique choisi après coup).
 - Chaque sort connu a une provenance : une classe, un objet de l'inventaire, ou
   un texte libre ; elle se change depuis l'onglet Sorts.
-- L'interface est en français. Les identifiants du moteur et du contenu sont
-  traduits dans `apps/web/src/i18n.ts`.
+- L'interface existe en français et en anglais ; un sélecteur FR | EN, en haut
+  à droite (barre de navigation et pages de connexion), choisit la langue.
+  - Les textes sont écrits en français dans le code et servent de clé :
+    `t("Créer un personnage")`, `t("Niveau {0}", [level])`
+    (`apps/web/src/translate.ts`). La traduction anglaise est dans
+    `locales/en.ts` ; un texte sans traduction reste en français. Un mot qui
+    change de sens selon le jeu passe par `tc("avatar", "Concentration")`.
+  - La langue est fixée au chargement (choix enregistré dans le navigateur,
+    sinon langue du navigateur) ; en changer recharge la page, ce qui garde
+    les libellés calculés une fois pour toutes cohérents et laisse le
+    navigateur prévenir d'une modification non enregistrée.
+  - Le contenu (SRD, workshop) suit la langue : `localize` prend l'anglais ou
+    le français de chaque texte. Les messages d'erreur de l'API, en français,
+    sont traduits à l'affichage (`SERVER_MESSAGES`).
+  - `translate.test.ts` vérifie que chaque texte du code a sa traduction,
+    qu'aucune traduction n'est orpheline et que les repères `{0}` concordent.
+  - Les identifiants du moteur et du contenu (compétences, langues,
+    ressources…) deviennent du texte dans `apps/web/src/i18n.ts`.
+  - Les distances et les poids restent en mètres et en kilogrammes dans les
+    deux langues.
 
 ## Comptes
 

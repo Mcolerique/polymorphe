@@ -11,6 +11,7 @@ import { localize } from "../i18n.ts";
 import type { WorkshopModule } from "../systems/types.ts";
 import { Button, Select } from "../ui.tsx";
 import { field, frenchText, NumberField, Row, TextArea } from "./editors.tsx";
+import { t } from "../translate.ts";
 
 type PlaybookData = EntryOf<"playbook">["data"];
 type TechniqueData = EntryOf<"technique">["data"];
@@ -108,17 +109,17 @@ function MoveEditor({
     <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-2">
       <div className="flex items-center gap-2">
         <TextField
-          label="Nom de la manœuvre"
+          label={t("Nom de la manœuvre")}
           className="min-w-0 flex-1"
           value={move.name}
           onChange={(name) => onChange({ ...move, name })}
         />
-        <Button variant="ghost" aria-label="Retirer cette manœuvre" onClick={onRemove}>
-          Retirer
+        <Button variant="ghost" aria-label={t("Retirer cette manœuvre")} onClick={onRemove}>
+          {t("Retirer")}
         </Button>
       </div>
       <TextArea
-        label="Texte de la manœuvre"
+        label={t("Texte de la manœuvre")}
         rows={3}
         value={move.description}
         onChange={(description) =>
@@ -126,10 +127,10 @@ function MoveEditor({
         }
       />
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-neutral-600">Bonus de caractéristique</span>
+        <span className="text-neutral-600">{t("Bonus de caractéristique")}</span>
         <Select
-          aria-label="Caractéristique augmentée par la manœuvre"
-          placeholder="Aucun"
+          aria-label={t("Caractéristique augmentée par la manœuvre")}
+          placeholder={t("Aucun")}
           value={bonus?.stat ?? ""}
           onChange={(stat) =>
             setBonus(stat ? { stat: stat as Stat, value: bonus?.value ?? 1 } : undefined)
@@ -138,7 +139,7 @@ function MoveEditor({
         />
         {bonus && (
           <NumberField
-            label="Valeur du bonus"
+            label={t("Valeur du bonus")}
             className="w-16"
             value={bonus.value}
             onChange={(value) => setBonus({ stat: bonus.stat, value: value ?? 1 })}
@@ -160,13 +161,13 @@ function PlaybookEditor({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">Caractéristiques de départ</span>
+        <span className="text-neutral-600">{t("Caractéristiques de départ")}</span>
         <div className="flex flex-wrap gap-3">
           {STATS.map((stat) => (
             <label key={stat} className="flex items-center gap-1">
               {STAT_NAMES[stat]}
               <NumberField
-                label={`${STAT_NAMES[stat]} de départ`}
+                label={t("{0} de départ", [STAT_NAMES[stat]])}
                 min={-1}
                 className="w-16"
                 value={data.stats[stat]}
@@ -176,33 +177,33 @@ function PlaybookEditor({
           ))}
         </div>
       </div>
-      <Row label="Principes">
+      <Row label={t("Principes")}>
         <TextField
-          label="Premier principe"
-          placeholder="Retenue"
+          label={t("Premier principe")}
+          placeholder={t("Retenue")}
           className="w-40"
           value={data.principles[0]}
           onChange={(first) => set({ principles: [first, data.principles[1]] })}
         />
-        <span className="text-neutral-500">contre</span>
+        <span className="text-neutral-500">{t("contre")}</span>
         <TextField
-          label="Second principe"
-          placeholder="Résultats"
+          label={t("Second principe")}
+          placeholder={t("Résultats")}
           className="w-40"
           value={data.principles[1]}
           onChange={(second) => set({ principles: [data.principles[0], second] })}
         />
       </Row>
-      <Row label="Particularité">
+      <Row label={t("Particularité")}>
         <TextField
-          label="Nom de la particularité"
-          placeholder="Le point de repère"
+          label={t("Nom de la particularité")}
+          placeholder={t("Le point de repère")}
           value={data.feature.name}
           onChange={(name) => set({ feature: { ...data.feature, name } })}
         />
       </Row>
       <TextArea
-        label="Texte de la particularité"
+        label={t("Texte de la particularité")}
         rows={4}
         value={data.feature.description}
         onChange={(description) =>
@@ -213,7 +214,7 @@ function PlaybookEditor({
       />
 
       <div className="flex flex-col gap-2 text-sm">
-        <span className="text-neutral-600">Manœuvres du livret</span>
+        <span className="text-neutral-600">{t("Manœuvres du livret")}</span>
         {data.moves.map((move, index) => (
           <MoveEditor
             key={move.id}
@@ -236,55 +237,55 @@ function PlaybookEditor({
             })
           }
         >
-          Ajouter une manœuvre
+          {t("Ajouter une manœuvre")}
         </Button>
       </div>
 
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">Attitudes proposées (une par ligne)</span>
+        <span className="text-neutral-600">{t("Attitudes proposées (une par ligne)")}</span>
         <LinesField
-          label="Attitudes proposées"
+          label={t("Attitudes proposées")}
           value={data.demeanors}
           onChange={(demeanors) => set({ demeanors })}
         />
       </div>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">Questions d'histoire (une par ligne)</span>
+        <span className="text-neutral-600">{t("Questions d'histoire (une par ligne)")}</span>
         <LinesField
-          label="Questions d'histoire"
+          label={t("Questions d'histoire")}
           value={data.historyQuestions}
           onChange={(historyQuestions) => set({ historyQuestions })}
         />
       </div>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">Relations (une par ligne)</span>
+        <span className="text-neutral-600">{t("Relations (une par ligne)")}</span>
         <LinesField
-          label="Relations"
+          label={t("Relations")}
           value={data.connections}
           onChange={(connections) => set({ connections })}
         />
       </div>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">Moment d'équilibre</span>
+        <span className="text-neutral-600">{t("Moment d'équilibre")}</span>
         <TextArea
-          label="Moment d'équilibre"
+          label={t("Moment d'équilibre")}
           rows={3}
           value={data.momentOfBalance}
           onChange={(momentOfBalance) => set({ momentOfBalance })}
         />
       </div>
-      <Row label="Question de progression">
+      <Row label={t("Question de progression")}>
         <TextField
-          label="Question de progression du livret"
+          label={t("Question de progression du livret")}
           className="min-w-0 flex-1"
           value={data.growthQuestion}
           onChange={(growthQuestion) => set({ growthQuestion })}
         />
       </Row>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">Description</span>
+        <span className="text-neutral-600">{t("Description")}</span>
         <TextArea
-          label="Description du livret"
+          label={t("Description du livret")}
           value={data.description}
           onChange={(description) => set({ description })}
         />
@@ -305,9 +306,9 @@ function TechniqueEditor({
   const set = (changes: Partial<TechniqueData>) => onChange({ ...data, ...changes });
   return (
     <div className="flex flex-col gap-3">
-      <Row label="Approche">
+      <Row label={t("Approche")}>
         <Select
-          aria-label="Approche"
+          aria-label={t("Approche")}
           value={data.approach}
           onChange={(approach) => set({ approach: approach as TechniqueData["approach"] })}
           options={APPROACH_IDS.map((approach) => ({
@@ -316,9 +317,9 @@ function TechniqueEditor({
           }))}
         />
       </Row>
-      <Row label="Entraînement">
+      <Row label={t("Entraînement")}>
         <Select
-          aria-label="Entraînement"
+          aria-label={t("Entraînement")}
           value={data.training}
           onChange={(training) => set({ training: training as TechniqueData["training"] })}
           options={[...TRAININGS, "universal" as const, "group" as const].map((training) => ({
@@ -332,13 +333,13 @@ function TechniqueEditor({
             checked={data.rare}
             onChange={(event) => set({ rare: event.target.checked })}
           />
-          Technique rare
+          {t("Technique rare")}
         </label>
       </Row>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">Description</span>
+        <span className="text-neutral-600">{t("Description")}</span>
         <TextArea
-          label="Description de la technique"
+          label={t("Description de la technique")}
           value={data.description}
           onChange={(description) => set({ description })}
         />
@@ -356,7 +357,7 @@ function Details({ entry }: { entry: WorkshopEntry }) {
       <>
         <p className="text-sm text-neutral-600">
           {APPROACH_NAMES[data.approach]} · {TRAINING_NAMES[data.training]}
-          {data.rare && " · rare"}
+          {data.rare && t(" · rare")}
         </p>
         {data.description && (
           <p className="mt-2 text-sm whitespace-pre-line text-neutral-700">
@@ -375,7 +376,8 @@ function Details({ entry }: { entry: WorkshopEntry }) {
         ).join(" · ")}
       </p>
       <p className="text-sm">
-        Principes : {localize(data.principles[0])} contre {localize(data.principles[1])}
+        {t("Principes :")} {localize(data.principles[0])} {t("contre")}{" "}
+        {localize(data.principles[1])}
       </p>
       {data.description && (
         <p className="mt-2 text-sm whitespace-pre-line text-neutral-700">
@@ -390,7 +392,7 @@ function Details({ entry }: { entry: WorkshopEntry }) {
       )}
       {data.moves.length > 0 && (
         <>
-          <p className="mt-3 text-sm font-medium">Manœuvres</p>
+          <p className="mt-3 text-sm font-medium">{t("Manœuvres")}</p>
           <ul className="flex flex-col gap-2 text-sm">
             {data.moves.map((move) => (
               <li key={move.id}>
@@ -430,19 +432,19 @@ export const avatarWorkshop: WorkshopModule = {
   types: [
     {
       type: "playbook",
-      plural: "Livrets",
-      createLabel: "Créer un livret",
-      newTitle: "Nouveau livret",
+      plural: t("Livrets"),
+      createLabel: t("Créer un livret"),
+      newTitle: t("Nouveau livret"),
     },
     {
       type: "technique",
-      plural: "Techniques",
-      createLabel: "Créer une technique",
-      newTitle: "Nouvelle technique",
+      plural: t("Techniques"),
+      createLabel: t("Créer une technique"),
+      newTitle: t("Nouvelle technique"),
     },
   ],
-  typeNames: { playbook: "Livret", technique: "Technique" },
-  officialLabel: "Contenu officiel",
+  typeNames: { playbook: t("Livret"), technique: t("Technique") },
+  officialLabel: t("Contenu officiel"),
 
   blank(type): PlaybookData | TechniqueData {
     if (type === "technique")
@@ -482,10 +484,10 @@ export const avatarWorkshop: WorkshopModule = {
     return [
       ...(playbook.principles.every((principle) => localize(principle).trim())
         ? []
-        : ["Nommez les deux principes de l'équilibre."]),
-      ...(localize(playbook.feature.name).trim() ? [] : ["Nommez la particularité du livret."]),
+        : [t("Nommez les deux principes de l'équilibre.")]),
+      ...(localize(playbook.feature.name).trim() ? [] : [t("Nommez la particularité du livret.")]),
       ...(playbook.moves.some((move) => !localize(move.name).trim())
-        ? ["Chaque manœuvre doit avoir un nom."]
+        ? [t("Chaque manœuvre doit avoir un nom.")]
         : []),
     ];
   },

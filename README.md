@@ -43,6 +43,8 @@ fiche guide sans bloquer : un choix hors des règles est signalé, jamais refus�
   depuis la fiche puis publiables, et une zone de texte libre pour les
   possessions sans effet.
 - **Portrait** : une image par personnage, réduite et rangée dans la fiche.
+- **Français et anglais** : interface et contenu dans les deux langues, au
+  choix en haut à droite.
 - **Workshop** : le contenu partagé du groupe (objets, sorts, races, classes, historiques, dons, monstres,
   armes, cyberimplants, livrets, techniques…), avec versions, archivage et
   détection des doublons.

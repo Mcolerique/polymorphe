@@ -20,6 +20,7 @@ import {
 import { ABILITY_NAMES, DAMAGE_TYPES, humanize, localize, signed, SKILL_NAMES } from "../i18n.ts";
 import { Button, Select } from "../ui.tsx";
 import { frenchText } from "./editors.tsx";
+import { LOCALE, t } from "../translate.ts";
 
 export type MonsterData = EntryOf<"monster">["data"];
 
@@ -28,70 +29,70 @@ const meters = (feet: number) => Math.round(feet * METERS_PER_FOOT * 10) / 10;
 const toFeet = (meters: number) => Math.round(meters / METERS_PER_FOOT);
 
 export const MONSTER_SIZES: Record<MonsterData["size"], string> = {
-  tiny: "Très petite",
-  small: "Petite",
-  medium: "Moyenne",
-  large: "Grande",
-  huge: "Très grande",
-  gargantuan: "Gigantesque",
+  tiny: t("Très petite"),
+  small: t("Petite"),
+  medium: t("Moyenne"),
+  large: t("Grande"),
+  huge: t("Très grande"),
+  gargantuan: t("Gigantesque"),
 };
 
 export const CREATURE_TYPES: Record<string, string> = {
-  aberration: "Aberration",
-  beast: "Bête",
-  celestial: "Céleste",
-  construct: "Créature artificielle",
-  dragon: "Dragon",
-  elemental: "Élémentaire",
-  fey: "Fée",
-  fiend: "Fiélon",
-  giant: "Géant",
-  humanoid: "Humanoïde",
-  monstrosity: "Créature monstrueuse",
-  ooze: "Vase",
-  plant: "Plante",
-  undead: "Mort-vivant",
+  aberration: t("Aberration"),
+  beast: t("Bête"),
+  celestial: t("Céleste"),
+  construct: t("Créature artificielle"),
+  dragon: t("Dragon"),
+  elemental: t("Élémentaire"),
+  fey: t("Fée"),
+  fiend: t("Fiélon"),
+  giant: t("Géant"),
+  humanoid: t("Humanoïde"),
+  monstrosity: t("Créature monstrueuse"),
+  ooze: t("Vase"),
+  plant: t("Plante"),
+  undead: t("Mort-vivant"),
 };
 
 export const CONDITIONS: Record<string, string> = {
-  blinded: "aveuglé",
-  charmed: "charmé",
+  blinded: t("aveuglé"),
+  charmed: t("charmé"),
   deafened: "assourdi",
-  exhaustion: "épuisement",
-  frightened: "effrayé",
-  grappled: "agrippé",
-  incapacitated: "neutralisé",
+  exhaustion: t("épuisement"),
+  frightened: t("effrayé"),
+  grappled: t("agrippé"),
+  incapacitated: t("neutralisé"),
   invisible: "invisible",
-  paralyzed: "paralysé",
-  petrified: "pétrifié",
-  poisoned: "empoisonné",
-  prone: "à terre",
-  restrained: "entravé",
-  stunned: "étourdi",
+  paralyzed: t("paralysé"),
+  petrified: t("pétrifié"),
+  poisoned: t("empoisonné"),
+  prone: t("à terre"),
+  restrained: t("entravé"),
+  stunned: t("étourdi"),
   unconscious: "inconscient",
 };
 
 const SPEEDS = [
-  { key: "walk", label: "au sol" },
-  { key: "fly", label: "en vol" },
-  { key: "swim", label: "à la nage" },
-  { key: "climb", label: "en escalade" },
-  { key: "burrow", label: "en creusant" },
+  { key: "walk", label: t("au sol") },
+  { key: "fly", label: t("en vol") },
+  { key: "swim", label: t("à la nage") },
+  { key: "climb", label: t("en escalade") },
+  { key: "burrow", label: t("en creusant") },
 ] as const;
 
 const SENSES = [
-  { key: "darkvision", label: "vision dans le noir" },
-  { key: "blindsight", label: "vision aveugle" },
-  { key: "tremorsense", label: "perception des vibrations" },
-  { key: "truesight", label: "vision véritable" },
+  { key: "darkvision", label: t("vision dans le noir") },
+  { key: "blindsight", label: t("vision aveugle") },
+  { key: "tremorsense", label: t("perception des vibrations") },
+  { key: "truesight", label: t("vision véritable") },
 ] as const;
 
 const SECTIONS = [
-  { key: "traits", label: "Capacités" },
-  { key: "actions", label: "Actions" },
-  { key: "bonusActions", label: "Actions bonus" },
-  { key: "reactions", label: "Réactions" },
-  { key: "legendaryActions", label: "Actions légendaires" },
+  { key: "traits", label: t("Capacités") },
+  { key: "actions", label: t("Actions") },
+  { key: "bonusActions", label: t("Actions bonus") },
+  { key: "reactions", label: t("Réactions") },
+  { key: "legendaryActions", label: t("Actions légendaires") },
 ] as const;
 
 /** Traduit un élément d'une liste (dégât, état) s'il est connu, sinon le garde tel quel. */
@@ -115,14 +116,14 @@ export function StatBlock({ data }: { data: MonsterData }) {
     const value = data.speed[key];
     if (!value) return [];
     return [
-      `${meters(value)} m${key === "walk" ? "" : ` ${label}`}${key === "fly" && data.speed.hover ? " (stationnaire)" : ""}`,
+      `${meters(value)} m${key === "walk" ? "" : ` ${label}`}${key === "fly" && data.speed.hover ? t(" (stationnaire)") : ""}`,
     ];
   });
   const senses = [
     ...SENSES.flatMap(({ key, label }) =>
       data.senses[key] ? [`${label} ${meters(data.senses[key]!)} m`] : [],
     ),
-    `Perception passive ${data.senses.passivePerception}`,
+    t("Perception passive {0}", [data.senses.passivePerception]),
   ];
   const saves = ABILITIES.flatMap((ability) =>
     data.saves[ability] !== undefined
@@ -136,20 +137,23 @@ export function StatBlock({ data }: { data: MonsterData }) {
   return (
     <div className="flex flex-col gap-2 text-sm">
       <p className="text-neutral-600 italic">
-        {CREATURE_TYPES[data.creatureType] ?? humanize(data.creatureType)}
-        {data.subtype && ` (${data.subtype})`} de taille {MONSTER_SIZES[data.size].toLowerCase()}
+        {t("{0}{1} de taille {2}", [
+          CREATURE_TYPES[data.creatureType] ?? humanize(data.creatureType),
+          data.subtype ? ` (${data.subtype})` : "",
+          MONSTER_SIZES[data.size].toLowerCase(),
+        ])}
         {data.alignment && `, ${data.alignment}`}
       </p>
       <div className="border-y border-neutral-300 py-2">
-        <Line label="Classe d'armure">
+        <Line label={t("Classe d'armure")}>
           {data.armorClass.value}
           {data.armorClass.note && ` (${data.armorClass.note})`}
         </Line>
-        <Line label="Points de vie">
+        <Line label={t("Points de vie")}>
           {data.hitPoints.average}
           {data.hitPoints.dice && ` (${data.hitPoints.dice})`}
         </Line>
-        <Line label="Vitesse">{speeds.join(", ") || "0 m"}</Line>
+        <Line label={t("Vitesse")}>{speeds.join(", ") || "0 m"}</Line>
       </div>
       <div className="grid grid-cols-6 gap-1 border-b border-neutral-300 pb-2 text-center">
         {ABILITIES.map((ability) => (
@@ -164,18 +168,20 @@ export function StatBlock({ data }: { data: MonsterData }) {
         ))}
       </div>
       <div className="border-b border-neutral-300 pb-2">
-        <Line label="Jets de sauvegarde">{saves.join(", ")}</Line>
-        <Line label="Compétences">{skills.join(", ")}</Line>
-        <Line label="Vulnérabilités">{data.damageVulnerabilities.map(translate).join(", ")}</Line>
-        <Line label="Résistances">{data.damageResistances.map(translate).join(", ")}</Line>
-        <Line label="Immunités">{data.damageImmunities.map(translate).join(", ")}</Line>
-        <Line label="Immunités aux états">
+        <Line label={t("Jets de sauvegarde")}>{saves.join(", ")}</Line>
+        <Line label={t("Compétences")}>{skills.join(", ")}</Line>
+        <Line label={t("Vulnérabilités")}>
+          {data.damageVulnerabilities.map(translate).join(", ")}
+        </Line>
+        <Line label={t("Résistances")}>{data.damageResistances.map(translate).join(", ")}</Line>
+        <Line label={t("Immunités")}>{data.damageImmunities.map(translate).join(", ")}</Line>
+        <Line label={t("Immunités aux états")}>
           {data.conditionImmunities.map(translate).join(", ")}
         </Line>
-        <Line label="Sens">{senses.join(", ")}</Line>
-        <Line label="Langues">{data.languages || "—"}</Line>
-        <Line label="Puissance">
-          {data.challenge} ({data.xp.toLocaleString("fr-FR")} PX) · bonus de maîtrise{" "}
+        <Line label={t("Sens")}>{senses.join(", ")}</Line>
+        <Line label={t("Langues")}>{data.languages || "—"}</Line>
+        <Line label={t("Puissance")}>
+          {data.challenge} ({data.xp.toLocaleString(LOCALE)} {t("PX) · bonus de maîtrise")}{" "}
           {signed(proficiency)}
         </Line>
       </div>
@@ -322,8 +328,8 @@ function ActionList({
         <div key={index} className="flex flex-col gap-1 rounded-md border border-neutral-200 p-2">
           <div className="flex gap-2">
             <input
-              aria-label="Nom"
-              placeholder="Nom : Cimeterre"
+              aria-label={t("Nom")}
+              placeholder={t("Nom : Cimeterre")}
               className={`${field} flex-1 font-medium`}
               value={localize(action.name)}
               onChange={(event) => update(index, { name: frenchText(event.target.value) })}
@@ -332,13 +338,13 @@ function ActionList({
               variant="ghost"
               onClick={() => onChange(actions.filter((_, position) => position !== index))}
             >
-              Retirer
+              {t("Retirer")}
             </Button>
           </div>
           <textarea
-            aria-label="Texte"
+            aria-label={t("Texte")}
             rows={2}
-            placeholder="Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m…"
+            placeholder={t("Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m…")}
             className={`${field} w-full`}
             value={localize(action.description)}
             onChange={(event) => update(index, { description: frenchText(event.target.value) })}
@@ -354,13 +360,13 @@ function ActionList({
                   })
                 }
               />
-              Attaque
+              {t("Attaque")}
             </label>
             {action.attack && (
               <>
-                <span className="text-neutral-600">au toucher</span>
+                <span className="text-neutral-600">{t("au toucher")}</span>
                 <NumberInput
-                  label="Bonus au toucher"
+                  label={t("Bonus au toucher")}
                   className="w-16"
                   value={action.attack.bonus}
                   onChange={(bonus) =>
@@ -370,7 +376,7 @@ function ActionList({
                 {action.attack.damage.map((damage, damageIndex) => (
                   <span key={damageIndex} className="flex items-center gap-1">
                     <input
-                      aria-label="Dés de dégâts"
+                      aria-label={t("Dés de dégâts")}
                       placeholder="1d6+2"
                       className={`${field} w-24`}
                       value={damage.dice}
@@ -388,7 +394,7 @@ function ActionList({
                       }
                     />
                     <Select
-                      aria-label="Type de dégâts"
+                      aria-label={t("Type de dégâts")}
                       value={damage.type}
                       onChange={(type) =>
                         update(index, {
@@ -418,7 +424,7 @@ function ActionList({
                     })
                   }
                 >
-                  + dégâts
+                  {t("+ dégâts")}
                 </Button>
               </>
             )}
@@ -431,7 +437,7 @@ function ActionList({
           onChange([...actions, { name: frenchText(""), description: frenchText("") }])
         }
       >
-        Ajouter
+        {t("Ajouter")}
       </Button>
     </div>
   );
@@ -454,13 +460,13 @@ export function MonsterEditor({
     <div className="flex flex-col gap-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <Select
-          aria-label="Taille"
+          aria-label={t("Taille")}
           value={data.size}
           onChange={(size) => set({ size: size as MonsterData["size"] })}
           options={Object.entries(MONSTER_SIZES).map(([value, label]) => ({ value, label }))}
         />
         <Select
-          aria-label="Type de créature"
+          aria-label={t("Type de créature")}
           value={data.creatureType}
           onChange={(creatureType) => set({ creatureType })}
           options={[
@@ -472,14 +478,14 @@ export function MonsterEditor({
           ]}
         />
         <input
-          aria-label="Sous-type"
-          placeholder="sous-type : gobelinoïde"
+          aria-label={t("Sous-type")}
+          placeholder={t("sous-type : gobelinoïde")}
           className={`${field} w-44`}
           value={data.subtype ?? ""}
           onChange={(event) => set({ subtype: event.target.value || undefined })}
         />
         <input
-          aria-label="Alignement"
+          aria-label={t("Alignement")}
           placeholder="alignement : neutre mauvais"
           className={`${field} w-48`}
           value={data.alignment}
@@ -488,16 +494,16 @@ export function MonsterEditor({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="w-40 text-neutral-600">Classe d'armure</span>
+        <span className="w-40 text-neutral-600">{t("Classe d'armure")}</span>
         <NumberInput
-          label="Classe d'armure"
+          label={t("Classe d'armure")}
           className="w-16"
           value={data.armorClass.value}
           onChange={(value) => set({ armorClass: { ...data.armorClass, value: value ?? 10 } })}
         />
         <input
-          aria-label="Origine de la CA"
-          placeholder="armure naturelle"
+          aria-label={t("Origine de la CA")}
+          placeholder={t("armure naturelle")}
           className={`${field} w-56`}
           value={data.armorClass.note ?? ""}
           onChange={(event) =>
@@ -506,15 +512,15 @@ export function MonsterEditor({
         />
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="w-40 text-neutral-600">Points de vie</span>
+        <span className="w-40 text-neutral-600">{t("Points de vie")}</span>
         <NumberInput
-          label="Points de vie moyens"
+          label={t("Points de vie moyens")}
           className="w-16"
           value={data.hitPoints.average}
           onChange={(average) => set({ hitPoints: { ...data.hitPoints, average: average ?? 1 } })}
         />
         <input
-          aria-label="Dés de vie"
+          aria-label={t("Dés de vie")}
           placeholder="2d6"
           className={`${field} w-32`}
           value={data.hitPoints.dice ?? ""}
@@ -524,11 +530,11 @@ export function MonsterEditor({
         />
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="w-40 text-neutral-600">Vitesse (m)</span>
+        <span className="w-40 text-neutral-600">{t("Vitesse (m)")}</span>
         {SPEEDS.map(({ key, label }) => (
           <label key={key} className="flex items-center gap-1">
             <NumberInput
-              label={`Vitesse ${label}`}
+              label={t("Vitesse {0}", [label])}
               step={1.5}
               className="w-16"
               value={data.speed[key] === undefined ? undefined : meters(data.speed[key]!)}
@@ -550,12 +556,12 @@ export function MonsterEditor({
             checked={data.speed.hover}
             onChange={(event) => set({ speed: { ...data.speed, hover: event.target.checked } })}
           />
-          stationnaire
+          {t("stationnaire")}
         </label>
       </div>
 
       <div>
-        <p className="mb-1 font-medium">Caractéristiques et sauvegardes</p>
+        <p className="mb-1 font-medium">{t("Caractéristiques et sauvegardes")}</p>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {ABILITIES.map((ability) => {
             const save = data.saves[ability];
@@ -591,7 +597,7 @@ export function MonsterEditor({
                       set({ saves });
                     }}
                   />
-                  sauv. {save !== undefined && signed(save)}
+                  {t("sauv.")} {save !== undefined && signed(save)}
                 </label>
               </div>
             );
@@ -600,7 +606,7 @@ export function MonsterEditor({
       </div>
 
       <div>
-        <p className="mb-1 font-medium">Compétences maîtrisées</p>
+        <p className="mb-1 font-medium">{t("Compétences maîtrisées")}</p>
         <div className="flex flex-wrap gap-x-3 gap-y-1">
           {SKILLS.map((skill) => {
             const bonus = data.skills[skill];
@@ -623,38 +629,38 @@ export function MonsterEditor({
           })}
         </div>
         <p className="mt-1 text-xs text-neutral-500">
-          Cocher une sauvegarde ou une compétence calcule son bonus (modificateur + maîtrise{" "}
+          {t("Cocher une sauvegarde ou une compétence calcule son bonus (modificateur + maîtrise")}{" "}
           {signed(proficiency)}).
         </p>
       </div>
 
       <ListInput
-        label="Vulnérabilités"
-        placeholder="feu, froid"
+        label={t("Vulnérabilités")}
+        placeholder={t("feu, froid")}
         value={data.damageVulnerabilities}
         onChange={(damageVulnerabilities) => set({ damageVulnerabilities })}
       />
       <ListInput
-        label="Résistances"
-        placeholder="poison, tonnerre"
+        label={t("Résistances")}
+        placeholder={t("poison, tonnerre")}
         value={data.damageResistances}
         onChange={(damageResistances) => set({ damageResistances })}
       />
       <ListInput
-        label="Immunités"
-        placeholder="nécrotique"
+        label={t("Immunités")}
+        placeholder={t("nécrotique")}
         value={data.damageImmunities}
         onChange={(damageImmunities) => set({ damageImmunities })}
       />
       <ListInput
-        label="Immunités aux états"
-        placeholder="charmé, empoisonné"
+        label={t("Immunités aux états")}
+        placeholder={t("charmé, empoisonné")}
         value={data.conditionImmunities}
         onChange={(conditionImmunities) => set({ conditionImmunities })}
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="w-40 text-neutral-600">Sens (m)</span>
+        <span className="w-40 text-neutral-600">{t("Sens (m)")}</span>
         {SENSES.map(({ key, label }) => (
           <label key={key} className="flex items-center gap-1">
             <NumberInput
@@ -675,9 +681,9 @@ export function MonsterEditor({
           </label>
         ))}
         <label className="flex items-center gap-1">
-          perception passive
+          {t("perception passive")}
           <NumberInput
-            label="Perception passive"
+            label={t("Perception passive")}
             className="w-16"
             value={data.senses.passivePerception}
             onChange={(value) =>
@@ -687,30 +693,30 @@ export function MonsterEditor({
         </label>
       </div>
       <label className="flex flex-wrap items-center gap-2">
-        <span className="w-40 text-neutral-600">Langues</span>
+        <span className="w-40 text-neutral-600">{t("Langues")}</span>
         <input
-          aria-label="Langues"
-          placeholder="commun, gobelin"
+          aria-label={t("Langues")}
+          placeholder={t("commun, gobelin")}
           className={`${field} min-w-48 flex-1`}
           value={data.languages}
           onChange={(event) => set({ languages: event.target.value })}
         />
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="w-40 text-neutral-600">Facteur de puissance</span>
+        <span className="w-40 text-neutral-600">{t("Facteur de puissance")}</span>
         <Select
-          aria-label="Facteur de puissance"
+          aria-label={t("Facteur de puissance")}
           value={data.challenge}
           // Les PX suivent la table du facteur de puissance.
           onChange={(challenge) => set({ challenge, xp: CHALLENGE_XP[challenge] ?? data.xp })}
           options={CHALLENGES.map((value) => ({ value, label: value }))}
         />
         <NumberInput
-          label="Points d'expérience"
+          label={t("Points d'expérience")}
           value={data.xp}
           onChange={(xp) => set({ xp: xp ?? 0 })}
         />
-        PX
+        {t("PX")}
       </div>
 
       {SECTIONS.map(({ key, label }) => (
@@ -723,9 +729,9 @@ export function MonsterEditor({
       ))}
 
       <label className="flex flex-col gap-1">
-        <span className="text-neutral-600">Description et histoire</span>
+        <span className="text-neutral-600">{t("Description et histoire")}</span>
         <textarea
-          aria-label="Description du monstre"
+          aria-label={t("Description du monstre")}
           rows={3}
           className={`${field} w-full`}
           value={localize(data.description)}
@@ -741,10 +747,10 @@ export function MonsterEditor({
 /** Les problèmes d'un monstre, à afficher avant l'enregistrement. */
 export function monsterProblems(data: MonsterData): string[] {
   const problems: string[] = [];
-  if (!(data.hitPoints.average > 0)) problems.push("Les points de vie doivent être positifs.");
+  if (!(data.hitPoints.average > 0)) problems.push(t("Les points de vie doivent être positifs."));
   for (const { key, label } of SECTIONS) {
     if (data[key].some((action) => !localize(action.name).trim())) {
-      problems.push(`${label} : chaque élément doit avoir un nom.`);
+      problems.push(t("{0} : chaque élément doit avoir un nom.", [label]));
     }
   }
   return problems;

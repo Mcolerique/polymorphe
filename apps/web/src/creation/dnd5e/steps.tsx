@@ -26,6 +26,7 @@ import { ChoiceCard, PickerLayout } from "../CreationWizard.tsx";
 import { isProficiencyChoice, POINT_BUDGET, pointsSpent, STANDARD_ARRAY } from "./rules.ts";
 import { PROGRESSION_NAMES } from "../../workshop/classEditors.tsx";
 import { SIZES } from "../../workshop/raceEditors.tsx";
+import { t } from "../../translate.ts";
 
 // ─── Outils communs ──────────────────────────────────────────────────────────
 
@@ -139,15 +140,19 @@ export function RaceStep() {
           <div>
             <h3 className="font-semibold">{localize(race.name)}</h3>
             <p className="mb-2 text-sm text-neutral-600">
-              Vitesse {Math.round(race.data.speed * 0.3 * 10) / 10} m
+              {t("Vitesse")} {Math.round(race.data.speed * 0.3 * 10) / 10} m
               {race.data.size &&
-                ` · taille ${(SIZES.find((size) => size.value === race.data.size)?.label ?? race.data.size).toLowerCase()}`}
+                t(" · taille {0}", [
+                  (
+                    SIZES.find((size) => size.value === race.data.size)?.label ?? race.data.size
+                  ).toLowerCase(),
+                ])}
             </p>
             <Description text={race.data.description} />
             <FeatureList features={race.data.features} />
             {subraces.length > 0 && (
               <>
-                <SectionTitle>Sous-race</SectionTitle>
+                <SectionTitle>{t("Sous-race")}</SectionTitle>
                 <div className="flex flex-wrap gap-2">
                   {subraces.map((entry) => (
                     <ChoiceCard
@@ -168,13 +173,15 @@ export function RaceStep() {
             )}
             {choices.length > 0 && (
               <>
-                <SectionTitle>Choix de la race</SectionTitle>
+                <SectionTitle>{t("Choix de la race")}</SectionTitle>
                 <ChoiceList choices={choices} onChange={onChoice} />
               </>
             )}
           </div>
         ) : (
-          <p className="text-sm text-neutral-500">Choisissez une race pour voir ses traits.</p>
+          <p className="text-sm text-neutral-500">
+            {t("Choisissez une race pour voir ses traits.")}
+          </p>
         )
       }
     />
@@ -200,7 +207,7 @@ export function ClassStep({
         <ChoiceCard
           key={entry.id}
           title={localize(entry.name)}
-          subtitle={`d${entry.data.hitDie}${entry.data.spellcasting ? " · lanceur de sorts" : ""}`}
+          subtitle={`d${entry.data.hitDie}${entry.data.spellcasting ? t(" · lanceur de sorts") : ""}`}
           selected={entry.id === classId}
           onSelect={() => onSelect(entry.id)}
         />
@@ -210,21 +217,25 @@ export function ClassStep({
           <div>
             <h3 className="font-semibold">{localize(cls.name)}</h3>
             <p className="mb-2 text-sm text-neutral-600">
-              Dé de vie d{cls.data.hitDie}
+              {t("Dé de vie d")}
+              {cls.data.hitDie}
               {cls.data.spellcasting &&
                 ` · ${PROGRESSION_NAMES[cls.data.spellcasting.progression]}, ${ABILITY_NAMES[cls.data.spellcasting.ability]}`}
-              {cls.data.subclassLevel && ` · sous-classe au niveau ${cls.data.subclassLevel}`}
+              {cls.data.subclassLevel &&
+                t(" · sous-classe au niveau {0}", [cls.data.subclassLevel])}
             </p>
             <FeatureList
               // Les maîtrises de multiclassage ne concernent pas une première classe.
               features={[...cls.data.features]
                 .filter((feature) => feature.only !== "multiclass")
                 .sort((a, b) => a.level - b.level)}
-              levelLabel="Niveau"
+              levelLabel={t("Niveau")}
             />
           </div>
         ) : (
-          <p className="text-sm text-neutral-500">Choisissez une classe pour voir ses aptitudes.</p>
+          <p className="text-sm text-neutral-500">
+            {t("Choisissez une classe pour voir ses aptitudes.")}
+          </p>
         )
       }
     />
@@ -258,7 +269,7 @@ export function BackgroundStep() {
           </div>
         ) : (
           <p className="text-sm text-neutral-500">
-            Choisissez un historique : ce que faisait le personnage avant l'aventure.
+            {t("Choisissez un historique : ce que faisait le personnage avant l'aventure.")}
           </p>
         )
       }
@@ -332,33 +343,35 @@ export function AbilitiesStep({
   return (
     <div className="flex flex-col gap-4 text-sm">
       <div>
-        <SectionTitle>Niveau de départ</SectionTitle>
+        <SectionTitle>{t("Niveau de départ")}</SectionTitle>
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            aria-label="Niveau de départ"
+            aria-label={t("Niveau de départ")}
             value={String(level)}
             onChange={(value) => onLevel(Number(value))}
             options={Array.from({ length: 20 }, (_, index) => ({
               value: String(index + 1),
-              label: `Niveau ${index + 1}`,
+              label: t("Niveau {0}", [index + 1]),
             }))}
           />
           <span className="text-xs text-neutral-500">
             {classId
-              ? "Points de vie : maximum du dé au niveau 1, puis la moyenne à chaque niveau (modifiables sur la fiche)."
-              : "Choisissez d'abord une classe."}
+              ? t(
+                  "Points de vie : maximum du dé au niveau 1, puis la moyenne à chaque niveau (modifiables sur la fiche).",
+                )
+              : t("Choisissez d'abord une classe.")}
           </span>
         </div>
       </div>
 
       <div>
-        <SectionTitle>Caractéristiques</SectionTitle>
+        <SectionTitle>{t("Caractéristiques")}</SectionTitle>
         <div role="radiogroup" className="mb-3 flex flex-wrap gap-4">
           {(
             [
-              ["pointBuy", `Achat de points (${POINT_BUDGET})`],
-              ["standard", "Répartition standard"],
-              ["manual", "Saisie libre ou dés"],
+              ["pointBuy", t("Achat de points ({0})", [POINT_BUDGET])],
+              ["standard", t("Répartition standard")],
+              ["manual", t("Saisie libre ou dés")],
             ] as const
           ).map(([value, label]) => (
             <label key={value} className="flex items-center gap-1">
@@ -374,7 +387,7 @@ export function AbilitiesStep({
         </div>
         {method === "pointBuy" && (
           <p className={spent !== undefined && spent > POINT_BUDGET ? "text-amber-800" : ""}>
-            Points dépensés : {spent ?? "?"} / {POINT_BUDGET}
+            {t("Points dépensés :")} {spent ?? "?"} / {POINT_BUDGET}
           </p>
         )}
         {method === "manual" && (
@@ -389,17 +402,17 @@ export function AbilitiesStep({
               })
             }
           >
-            Lancer les dés (4d6, les trois meilleurs)
+            {t("Lancer les dés (4d6, les trois meilleurs)")}
           </Button>
         )}
         <table className="mt-2 w-full max-w-xl">
           <thead>
             <tr className="text-left text-xs text-neutral-500">
-              <th className="py-1 font-normal">Caractéristique</th>
-              <th className="py-1 font-normal">Base</th>
-              <th className="py-1 text-right font-normal">Race et autres</th>
-              <th className="py-1 text-right font-normal">Total</th>
-              <th className="py-1 text-right font-normal">Modificateur</th>
+              <th className="py-1 font-normal">{t("Caractéristique")}</th>
+              <th className="py-1 font-normal">{t("Base")}</th>
+              <th className="py-1 text-right font-normal">{t("Race et autres")}</th>
+              <th className="py-1 text-right font-normal">{t("Total")}</th>
+              <th className="py-1 text-right font-normal">{t("Modificateur")}</th>
             </tr>
           </thead>
           <tbody>
@@ -414,7 +427,7 @@ export function AbilitiesStep({
                       <span className="flex items-center gap-1">
                         <Button
                           className="px-2 py-0"
-                          aria-label={`Baisser ${ABILITY_NAMES[ability]}`}
+                          aria-label={t("Baisser {0}", [ABILITY_NAMES[ability]])}
                           disabled={base <= 8}
                           onClick={() => dispatch({ type: "setAbility", ability, score: base - 1 })}
                         >
@@ -423,7 +436,7 @@ export function AbilitiesStep({
                         <span className="w-6 text-center tabular-nums">{base}</span>
                         <Button
                           className="px-2 py-0"
-                          aria-label={`Augmenter ${ABILITY_NAMES[ability]}`}
+                          aria-label={t("Augmenter {0}", [ABILITY_NAMES[ability]])}
                           disabled={base >= 15}
                           onClick={() => dispatch({ type: "setAbility", ability, score: base + 1 })}
                         >
@@ -433,7 +446,7 @@ export function AbilitiesStep({
                     )}
                     {method === "standard" && (
                       <Select
-                        aria-label={`Valeur de ${ABILITY_NAMES[ability]}`}
+                        aria-label={t("Valeur de {0}", [ABILITY_NAMES[ability]])}
                         value={String(base)}
                         onChange={(value) => assign(ability, Number(value))}
                         options={STANDARD_ARRAY.map((value) => ({
@@ -445,7 +458,7 @@ export function AbilitiesStep({
                     {method === "manual" && (
                       <CommitNumber
                         live
-                        aria-label={`Valeur de ${ABILITY_NAMES[ability]}`}
+                        aria-label={t("Valeur de {0}", [ABILITY_NAMES[ability]])}
                         min={1}
                         max={30}
                         className="w-16"
@@ -467,8 +480,9 @@ export function AbilitiesStep({
           </tbody>
         </table>
         <p className="mt-2 text-xs text-neutral-500">
-          Les augmentations de caractéristiques des niveaux supérieurs se choisissent à l'étape
-          suivante ; elles s'ajoutent alors au total.
+          {t(
+            "Les augmentations de caractéristiques des niveaux supérieurs se choisissent à l'étape suivante ; elles s'ajoutent alors au total.",
+          )}
         </p>
       </div>
     </div>
@@ -482,7 +496,7 @@ export function ClassFeaturesStep({ classId }: { classId: string }) {
   const onChoice = useChoiceDispatch();
   const cls = find(classId);
   if (cls?.type !== "class") {
-    return <p className="text-sm text-neutral-500">Choisissez d'abord une classe.</p>;
+    return <p className="text-sm text-neutral-500">{t("Choisissez d'abord une classe.")}</p>;
   }
   const subclassLevel = cls.data.subclassLevel;
   const level = character.levels.length;
@@ -505,10 +519,10 @@ export function ClassFeaturesStep({ classId }: { classId: string }) {
     <div className="flex flex-col gap-2 text-sm">
       {subclassLevel && level >= subclassLevel && (
         <div>
-          <SectionTitle>Sous-classe</SectionTitle>
+          <SectionTitle>{t("Sous-classe")}</SectionTitle>
           <Select
-            aria-label="Sous-classe"
-            placeholder="Choisir une sous-classe"
+            aria-label={t("Sous-classe")}
+            placeholder={t("Choisir une sous-classe")}
             value={subclassId}
             onChange={(id) => {
               const entry = find(id);
@@ -521,24 +535,24 @@ export function ClassFeaturesStep({ classId }: { classId: string }) {
             options={subclasses}
           />
           <p className="mt-1 text-xs text-neutral-500">
-            {localize(cls.name)} choisit sa voie au niveau {subclassLevel}.
+            {localize(cls.name)} {t("choisit sa voie au niveau")} {subclassLevel}.
           </p>
         </div>
       )}
 
-      <SectionTitle>Choix de classe</SectionTitle>
+      <SectionTitle>{t("Choix de classe")}</SectionTitle>
       {choices.length === 0 ? (
-        <p className="text-neutral-500">Aucun choix à faire pour l'instant.</p>
+        <p className="text-neutral-500">{t("Aucun choix à faire pour l'instant.")}</p>
       ) : (
         <ChoiceList choices={choices} onChange={onChoice} />
       )}
       {choices.some((offered) => offered.choice.entryType === "feat") && (
         <p className="text-xs text-neutral-500">
-          Si votre MD l'autorise, un don peut remplacer une augmentation de caractéristiques.
+          {t("Si votre MD l'autorise, un don peut remplacer une augmentation de caractéristiques.")}
         </p>
       )}
 
-      <SectionTitle>Aptitudes obtenues</SectionTitle>
+      <SectionTitle>{t("Aptitudes obtenues")}</SectionTitle>
       <ul>
         {gained.map((feature) => (
           <li key={feature.id} className="border-b border-neutral-100 py-1 last:border-b-0">
@@ -566,10 +580,10 @@ export function ClassFeaturesStep({ classId }: { classId: string }) {
 
 /** Titre de chaque provenance de choix. */
 const OWNER_TITLES = {
-  race: "Race",
-  subrace: "Sous-race",
-  background: "Historique",
-  level: "Classe",
+  race: t("Race"),
+  subrace: t("Sous-race"),
+  background: t("Historique"),
+  level: t("Classe"),
 } as const;
 
 export function ProficienciesStep() {
@@ -593,7 +607,7 @@ export function ProficienciesStep() {
       <div>
         {owners.length === 0 && (
           <p className="text-neutral-500">
-            Aucun choix de maîtrise : la race, l'historique et la classe les donnent toutes.
+            {t("Aucun choix de maîtrise : la race, l'historique et la classe les donnent toutes.")}
           </p>
         )}
         {owners.map((kind) => (
@@ -607,12 +621,12 @@ export function ProficienciesStep() {
         ))}
       </div>
       <div>
-        <SectionTitle>Compétences maîtrisées</SectionTitle>
+        <SectionTitle>{t("Compétences maîtrisées")}</SectionTitle>
         <p>
           {skills.length === 0
-            ? "Aucune pour l'instant."
+            ? t("Aucune pour l'instant.")
             : skills
-                .map((skill) => `${skill.name}${skill.expertise ? " (expertise)" : ""}`)
+                .map((skill) => `${skill.name}${skill.expertise ? t(" (expertise)") : ""}`)
                 .join(", ")}
         </p>
         <ProficiencySummary />
@@ -629,8 +643,9 @@ export function SpellsStep() {
   if (casters.length === 0) {
     return (
       <p className="text-sm text-neutral-500">
-        Ce personnage ne lance pas de sorts. Un sort donné par un objet ou un don pourra s'ajouter
-        depuis l'onglet Sorts de la fiche.
+        {t(
+          "Ce personnage ne lance pas de sorts. Un sort donné par un objet ou un don pourra s'ajouter depuis l'onglet Sorts de la fiche.",
+        )}
       </p>
     );
   }
@@ -696,10 +711,10 @@ export function IdentityStep() {
   return (
     <div className="flex flex-col gap-2 text-sm">
       <label className="flex flex-col gap-1">
-        <span className="font-medium">Nom</span>
+        <span className="font-medium">{t("Nom")}</span>
         <CommitInput
-          aria-label="Nom du personnage"
-          placeholder="Nom du personnage"
+          aria-label={t("Nom du personnage")}
+          placeholder={t("Nom du personnage")}
           className="max-w-sm"
           value={character.identity.name}
           onCommit={(value) => dispatch({ type: "setIdentity", field: "name", value })}

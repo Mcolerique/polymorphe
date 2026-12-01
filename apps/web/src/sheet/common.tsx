@@ -6,14 +6,15 @@
 import { useEffect } from "react";
 import { Button, cx } from "../ui.tsx";
 import type { SaveStatus } from "./useCharacterEditor.ts";
+import { t } from "../translate.ts";
 
 const STATUS_LABELS: Record<SaveStatus, string> = {
-  saved: "Enregistré",
-  dirty: "Modifications en attente",
-  saving: "Enregistrement…",
-  error: "Échec de l'enregistrement, nouvel essai…",
-  conflict: "Modifié ailleurs",
-  unauthenticated: "Session expirée",
+  saved: t("Enregistré"),
+  dirty: t("Modifications en attente"),
+  saving: t("Enregistrement…"),
+  error: t("Échec de l'enregistrement, nouvel essai…"),
+  conflict: t("Modifié ailleurs"),
+  unauthenticated: t("Session expirée"),
 };
 
 /** État de la sauvegarde, dans le bandeau de la fiche. */
@@ -58,10 +59,11 @@ export function SaveNotices({ status, retry }: { status: SaveStatus; retry(): vo
     return (
       <div className="flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
         <span>
-          Ce personnage a été modifié dans un autre onglet. Rechargez pour repartir de la dernière
-          version : vos modifications non enregistrées ici seront perdues.
+          {t(
+            "Ce personnage a été modifié dans un autre onglet. Rechargez pour repartir de la dernière version : vos modifications non enregistrées ici seront perdues.",
+          )}
         </span>
-        <Button onClick={() => window.location.reload()}>Recharger</Button>
+        <Button onClick={() => window.location.reload()}>{t("Recharger")}</Button>
       </div>
     );
   }
@@ -69,14 +71,15 @@ export function SaveNotices({ status, retry }: { status: SaveStatus; retry(): vo
     return (
       <div className="flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
         <span>
-          Votre session a expiré : les dernières modifications ne sont pas enregistrées.
-          Reconnectez-vous dans un autre onglet, puis revenez ici et cliquez sur « Réessayer ».
+          {t(
+            "Votre session a expiré : les dernières modifications ne sont pas enregistrées. Reconnectez-vous dans un autre onglet, puis revenez ici et cliquez sur « Réessayer ».",
+          )}
         </span>
         <span className="flex shrink-0 gap-2">
           <a className="underline" href="/login" target="_blank" rel="noreferrer">
-            Se reconnecter
+            {t("Se reconnecter")}
           </a>
-          <Button onClick={retry}>Réessayer</Button>
+          <Button onClick={retry}>{t("Réessayer")}</Button>
         </span>
       </div>
     );
@@ -116,17 +119,17 @@ export function ContentUpdates({
   if (updates.length === 0) return null;
   return (
     <div className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">
-      <p className="mb-1">Nouvelle version disponible :</p>
+      <p className="mb-1">{t("Nouvelle version disponible :")}</p>
       <ul>
         {updates.map((update) => (
           <li key={update.id} className="flex items-center justify-between gap-3 py-0.5">
             <span>
               {update.name}{" "}
               <span className="text-xs">
-                (version {update.from} → {update.to})
+                {t("(version")} {update.from} → {update.to})
               </span>
             </span>
-            <Button onClick={() => onUpdate(update)}>Mettre à jour</Button>
+            <Button onClick={() => onUpdate(update)}>{t("Mettre à jour")}</Button>
           </li>
         ))}
       </ul>

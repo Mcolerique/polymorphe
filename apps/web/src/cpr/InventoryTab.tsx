@@ -11,8 +11,9 @@ import { ARMOR_LOCATIONS, SKILL_NAMES } from "./labels.ts";
 import { Picker } from "./Picker.tsx";
 import { PublishHomebrew } from "./PublishHomebrew.tsx";
 import { CprEntryDetails } from "../workshop/cpr.tsx";
+import { t } from "../translate.ts";
 
-const KIND_NAMES = { weapon: "Arme", armor: "Armure", gear: "Équipement" } as const;
+const KIND_NAMES = { weapon: t("Arme"), armor: t("Armure"), gear: t("Équipement") } as const;
 
 /**
  * Une ligne de l'inventaire. Cliquer le nom déplie le détail de l'objet
@@ -23,7 +24,8 @@ function ItemLine({ instance, onEdit }: { instance: ItemInstance; onEdit(entryId
   const [open, setOpen] = useState(false);
   const entry = find(instance.ref.id);
   const name =
-    instance.customName ?? (entry ? localize(entry.name) : `${instance.ref.id} (introuvable)`);
+    instance.customName ??
+    (entry ? localize(entry.name) : t("{0} (introuvable)", [instance.ref.id]));
   const homebrew = isHomebrewId(instance.ref.id);
   const update = (changes: { quantity?: number; notes?: string }) =>
     dispatch({ type: "updateItem", instanceId: instance.instanceId, changes });
@@ -35,7 +37,7 @@ function ItemLine({ instance, onEdit }: { instance: ItemInstance; onEdit(entryId
             <button
               type="button"
               aria-expanded={open}
-              title={open ? "Masquer le détail" : "Voir le détail"}
+              title={open ? t("Masquer le détail") : t("Voir le détail")}
               className="text-left hover:underline"
               onClick={() => setOpen(!open)}
             >
@@ -46,7 +48,7 @@ function ItemLine({ instance, onEdit }: { instance: ItemInstance; onEdit(entryId
             </button>
             {homebrew && (
               <span className="ml-1 rounded bg-neutral-100 px-1 text-xs text-neutral-600">
-                maison
+                {t("maison")}
               </span>
             )}
             {instance.notes && !open && (
@@ -64,7 +66,7 @@ function ItemLine({ instance, onEdit }: { instance: ItemInstance; onEdit(entryId
           )}
         </span>
         <CommitNumber
-          aria-label={`Quantité de ${name}`}
+          aria-label={t("Quantité de {0}", [name])}
           className="w-14 py-0"
           min={0}
           value={instance.quantity}
@@ -72,16 +74,16 @@ function ItemLine({ instance, onEdit }: { instance: ItemInstance; onEdit(entryId
         />
         {homebrew && (
           <Button variant="ghost" onClick={() => onEdit(instance.ref.id)}>
-            Modifier
+            {t("Modifier")}
           </Button>
         )}
         {homebrew && <PublishHomebrew entryId={instance.ref.id} />}
         <Button
           variant="ghost"
-          aria-label={`Retirer ${name}`}
+          aria-label={t("Retirer {0}", [name])}
           onClick={() => dispatch({ type: "removeItem", instanceId: instance.instanceId })}
         >
-          Retirer
+          {t("Retirer")}
         </Button>
       </li>
       {open && (
@@ -89,13 +91,15 @@ function ItemLine({ instance, onEdit }: { instance: ItemInstance; onEdit(entryId
           {entry ? (
             <CprEntryDetails entry={entry} />
           ) : (
-            <p className="text-sm text-neutral-500">Cet objet n'est plus dans le contenu.</p>
+            <p className="text-sm text-neutral-500">{t("Cet objet n'est plus dans le contenu.")}</p>
           )}
-          <p className="mt-3 text-xs font-medium text-neutral-500">Notes sur cet exemplaire</p>
+          <p className="mt-3 text-xs font-medium text-neutral-500">
+            {t("Notes sur cet exemplaire")}
+          </p>
           <CommitTextArea
-            aria-label={`Notes : ${name}`}
+            aria-label={t("Notes : {0}", [name])}
             rows={2}
-            placeholder="Modifications, provenance, munitions spéciales…"
+            placeholder={t("Modifications, provenance, munitions spéciales…")}
             value={instance.notes ?? ""}
             onCommit={(notes) => update({ notes })}
           />
@@ -115,9 +119,9 @@ export function InventoryTab() {
       <SectionTitle
         aside={
           <label className="flex items-center gap-1">
-            Eurodollars
+            {t("Eurodollars")}
             <CommitNumber
-              aria-label="Eurodollars"
+              aria-label={t("Eurodollars")}
               className="w-20 py-0"
               min={0}
               value={character.eurobucks}
@@ -126,10 +130,10 @@ export function InventoryTab() {
           </label>
         }
       >
-        Possessions
+        {t("Possessions")}
       </SectionTitle>
       {character.inventory.length === 0 ? (
-        <p className="text-sm text-neutral-500">Les poches sont vides.</p>
+        <p className="text-sm text-neutral-500">{t("Les poches sont vides.")}</p>
       ) : (
         <ul className="text-sm">
           {character.inventory.map((instance) => (
@@ -137,24 +141,25 @@ export function InventoryTab() {
           ))}
         </ul>
       )}
-      <SectionTitle>Autres possessions</SectionTitle>
+      <SectionTitle>{t("Autres possessions")}</SectionTitle>
       <CommitTextArea
-        aria-label="Autres possessions"
+        aria-label={t("Autres possessions")}
         rows={3}
-        placeholder="Un briquet chromé, la photo d'un ex, une clé d'appartement à Watson…"
+        placeholder={t("Un briquet chromé, la photo d'un ex, une clé d'appartement à Watson…")}
         value={character.inventoryNotes}
         onCommit={(value) => dispatch({ type: "setInventoryNotes", value })}
       />
       <p className="mt-1 text-xs text-neutral-500">
-        En texte libre : ce qui ne change aucune valeur de la fiche n'a pas besoin d'une entrée du
-        workshop.
+        {t(
+          "En texte libre : ce qui ne change aucune valeur de la fiche n'a pas besoin d'une entrée du workshop.",
+        )}
       </p>
 
-      <SectionTitle>Ajouter</SectionTitle>
+      <SectionTitle>{t("Ajouter")}</SectionTitle>
       <Picker
         types={["weapon", "armor", "gear"]}
-        placeholder="Chercher une arme, une armure, de l'équipement"
-        detail={(entry) => `${KIND_NAMES[entry.type]} · ${entry.data.price} ED`}
+        placeholder={t("Chercher une arme, une armure, de l'équipement")}
+        detail={(entry) => t("{0} · {1} ED", [KIND_NAMES[entry.type], entry.data.price])}
         onPick={(entry) =>
           dispatch({
             type: "addItem",
@@ -165,7 +170,7 @@ export function InventoryTab() {
       />
       {editing === null ? (
         <Button className="mt-2" onClick={() => setEditing("")}>
-          Créer un objet absent de la liste
+          {t("Créer un objet absent de la liste")}
         </Button>
       ) : (
         <HomebrewForm

@@ -5,12 +5,15 @@
 import { data, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { api } from "../api.ts";
 import { findSystem } from "../systems/index.ts";
+import { t } from "../translate.ts";
 
 export async function characterLoader({ params }: LoaderFunctionArgs) {
   const stored = await api.getCharacter(params.id ?? "");
   const system = findSystem(stored.systemId);
   if (!system) {
-    throw data(`Le système « ${stored.systemId} » n'est pas pris en charge.`, { status: 501 });
+    throw data(t("Le système « {0} » n'est pas pris en charge.", [stored.systemId]), {
+      status: 501,
+    });
   }
   return { id: stored.id, systemId: system.id, loaded: await system.loadSheet(stored) };
 }

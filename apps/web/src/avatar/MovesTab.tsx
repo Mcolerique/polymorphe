@@ -7,6 +7,7 @@ import type { EntryOf } from "@polymorphe/avatar";
 import { localize } from "../i18n.ts";
 import { Button, SectionTitle, Select } from "../ui.tsx";
 import { useAvatarSheet } from "./context.ts";
+import { t } from "../translate.ts";
 
 type PlaybookEntry = EntryOf<"playbook">;
 
@@ -19,7 +20,9 @@ function Available({ playbook }: { playbook: PlaybookEntry }) {
   const free = playbook.data.moves.filter((move) => !taken.has(move.id));
   if (free.length === 0) {
     return (
-      <p className="text-sm text-neutral-500">Toutes les manœuvres de ce livret sont prises.</p>
+      <p className="text-sm text-neutral-500">
+        {t("Toutes les manœuvres de ce livret sont prises.")}
+      </p>
     );
   }
   return (
@@ -37,7 +40,7 @@ function Available({ playbook }: { playbook: PlaybookEntry }) {
                 })
               }
             >
-              Prendre
+              {t("Prendre")}
             </Button>
           </span>
           {move.description && (
@@ -60,10 +63,10 @@ export function MovesTab() {
 
   return (
     <>
-      <SectionTitle>Manœuvres prises</SectionTitle>
+      <SectionTitle>{t("Manœuvres prises")}</SectionTitle>
       {sheet.moves.length === 0 ? (
         <p className="text-sm text-neutral-500">
-          Aucune manœuvre : à la création, choisissez-en deux dans votre livret.
+          {t("Aucune manœuvre : à la création, choisissez-en deux dans votre livret.")}
         </p>
       ) : (
         <ul className="text-sm">
@@ -84,7 +87,7 @@ export function MovesTab() {
                 </span>
                 <Button
                   variant="ghost"
-                  aria-label={`Retirer ${localize(move.name)}`}
+                  aria-label={t("Retirer {0}", [localize(move.name)])}
                   onClick={() =>
                     dispatch({
                       type: "removeMove",
@@ -93,7 +96,7 @@ export function MovesTab() {
                     })
                   }
                 >
-                  Retirer
+                  {t("Retirer")}
                 </Button>
               </span>
               {move.description && (
@@ -106,17 +109,17 @@ export function MovesTab() {
         </ul>
       )}
 
-      <SectionTitle>Manœuvres de votre livret</SectionTitle>
+      <SectionTitle>{t("Manœuvres de votre livret")}</SectionTitle>
       {own?.type === "playbook" ? (
         <Available playbook={own} />
       ) : (
-        <p className="text-sm text-neutral-500">Choisissez d'abord un livret.</p>
+        <p className="text-sm text-neutral-500">{t("Choisissez d'abord un livret.")}</p>
       )}
 
-      <SectionTitle>Manœuvre d'un autre livret</SectionTitle>
+      <SectionTitle>{t("Manœuvre d'un autre livret")}</SectionTitle>
       <Select
-        aria-label="Autre livret"
-        placeholder="Choisir un livret…"
+        aria-label={t("Autre livret")}
+        placeholder={t("Choisir un livret…")}
         value={other}
         onChange={setOther}
         options={playbooks

@@ -59,6 +59,7 @@ import {
   type RaceData,
   type SubraceData,
 } from "./raceEditors.tsx";
+import { t } from "../translate.ts";
 
 /** Une liste déroulante : valeur et libellé. */
 type Option = { value: string; label: string };
@@ -149,13 +150,13 @@ function useParentName(id: string, fallback: string): string | undefined {
 
 /** Une sous-race, avec le nom de sa race parente. */
 function SubraceView({ data }: { data: SubraceData }) {
-  const raceName = useParentName(data.raceId, "race inconnue");
+  const raceName = useParentName(data.raceId, t("race inconnue"));
   return <SubraceDetails data={data} raceName={raceName ?? "…"} />;
 }
 
 /** Une sous-classe, avec le nom de sa classe parente. */
 function SubclassView({ data }: { data: SubclassData }) {
-  const className = useParentName(data.classId, "classe inconnue");
+  const className = useParentName(data.classId, t("classe inconnue"));
   return <SubclassDetails data={data} className={className ?? "…"} />;
 }
 
@@ -175,43 +176,58 @@ function Details({ entry }: { entry: WorkshopEntry }) {
 
 export const dnd5eWorkshop: WorkshopModule = {
   types: [
-    { type: "item", plural: "Objets", createLabel: "Créer un objet", newTitle: "Nouvel objet" },
-    { type: "spell", plural: "Sorts", createLabel: "Créer un sort", newTitle: "Nouveau sort" },
-    { type: "race", plural: "Races", createLabel: "Créer une race", newTitle: "Nouvelle race" },
+    {
+      type: "item",
+      plural: t("Objets"),
+      createLabel: t("Créer un objet"),
+      newTitle: t("Nouvel objet"),
+    },
+    {
+      type: "spell",
+      plural: t("Sorts"),
+      createLabel: t("Créer un sort"),
+      newTitle: t("Nouveau sort"),
+    },
+    {
+      type: "race",
+      plural: t("Races"),
+      createLabel: t("Créer une race"),
+      newTitle: t("Nouvelle race"),
+    },
     {
       type: "subrace",
-      plural: "Sous-races",
-      createLabel: "Créer une sous-race",
-      newTitle: "Nouvelle sous-race",
+      plural: t("Sous-races"),
+      createLabel: t("Créer une sous-race"),
+      newTitle: t("Nouvelle sous-race"),
     },
     {
       type: "class",
-      plural: "Classes",
-      createLabel: "Créer une classe",
-      newTitle: "Nouvelle classe",
+      plural: t("Classes"),
+      createLabel: t("Créer une classe"),
+      newTitle: t("Nouvelle classe"),
     },
     {
       type: "subclass",
-      plural: "Sous-classes",
-      createLabel: "Créer une sous-classe",
-      newTitle: "Nouvelle sous-classe",
+      plural: t("Sous-classes"),
+      createLabel: t("Créer une sous-classe"),
+      newTitle: t("Nouvelle sous-classe"),
     },
     {
       type: "background",
-      plural: "Historiques",
-      createLabel: "Créer un historique",
-      newTitle: "Nouvel historique",
+      plural: t("Historiques"),
+      createLabel: t("Créer un historique"),
+      newTitle: t("Nouvel historique"),
     },
-    { type: "feat", plural: "Dons", createLabel: "Créer un don", newTitle: "Nouveau don" },
+    { type: "feat", plural: t("Dons"), createLabel: t("Créer un don"), newTitle: t("Nouveau don") },
     {
       type: "monster",
-      plural: "Monstres",
-      createLabel: "Créer un monstre",
-      newTitle: "Nouveau monstre",
+      plural: t("Monstres"),
+      createLabel: t("Créer un monstre"),
+      newTitle: t("Nouveau monstre"),
     },
   ],
   typeNames: TYPE_NAMES,
-  officialLabel: "Contenu officiel (SRD)",
+  officialLabel: t("Contenu officiel (SRD)"),
 
   blank(type) {
     if (type === "spell") return blankSpell();
@@ -253,14 +269,14 @@ export const dnd5eWorkshop: WorkshopModule = {
     if (type === "spell") {
       return localize((data as SpellData).description).trim()
         ? []
-        : ["Décrivez ce que fait le sort."];
+        : [t("Décrivez ce que fait le sort.")];
     }
     if (type === "race") return featureProblems((data as RaceData).features);
     if (type === "subrace") {
       const subrace = data as SubraceData;
       return [
         ...featureProblems(subrace.features),
-        ...(subrace.raceId ? [] : ["Choisissez la race parente."]),
+        ...(subrace.raceId ? [] : [t("Choisissez la race parente.")]),
       ];
     }
     if (type === "class") {

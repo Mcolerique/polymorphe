@@ -18,6 +18,7 @@ import { EQUIPMENT_CATEGORY_NAMES, localize } from "../i18n.ts";
 import { Button, Select } from "../ui.tsx";
 import { field } from "./editors.tsx";
 import { DND5E_ID } from "./labels.ts";
+import { t } from "../translate.ts";
 
 /** Un objet proposable : identifiant et nom. */
 export type ItemOption = { value: string; label: string };
@@ -41,8 +42,8 @@ function ItemField({
     <>
       <input
         list={listId}
-        aria-label="Objet"
-        placeholder="Nom de l'objet"
+        aria-label={t("Objet")}
+        placeholder={t("Nom de l'objet")}
         className={`${field} w-56`}
         // La clé recrée le champ quand l'objet change : il affiche alors son nom.
         key={value}
@@ -78,7 +79,7 @@ function StartingItemRow({
       <input
         type="number"
         min={1}
-        aria-label="Quantité"
+        aria-label={t("Quantité")}
         className={`${field} w-16 text-right`}
         value={item.quantity}
         onChange={(event) =>
@@ -93,16 +94,21 @@ function StartingItemRow({
         />
       ) : (
         <Select
-          aria-label="Catégorie"
+          aria-label={t("Catégorie")}
           value={item.category}
           onChange={(category) => onChange({ ...item, category: category as EquipmentCategory })}
           options={EQUIPMENT_CATEGORIES.map((category) => ({
             value: category,
-            label: `${EQUIPMENT_CATEGORY_NAMES[category]} au choix`,
+            label: t("{0} au choix", [EQUIPMENT_CATEGORY_NAMES[category]]),
           }))}
         />
       )}
-      <Button variant="ghost" className="px-1 py-0 text-xs" aria-label="Retirer" onClick={onRemove}>
+      <Button
+        variant="ghost"
+        className="px-1 py-0 text-xs"
+        aria-label={t("Retirer")}
+        onClick={onRemove}
+      >
         ×
       </Button>
     </li>
@@ -137,13 +143,13 @@ function ItemList({
           className="py-0 text-xs"
           onClick={() => onChange([...value, { item: "", quantity: 1 }])}
         >
-          + objet
+          {t("+ objet")}
         </Button>
         <Button
           className="py-0 text-xs"
           onClick={() => onChange([...value, { category: "simple-weapon", quantity: 1 }])}
         >
-          + objet au choix dans une catégorie
+          {t("+ objet au choix dans une catégorie")}
         </Button>
       </div>
     </div>
@@ -177,17 +183,17 @@ export function StartingEquipmentEditor({
 
   return (
     <div className="flex flex-col gap-2 text-sm">
-      <p className="text-neutral-600">Objets donnés</p>
+      <p className="text-neutral-600">{t("Objets donnés")}</p>
       <ItemList
         value={equipment.items}
         onChange={(next) => set({ ...equipment, items: next })}
         items={items}
       />
 
-      <p className="mt-1 text-neutral-600">Alternatives</p>
+      <p className="mt-1 text-neutral-600">{t("Alternatives")}</p>
       {equipment.choices.map((choice, index) => (
         <fieldset key={index} className="rounded-md border border-neutral-200 p-2">
-          <legend className="px-1 text-xs text-neutral-500">Au choix</legend>
+          <legend className="px-1 text-xs text-neutral-500">{t("Au choix")}</legend>
           {choice.options.map((option, at) => (
             <div key={at} className="mb-2 flex gap-2">
               <span className="w-6 shrink-0 pt-1 text-neutral-500">
@@ -216,7 +222,7 @@ export function StartingEquipmentEditor({
                     )
                   }
                 >
-                  Retirer ce lot
+                  {t("Retirer ce lot")}
                 </Button>
               )}
             </div>
@@ -226,10 +232,10 @@ export function StartingEquipmentEditor({
               className="py-0 text-xs"
               onClick={() => setChoice(index, [...choice.options, []])}
             >
-              Ajouter un lot
+              {t("Ajouter un lot")}
             </Button>
             <Button variant="ghost" className="py-0 text-xs" onClick={() => setChoice(index, null)}>
-              Retirer l'alternative
+              {t("Retirer l'alternative")}
             </Button>
           </div>
         </fieldset>
@@ -240,15 +246,15 @@ export function StartingEquipmentEditor({
           set({ ...equipment, choices: [...equipment.choices, { options: [[], []] }] })
         }
       >
-        Ajouter une alternative
+        {t("Ajouter une alternative")}
       </Button>
 
       <label className="mt-1 flex items-center gap-2">
-        <span className="text-neutral-600">Or</span>
+        <span className="text-neutral-600">{t("Or")}</span>
         <input
           type="number"
           min={0}
-          aria-label="Pièces d'or"
+          aria-label={t("Pièces d'or")}
           className={`${field} w-20 text-right`}
           value={equipment.gold ?? ""}
           placeholder="0"
@@ -258,7 +264,7 @@ export function StartingEquipmentEditor({
             set({ items: equipment.items, choices: equipment.choices, ...(gold > 0 && { gold }) });
           }}
         />
-        po
+        {t("po")}
       </label>
     </div>
   );
@@ -270,10 +276,10 @@ export function startingEquipmentProblems(value: StartingEquipment | undefined):
   const lots = [value.items, ...value.choices.flatMap((choice) => choice.options)];
   const problems: string[] = [];
   if (lots.some((lot) => lot.some((item) => "item" in item && !item.item))) {
-    problems.push("Choisissez chaque objet de l'équipement de départ dans la liste.");
+    problems.push(t("Choisissez chaque objet de l'équipement de départ dans la liste."));
   }
   if (value.choices.some((choice) => choice.options.some((option) => option.length === 0))) {
-    problems.push("Un lot d'équipement de départ est vide.");
+    problems.push(t("Un lot d'équipement de départ est vide."));
   }
   return problems;
 }
@@ -282,7 +288,7 @@ export function startingEquipmentProblems(value: StartingEquipment | undefined):
 function itemText(item: StartingItem, names: ReadonlyMap<string, string>): string {
   const quantity = item.quantity > 1 ? `${item.quantity} × ` : "";
   if ("item" in item) return `${quantity}${names.get(item.item) ?? item.item}`;
-  return `${quantity}${EQUIPMENT_CATEGORY_NAMES[item.category] ?? item.category} au choix`;
+  return t("{0}{1} au choix", [quantity, EQUIPMENT_CATEGORY_NAMES[item.category] ?? item.category]);
 }
 
 /** Noms des objets du contenu, chargés une fois. */
@@ -316,7 +322,7 @@ export function StartingEquipmentSummary({ value }: { value: StartingEquipment |
   if (!value) return null;
   return (
     <div className="mt-2 text-sm">
-      <p className="font-medium">Équipement de départ</p>
+      <p className="font-medium">{t("Équipement de départ")}</p>
       <ul className="list-disc pl-5 text-neutral-700">
         {value.items.map((item, index) => (
           <li key={`item-${index}`}>{itemText(item, names)}</li>
@@ -328,10 +334,14 @@ export function StartingEquipmentSummary({ value }: { value: StartingEquipment |
                 (option, at) =>
                   `(${String.fromCharCode(97 + at)}) ${option.map((item) => itemText(item, names)).join(", ")}`,
               )
-              .join(" ou ")}
+              .join(t(" ou "))}
           </li>
         ))}
-        {value.gold ? <li>{value.gold} po</li> : null}
+        {value.gold ? (
+          <li>
+            {value.gold} {t("po")}
+          </li>
+        ) : null}
       </ul>
     </div>
   );

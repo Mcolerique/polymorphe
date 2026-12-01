@@ -2,6 +2,7 @@ import { useState } from "react";
 import { humanize, localize, RESOURCE_NAMES, signed } from "../i18n.ts";
 import { Button, Card } from "../ui.tsx";
 import { useSheet } from "./context.ts";
+import { t } from "../translate.ts";
 
 /**
  * Panneau du repos court. Un repos court ne remet presque rien à neuf tout
@@ -26,7 +27,7 @@ export function ShortRest({ onClose }: { onClose(): void }) {
     dispatch({ type: "heal", amount: healed });
     setRolls((previous) => [
       ...previous,
-      `${die} : ${roll} ${signed(con)} = ${healed} PV récupérés`,
+      t("{0} : {1} {2} = {3} PV récupérés", [die, roll, signed(con), healed]),
     ]);
   };
 
@@ -36,25 +37,26 @@ export function ShortRest({ onClose }: { onClose(): void }) {
     .map(
       (resource) => localize(resource.name) || RESOURCE_NAMES[resource.id] || humanize(resource.id),
     );
-  if (state.pactSlotsUsed > 0) recharged.push("Emplacements de magie de pacte");
+  if (state.pactSlotsUsed > 0) recharged.push(t("Emplacements de magie de pacte"));
 
   return (
     <Card className="border-neutral-400">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="font-semibold">Repos court</h2>
-        <Button variant="ghost" onClick={onClose} aria-label="Fermer le repos court">
-          Fermer
+        <h2 className="font-semibold">{t("Repos court")}</h2>
+        <Button variant="ghost" onClick={onClose} aria-label={t("Fermer le repos court")}>
+          {t("Fermer")}
         </Button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
         <div>
           <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
-            Dés de vie
+            {t("Dés de vie")}
           </p>
           <p className="text-xs text-neutral-500">
-            Chaque dé dépensé rend son résultat plus votre modificateur de Constitution (
-            {signed(con)}). Il vous manque {missing} PV.
+            {t("Chaque dé dépensé rend son résultat plus votre modificateur de Constitution (")}
+            {signed(con)}
+            {t("). Il vous manque")} {missing} {t("PV.")}
           </p>
           <ul className="mt-1">
             {Object.entries(sheet.hitDice).map(([die, total]) => {
@@ -64,17 +66,20 @@ export function ShortRest({ onClose }: { onClose(): void }) {
                   <span>
                     {die}{" "}
                     <span className="text-xs text-neutral-500">
-                      {remaining} sur {total} disponibles
+                      {remaining} {t("sur")} {total} {t("disponibles")}
                     </span>
                   </span>
                   <Button onClick={() => rollHitDie(die)} disabled={remaining === 0}>
-                    Lancer 1{die} {signed(con)}
+                    {t("Lancer 1")}
+                    {die} {signed(con)}
                   </Button>
                 </li>
               );
             })}
             {Object.keys(sheet.hitDice).length === 0 && (
-              <li className="text-neutral-500">Ce personnage n'a pas encore de dés de vie.</li>
+              <li className="text-neutral-500">
+                {t("Ce personnage n'a pas encore de dés de vie.")}
+              </li>
             )}
           </ul>
           <ul className="mt-1 text-xs text-neutral-600" aria-live="polite">
@@ -86,7 +91,7 @@ export function ShortRest({ onClose }: { onClose(): void }) {
 
         <div>
           <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
-            Rechargé à la fin du repos
+            {t("Rechargé à la fin du repos")}
           </p>
           {recharged.length > 0 ? (
             <ul className="mt-1">
@@ -96,7 +101,7 @@ export function ShortRest({ onClose }: { onClose(): void }) {
             </ul>
           ) : (
             <p className="mt-1 text-neutral-500">
-              Rien à recharger : aucune ressource de repos court n'est entamée.
+              {t("Rien à recharger : aucune ressource de repos court n'est entamée.")}
             </p>
           )}
           <Button
@@ -107,7 +112,7 @@ export function ShortRest({ onClose }: { onClose(): void }) {
               onClose();
             }}
           >
-            Terminer le repos
+            {t("Terminer le repos")}
           </Button>
         </div>
       </div>

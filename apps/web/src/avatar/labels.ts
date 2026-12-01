@@ -15,34 +15,36 @@ import type {
   Training,
 } from "@polymorphe/avatar";
 import { localize } from "../i18n.ts";
+import { t, tc } from "../translate.ts";
 
 export const STAT_NAMES: Record<Stat, string> = {
-  creativity: "Créativité",
-  focus: "Concentration",
-  harmony: "Harmonie",
-  passion: "Enthousiasme",
+  creativity: t("Créativité"),
+  // « Concentration » a un autre sens en D&D : traduction propre à Avatar.
+  focus: tc("avatar", "Concentration"),
+  harmony: t("Harmonie"),
+  passion: t("Enthousiasme"),
 };
 
 export const BASIC_MOVE_NAMES: Record<BasicMove, string> = {
-  assess_situation: "Évaluer la situation",
-  guide_comfort: "Conseiller et réconforter",
-  intimidate: "Intimider",
-  plead: "Supplier",
-  push_luck: "Jouer avec le feu",
-  rely_skills: "Compter sur ses capacités et son entraînement",
-  trick: "Duper",
-  call_out: "Rappeler quelqu'un à l'ordre",
-  deny_callout: "Refuser un rappel à l'ordre",
-  resist_shift: "Résister à un changement d'équilibre",
-  live_up: "Agir en respectant son principe",
+  assess_situation: t("Évaluer la situation"),
+  guide_comfort: t("Conseiller et réconforter"),
+  intimidate: t("Intimider"),
+  plead: t("Supplier"),
+  push_luck: t("Jouer avec le feu"),
+  rely_skills: t("Compter sur ses capacités et son entraînement"),
+  trick: t("Duper"),
+  call_out: t("Rappeler quelqu'un à l'ordre"),
+  deny_callout: t("Refuser un rappel à l'ordre"),
+  resist_shift: t("Résister à un changement d'équilibre"),
+  live_up: t("Agir en respectant son principe"),
 };
 
 export const CONDITION_NAMES: Record<Condition, string> = {
-  troubled: "Confus",
-  guilty: "Coupable",
-  angry: "En colère",
-  insecure: "Fragile",
-  afraid: "Terrifié",
+  troubled: t("Confus"),
+  guilty: t("Coupable"),
+  angry: t("En colère"),
+  insecure: t("Fragile"),
+  afraid: t("Terrifié"),
 };
 
 /**
@@ -50,62 +52,62 @@ export const CONDITION_NAMES: Record<Condition, string> = {
  * sur les livrets).
  */
 export const CONDITION_CLEARING: Record<Condition, string> = {
-  troubled: "chercher conseil auprès d'un mentor ou d'une figure importante",
-  guilty: "renoncer à quelque chose de personnel pour se pardonner",
-  angry: "briser quelque chose d'important ou s'en prendre à un ami",
-  insecure: "agir imprudemment sans prévenir ses compagnons",
-  afraid: "fuir le danger ou la difficulté",
+  troubled: t("chercher conseil auprès d'un mentor ou d'une figure importante"),
+  guilty: t("renoncer à quelque chose de personnel pour se pardonner"),
+  angry: t("briser quelque chose d'important ou s'en prendre à un ami"),
+  insecure: t("agir imprudemment sans prévenir ses compagnons"),
+  afraid: t("fuir le danger ou la difficulté"),
 };
 
 export const STATUS_NAMES: Record<Status, string> = {
-  empowered: "Renforcé",
-  favored: "Avantagé",
-  inspired: "Confiant",
-  prepared: "Prêt",
-  doomed: "En danger",
-  impaired: "Gêné",
-  trapped: "Piégé",
-  stunned: "Étourdi",
+  empowered: t("Renforcé"),
+  favored: t("Avantagé"),
+  inspired: t("Confiant"),
+  prepared: t("Prêt"),
+  doomed: t("En danger"),
+  impaired: t("Gêné"),
+  trapped: t("Piégé"),
+  stunned: t("Étourdi"),
 };
 
 export const APPROACH_NAMES: Record<Approach, string> = {
-  defend_maneuver: "Défendre et prendre à revers",
-  advance_attack: "Avancer et attaquer",
-  evade_observe: "Esquiver et analyser",
+  defend_maneuver: t("Défendre et prendre à revers"),
+  advance_attack: t("Avancer et attaquer"),
+  evade_observe: t("Esquiver et analyser"),
 };
 
 export const MASTERY_NAMES: Record<Mastery, string> = {
-  learned: "Acquise",
-  practiced: "Pratiquée",
-  mastered: "Maîtrisée",
+  learned: t("Acquise"),
+  practiced: t("Pratiquée"),
+  mastered: t("Maîtrisée"),
 };
 
 export const TRAINING_NAMES: Record<Training | "universal" | "group", string> = {
-  water: "Maîtrise de l'Eau",
-  earth: "Maîtrise de la Terre",
-  fire: "Maîtrise du Feu",
-  air: "Maîtrise de l'Air",
-  weapons: "Armes",
-  technology: "Technologie",
-  universal: "Universelle",
-  group: "De groupe",
+  water: t("Maîtrise de l'Eau"),
+  earth: t("Maîtrise de la Terre"),
+  fire: t("Maîtrise du Feu"),
+  air: t("Maîtrise de l'Air"),
+  weapons: t("Armes"),
+  technology: t("Technologie"),
+  universal: t("Universelle"),
+  group: t("De groupe"),
 };
 
 export const BACKGROUND_NAMES: Record<Background, string> = {
-  military: "Militaire",
-  monastic: "Ordre monacal",
-  outlaw: "Hors-la-loi",
-  privileged: "Privilégié",
-  urban: "Citadin",
-  wilderness: "Campagnard",
+  military: t("Militaire"),
+  monastic: t("Ordre monacal"),
+  outlaw: t("Hors-la-loi"),
+  privileged: t("Privilégié"),
+  urban: t("Citadin"),
+  wilderness: t("Campagnard"),
 };
 
 export const ADVANCEMENT_NAMES: Record<Advancement, string> = {
-  playbook_move: "Nouvelle manœuvre de votre livret",
-  other_move: "Nouvelle manœuvre d'un autre livret",
+  playbook_move: t("Nouvelle manœuvre de votre livret"),
+  other_move: t("Nouvelle manœuvre d'un autre livret"),
   stat: "+1 à une caractéristique (maximum +2)",
-  shift_center: "Décaler votre centre d'une case",
-  moment: "Débloquer votre moment d'équilibre",
+  shift_center: t("Décaler votre centre d'une case"),
+  moment: t("Débloquer votre moment d'équilibre"),
 };
 
 /**
@@ -113,9 +115,9 @@ export const ADVANCEMENT_NAMES: Record<Advancement, string> = {
  * dans le livre de base) ; chaque livret en ajoute une.
  */
 export const GROWTH_QUESTIONS = [
-  "Avez-vous découvert quelque chose d'important sur le monde ?",
-  "Avez-vous neutralisé une menace ou réglé le problème d'une communauté ?",
-  "Avez-vous aidé quelqu'un à trouver l'équilibre, ou fini la séance centré ?",
+  t("Avez-vous découvert quelque chose d'important sur le monde ?"),
+  t("Avez-vous neutralisé une menace ou réglé le problème d'une communauté ?"),
+  t("Avez-vous aidé quelqu'un à trouver l'équilibre, ou fini la séance centré ?"),
 ];
 
 /** Retrouve une entrée par identifiant, à sa révision courante. */
@@ -123,13 +125,13 @@ export type Find = (id: string) => AvatarContentEntry | undefined;
 
 /** Libellé d'une source de contribution dans le détail d'un calcul. */
 export function sourceLabel(find: Find, source: string): string {
-  if (source === "base") return "Sans livret";
-  if (source === "stat-boost") return "+1 de création";
-  if (source === "advancement") return "Évolutions";
+  if (source === "base") return t("Sans livret");
+  if (source === "stat-boost") return t("+1 de création");
+  if (source === "advancement") return t("Évolutions");
   const [kind, id] = source.split(":") as [string, string | undefined];
   if (kind === "stat" && id && id in STAT_NAMES) return STAT_NAMES[id as Stat];
   if (kind === "condition" && id && id in CONDITION_NAMES) {
-    return `État ${CONDITION_NAMES[id as Condition]}`;
+    return t("État {0}", [CONDITION_NAMES[id as Condition]]);
   }
   // Une manœuvre : `playbook:…#identifiant`.
   const [entryId, moveId] = source.split("#");
