@@ -21,9 +21,13 @@ Déjà fusionné depuis la v0.2.0 :
 
 Reste à faire :
 
-- [ ] Compétences affichées en double (lignée draconique, par exemple)
-- [ ] Points de vie, points de vie temporaires et Humanité (Cyberpunk RED) :
+- [x] Compétences affichées en double (lignée draconique, par exemple)
+- [x] Points de vie, points de vie temporaires et Humanité (Cyberpunk RED) :
       un champ modifiable à la place des boutons + et −, en gardant la barre
+- [x] PV négatifs possibles en D&D
+- [x] Assistant Cyberpunk RED : points de CARAC et de compétences réglables,
+      compétences lisibles ; la fiche s'ouvre en mode Partie, l'ancien mode
+      Création devient « Édition libre »
 
 ## v0.4.0 : refonte visuelle et mobile
 
