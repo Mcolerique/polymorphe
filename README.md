@@ -25,7 +25,7 @@ fiche guide sans bloquer : un choix hors des règles est signalé, jamais refus�
 - [Licence](#licence)
   - [Licence du contenu](#licence-du-contenu)
 - Pour aller plus loin : [architecture](docs/ARCHITECTURE.md),
-  [packs de contenu](docs/PACKS.md)
+  [packs de contenu](docs/PACKS.md), [feuille de route](docs/ROADMAP.md)
 
 ## Fonctionnalités
 

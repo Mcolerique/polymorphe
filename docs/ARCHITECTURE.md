@@ -610,5 +610,7 @@ utilisent du contenu inventé (`src/fixtures/academy.ts`).
    workshop et import d'un pack local
 7. Avatar Legends, en morceaux : moteur, puis fiche et éditeurs du workshop
 8. Classes et sous-classes, puis historiques et dons dans le workshop
-9. Assistants de création des trois systèmes
-10. Plus tard : traduction française, vue mobile de consultation
+9. Assistants de création des trois systèmes, puis interface en anglais
+
+La suite est rangée par version de production dans
+[ROADMAP.md](ROADMAP.md).
