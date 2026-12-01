@@ -175,7 +175,8 @@ function AddSpecialty({ skill }: { skill: Skill }) {
 }
 
 export function Skills() {
-  const { sheet, mode } = useCprSheet();
+  const { sheet, mode, budgets } = useCprSheet();
+  const budget = budgets?.skills ?? CREATION.skillPoints;
   const [query, setQuery] = useState("");
   const [hideZero, setHideZero] = useState(false);
   const needle = query.trim().toLocaleLowerCase("fr");
@@ -188,12 +189,14 @@ export function Skills() {
     (!hideZero || line.level.total > 0);
 
   return (
-    <Card>
+    // Les colonnes dépendent de la largeur de la carte, pas de l'écran : dans
+    // une colonne étroite (assistant de création), les lignes restent lisibles.
+    <Card className="@container">
       <SectionTitle
         aside={
           mode === "creation" ? (
-            <span className={cx(points !== CREATION.skillPoints && "text-amber-700")}>
-              {points} / {CREATION.skillPoints} {t("points")}
+            <span className={cx(points !== budget && "text-amber-700")}>
+              {points} / {budget} {t("points")}
             </span>
           ) : (
             <span>
@@ -222,7 +225,7 @@ export function Skills() {
           {t("Masquer le niveau 0")}
         </label>
       </div>
-      <div className="columns-1 gap-4 xl:columns-2">
+      <div className="columns-1 gap-4 @2xl:columns-2">
         {SKILL_CATEGORIES.map((category) => {
           const skills = SKILLS.filter((skill) => skillRule(skill).category === category);
           const lines = sheet.skills.filter(

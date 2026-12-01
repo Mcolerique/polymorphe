@@ -20,7 +20,7 @@ import { ChoiceList } from "../../sheet/choices.tsx";
 import { useSheet } from "../../sheet/context.ts";
 import { entryName } from "../../sheet/labels.ts";
 import { FeatureLine } from "../../sheet/FeatureLine.tsx";
-import { featureSummary } from "../../sheet/featureSummary.ts";
+import { featureSummary, mergeChosenOptions } from "../../sheet/featureSummary.ts";
 import { classSpellcasting, SpellChoice } from "../../sheet/SpellChoice.tsx";
 import { ProficiencySummary } from "../../sheet/tabs/FeaturesTab.tsx";
 import { NotesTab } from "../../sheet/tabs/NotesTab.tsx";
@@ -528,10 +528,12 @@ export function ClassFeaturesStep({ classId }: { classId: string }) {
     (offered) => offered.owner.kind === "level" && !isProficiencyChoice(offered),
   );
   // Aptitudes de la classe et de la sous-classe obtenues jusqu'au niveau choisi.
-  const gained = sheet.features.filter(
-    (feature) =>
-      feature.id.startsWith(`${classId}#`) ||
-      (subclassId !== "" && feature.id.startsWith(`${subclassId}#`)),
+  const gained = mergeChosenOptions(
+    sheet.features.filter(
+      (feature) =>
+        feature.id.startsWith(`${classId}#`) ||
+        (subclassId !== "" && feature.id.startsWith(`${subclassId}#`)),
+    ),
   );
 
   return (
