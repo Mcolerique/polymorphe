@@ -113,15 +113,14 @@ export function ImportPage() {
   return (
     <main className="mx-auto max-w-4xl p-6">
       <p className="mb-2 text-sm">
-        <Link to={`/workshop/${system.id}`} className="text-neutral-500 hover:text-neutral-900">
+        <Link to={`/workshop/${system.id}`} className="text-muted hover:text-ink">
           {t("← Workshop")}
         </Link>
       </p>
       <h1 className="mb-1 text-2xl font-bold">
-        {t("Importer un pack")}{" "}
-        <span className="font-normal text-neutral-500">· {system.name}</span>
+        {t("Importer un pack")} <span className="font-normal text-muted">· {system.name}</span>
       </h1>
-      <p className="mb-4 text-sm text-neutral-600">
+      <p className="mb-4 text-sm text-ink-soft">
         {t(
           "Un pack est un fichier JSON d'entrées, que vous gardez sur votre ordinateur. Les entrées importées vous appartiennent. Réimporter un pack corrigé met à jour les entrées de même type et de même nom au lieu de les dupliquer.",
         )}
@@ -144,12 +143,12 @@ export function ImportPage() {
             void choose(event.dataTransfer.files);
           }}
           className={cx(
-            "flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors",
-            "focus-within:border-neutral-900 hover:border-neutral-500 hover:bg-neutral-50",
-            dragging ? "border-neutral-900 bg-neutral-100" : "border-neutral-300",
+            "flex cursor-pointer flex-col items-center gap-1 rounded-card border-2 border-dashed px-4 py-8 text-center transition-colors",
+            "focus-within:border-accent hover:border-focus hover:bg-surface-2",
+            dragging ? "border-accent bg-surface-2" : "border-line-strong",
           )}
         >
-          <span aria-hidden className="text-3xl text-neutral-400">
+          <span aria-hidden className="text-3xl text-faint">
             ⇪
           </span>
           <span className="font-medium">
@@ -157,7 +156,7 @@ export function ImportPage() {
               ? t("Déposez les fichiers ici")
               : t("Cliquez pour choisir les fichiers du pack")}
           </span>
-          <span className="text-sm text-neutral-500">
+          <span className="text-sm text-muted">
             {t("ou glissez-les ici · fichiers .json, plusieurs à la fois si besoin")}
           </span>
           <input
@@ -176,7 +175,7 @@ export function ImportPage() {
         {files.length > 0 && (
           <ul className="text-sm">
             {files.map((file) => (
-              <li key={file.name} className={cx(file.error && "text-red-700")}>
+              <li key={file.name} className={cx(file.error && "text-danger")}>
                 {t("{0} :", [file.name])}{" "}
                 {file.error ??
                   (file.entries.length > 1
@@ -199,14 +198,14 @@ export function ImportPage() {
           />
         </label>
         <details className="text-sm">
-          <summary className="cursor-pointer text-neutral-600">{t("Format d'un pack")}</summary>
-          <p className="mt-1 text-neutral-600">
+          <summary className="cursor-pointer text-ink-soft">{t("Format d'un pack")}</summary>
+          <p className="mt-1 text-ink-soft">
             {t("Types acceptés :")} {workshop.types.map((option) => option.type).join(", ")}
             {t(
               ". Les champs de « data » sont ceux de l'éditeur ; le plus simple est de créer une entrée dans le workshop puis de recopier sa forme. Le nom peut s'écrire en texte simple.",
             )}
           </p>
-          <pre className="mt-1 overflow-x-auto rounded bg-neutral-100 p-2 text-xs">
+          <pre className="mt-1 overflow-x-auto rounded bg-surface-2 p-2 text-xs">
             {JSON.stringify(
               {
                 system: system.id,
@@ -219,7 +218,7 @@ export function ImportPage() {
             )}
           </pre>
         </details>
-        {failure && <p className="text-sm text-red-700">{failure}</p>}
+        {failure && <p className="text-sm text-danger">{failure}</p>}
       </Card>
 
       {report && (
@@ -237,28 +236,28 @@ export function ImportPage() {
           </p>
           <ul className="max-h-96 overflow-y-auto text-sm">
             {report.items.map((item) => (
-              <li key={item.index} className="border-t border-neutral-100 py-1 first:border-t-0">
+              <li key={item.index} className="border-t border-line py-1 first:border-t-0">
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">
                     {item.name || t("Entrée n° {0}", [item.index + 1])}
                   </span>
-                  <span className="text-xs text-neutral-500">
+                  <span className="text-xs text-muted">
                     {workshop.typeNames[item.type] ?? item.type}
                   </span>
                   <span
                     className={cx(
                       "ml-auto rounded px-1.5 py-0.5 text-xs",
-                      item.status === "invalid" && "bg-red-50 text-red-800",
-                      item.status === "created" && "bg-green-50 text-green-800",
-                      item.status === "updated" && "bg-blue-50 text-blue-800",
-                      item.status === "unchanged" && "bg-neutral-100 text-neutral-600",
+                      item.status === "invalid" && "bg-danger-soft text-danger",
+                      item.status === "created" && "bg-good-soft text-good",
+                      item.status === "updated" && "bg-info-soft text-info",
+                      item.status === "unchanged" && "bg-surface-2 text-ink-soft",
                     )}
                   >
                     {STATUS_NAMES[item.status]}
                   </span>
                 </span>
                 {item.issues && (
-                  <ul className="ml-4 text-xs text-red-700">
+                  <ul className="ml-4 text-xs text-danger">
                     {item.issues.map((issue, index) => (
                       <li key={index}>
                         {issue.path.length > 0 && `${issue.path.join(" › ")} : `}
@@ -283,7 +282,7 @@ export function ImportPage() {
 
       {done && (
         <Card className="mt-4 text-sm">
-          <p className="text-green-800">
+          <p className="text-good">
             {t("Import terminé :")} {count(done, "created")} {t("créée(s),")}{" "}
             {count(done, "updated")} {t("mise(s) à jour,")} {count(done, "unchanged")}{" "}
             {t("inchangée(s).")}

@@ -109,7 +109,7 @@ function Common<Data extends { price: number; description?: { en: string; fr?: s
         />
       </Row>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">{t("Description")}</span>
+        <span className="text-ink-soft">{t("Description")}</span>
         <TextArea
           label={t("Description")}
           value={data.description}
@@ -209,7 +209,7 @@ function WeaponEditor({ data, onChange }: { data: WeaponData; onChange(data: Wea
               value={data.autofire}
               onChange={(autofire) => set({ autofire })}
             />
-            <span className="text-xs text-neutral-500">{t("vide : pas de tir automatique")}</span>
+            <span className="text-xs text-muted">{t("vide : pas de tir automatique")}</span>
           </Row>
           <Check
             label={t("Tir de suppression")}
@@ -324,7 +324,7 @@ function CyberEffectsEditor({
         if (effect.type !== "bonus" && effect.type !== "base") {
           // Effet d'une autre forme (pack importé) : affiché, pas modifiable ici.
           return (
-            <p key={index} className="text-xs text-neutral-500">
+            <p key={index} className="text-xs text-muted">
               {t("Effet")} {effect.type} {t("non modifiable ici.")}
             </p>
           );
@@ -354,7 +354,7 @@ function CyberEffectsEditor({
               onChange={(target) => update(index, { ...effect, target })}
               options={chip ? SKILL_TARGETS : BONUS_TARGETS}
             />
-            <span className="text-neutral-500">{chip ? t("niveau") : "+"}</span>
+            <span className="text-muted">{chip ? t("niveau") : "+"}</span>
             <input
               type="number"
               aria-label={chip ? t("Niveau donné par la puce") : t("Valeur du bonus")}
@@ -437,7 +437,7 @@ function CyberwareEditor({
             set({ humanityLoss: { fixed: data.humanityLoss.fixed, ...(dice && { dice }) } });
           }}
         />
-        <span className="text-xs text-neutral-500">{t("valeur fixe, puis les dés")}</span>
+        <span className="text-xs text-muted">{t("valeur fixe, puis les dés")}</span>
       </Row>
       <Check
         label={t("Implant de base : il accueille des options (câblage neural, cyberœil…)")}
@@ -482,7 +482,7 @@ function CyberwareEditor({
         onChange={(paired) => set({ paired })}
       />
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">{t("Effets sur la fiche")}</span>
+        <span className="text-ink-soft">{t("Effets sur la fiche")}</span>
         <CyberEffectsEditor effects={data.effects} onChange={(effects) => set({ effects })} />
       </div>
       <Common data={data} set={set} />
@@ -597,7 +597,7 @@ export function CprEntryDetails({ entry }: { entry: Displayed }) {
         ))}
       </ul>
       {description && (
-        <p className="mt-3 text-sm whitespace-pre-line text-neutral-700">{localize(description)}</p>
+        <p className="mt-3 text-sm whitespace-pre-line text-ink-soft">{localize(description)}</p>
       )}
     </>
   );

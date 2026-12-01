@@ -1,8 +1,10 @@
-/* Point d'entrée des styles : Tailwind fournit les classes utilitaires. */
+/* Point d'entrée des styles : Tailwind fournit les classes utilitaires,
+   les jetons de design (theme/) leurs couleurs, polices et formes. */
 @import "tailwindcss";
+@import "./theme/tokens.css";
 
-/* Fond de page légèrement teinté, pour que les cartes blanches s'en détachent. */
 body {
-  background-color: var(--color-neutral-100);
-  color: var(--color-neutral-900);
+  background-color: var(--pm-page);
+  color: var(--pm-ink);
+  font-family: var(--pm-font-body);
 }

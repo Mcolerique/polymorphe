@@ -1,0 +1,49 @@
+/*
+ * D&D 5e : « Grimoire ». Parchemin et encre, rouge sang et or, titres en
+ * capitales gravées. En sombre : une taverne, braises orangées.
+ */
+[data-system="dnd5e"] {
+  --pm-page: #f4ecda;
+  --pm-surface: #fbf6ea;
+  --pm-surface-2: #efe3c8;
+  --pm-track: #e6d8b8;
+  --pm-ink: #2b2118;
+  --pm-ink-soft: #4a3b2b;
+  --pm-muted: #6b5a44;
+  --pm-faint: #8f7c60;
+  --pm-line: #dccca8;
+  --pm-line-strong: #c4ae80;
+  --pm-focus: #8e2c1d;
+  --pm-accent: #8e2c1d;
+  --pm-accent-hover: #6d1f13;
+  --pm-on-accent: #fbf6ea;
+  --pm-highlight: #b8892b;
+  --pm-gauge: #8e2c1d;
+  --pm-font-display: "Cinzel", Georgia, serif;
+  /* Cinzel n'a pas de minuscules (« 9 m » deviendrait « 9 M ») : chiffres en Inter. */
+  --pm-font-numeric: "Inter", system-ui, sans-serif;
+  --pm-display-tracking: 0.02em;
+  --pm-radius-card: 12px;
+  --pm-radius-control: 8px;
+  --pm-radius-field: 8px;
+}
+
+:root[data-theme="dark"][data-system="dnd5e"],
+:root[data-theme="dark"] [data-system="dnd5e"] {
+  --pm-page: #17130f;
+  --pm-surface: #221c17;
+  --pm-surface-2: #2b241d;
+  --pm-track: #3a3027;
+  --pm-ink: #efe5d2;
+  --pm-ink-soft: #d8ccb4;
+  --pm-muted: #bcae95;
+  --pm-faint: #8f826c;
+  --pm-line: #3d3329;
+  --pm-line-strong: #55483a;
+  --pm-focus: #e07a4f;
+  --pm-accent: #e07a4f;
+  --pm-accent-hover: #f09a72;
+  --pm-on-accent: #1a120c;
+  --pm-highlight: #d4a64a;
+  --pm-gauge: #e07a4f;
+}

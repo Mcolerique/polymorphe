@@ -67,7 +67,7 @@ function Balance() {
       <div className="flex items-center gap-2">
         <span className="w-24 text-right text-sm font-medium">
           {localize(first.name)}{" "}
-          <span className="text-neutral-500 tabular-nums">{signed(first.value)}</span>
+          <span className="text-muted tabular-nums">{signed(first.value)}</span>
         </span>
         <div role="radiogroup" aria-label={t("Jauge d'équilibre")} className="flex flex-1 gap-1">
           {positions.map((position) => (
@@ -85,8 +85,8 @@ function Balance() {
               onClick={() => dispatch({ type: "setBalance", value: position })}
               className={cx(
                 "h-8 flex-1 rounded border-2 text-xs tabular-nums",
-                position === center ? "border-neutral-900" : "border-neutral-200",
-                position === value ? "bg-neutral-900 text-white" : "bg-white hover:bg-neutral-100",
+                position === center ? "border-accent" : "border-line",
+                position === value ? "bg-accent text-on-accent" : "bg-surface hover:bg-surface-2",
               )}
             >
               {Math.abs(position)}
@@ -94,11 +94,11 @@ function Balance() {
           ))}
         </div>
         <span className="w-24 text-sm font-medium">
-          <span className="text-neutral-500 tabular-nums">{signed(second.value)}</span>{" "}
+          <span className="text-muted tabular-nums">{signed(second.value)}</span>{" "}
           {localize(second.name)}
         </span>
       </div>
-      <p className="mt-1 flex items-center justify-between text-xs text-neutral-500">
+      <p className="mt-1 flex items-center justify-between text-xs text-muted">
         <span>{t("Le centre est encadré. Cliquer une case y place l'indicateur.")}</span>
         <span className="flex items-center gap-1">
           {t("Centre")}
@@ -123,7 +123,7 @@ function Balance() {
         </span>
       </p>
       {sheet.balanceLost && (
-        <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-card bg-danger-soft px-3 py-2 text-sm text-danger">
           <span>
             {t(
               "Équilibre perdu : le personnage perd le contrôle (manœuvre « perdre l'équilibre »).",
@@ -161,15 +161,15 @@ function Fatigue() {
               className={cx(
                 "h-7 flex-1 rounded border-2 transition-colors",
                 marked
-                  ? "border-neutral-900 bg-neutral-900"
-                  : "border-neutral-300 bg-white hover:bg-neutral-100",
+                  ? "border-accent bg-accent"
+                  : "border-line-strong bg-surface hover:bg-surface-2",
               )}
             />
           );
         })}
       </div>
       {fatigue === FATIGUE_MAX && (
-        <p className="mt-1 text-xs text-red-700">
+        <p className="mt-1 text-xs text-danger">
           {t("Toutes les cases sont cochées : toute nouvelle fatigue imposée devient un état.")}
         </p>
       )}
@@ -198,10 +198,10 @@ function Conditions() {
                   }
                 />
                 <span>
-                  <span className={cx("font-medium", active && "text-red-800")}>
+                  <span className={cx("font-medium", active && "text-danger")}>
                     {CONDITION_NAMES[condition]}
                   </span>
-                  <span className="block text-xs text-neutral-500">
+                  <span className="block text-xs text-muted">
                     {t("−2 pour")}{" "}
                     {CONDITIONS[condition]
                       .map((move) => BASIC_MOVE_NAMES[move].toLowerCase())
@@ -249,11 +249,11 @@ function Statuses() {
       </SectionTitle>
       <div className="grid grid-cols-2 gap-x-3">
         <div>
-          <p className="text-xs text-neutral-500">{t("Positifs")}</p>
+          <p className="text-xs text-muted">{t("Positifs")}</p>
           {POSITIVE_STATUSES.map(toggle)}
         </div>
         <div>
-          <p className="text-xs text-neutral-500">{t("Négatifs")}</p>
+          <p className="text-xs text-muted">{t("Négatifs")}</p>
           {NEGATIVE_STATUSES.map(toggle)}
         </div>
       </div>

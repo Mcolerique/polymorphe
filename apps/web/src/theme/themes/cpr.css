@@ -1,0 +1,52 @@
+/*
+ * Cyberpunk RED : « Néon ». Nuit, cyan et magenta, coins coupés, chiffres
+ * en police technique. En clair : un jour de smog gris bleuté.
+ */
+[data-system="cpr"] {
+  --pm-page: #eceff4;
+  --pm-surface: #ffffff;
+  --pm-surface-2: #f4f6fa;
+  --pm-track: #dde3ec;
+  --pm-ink: #0e1220;
+  --pm-ink-soft: #2b3447;
+  --pm-muted: #4d5870;
+  --pm-faint: #7a849a;
+  --pm-line: #cfd6e2;
+  --pm-line-strong: #aab5c7;
+  --pm-focus: #00708a;
+  --pm-accent: #00708a;
+  --pm-accent-hover: #004f61;
+  --pm-on-accent: #ffffff;
+  --pm-highlight: #c0114f;
+  --pm-gauge: #00708a;
+  --pm-font-display: "Rajdhani", "Inter", sans-serif;
+  --pm-font-numeric: "Share Tech Mono", ui-monospace, monospace;
+  --pm-display-case: uppercase;
+  --pm-display-tracking: 0.08em;
+  --pm-radius-card: 0;
+  --pm-radius-control: 0;
+  --pm-radius-field: 0;
+  /* Coin supérieur droit coupé, comme sur un écran de terminal. */
+  --pm-card-cut: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+
+:root[data-theme="dark"][data-system="cpr"],
+:root[data-theme="dark"] [data-system="cpr"] {
+  --pm-page: #0b0d12;
+  --pm-surface: #11151d;
+  --pm-surface-2: #161b25;
+  --pm-track: #1c2432;
+  --pm-ink: #e6f7ff;
+  --pm-ink-soft: #c3d6e4;
+  --pm-muted: #8fa3b8;
+  --pm-faint: #64768a;
+  --pm-line: #243042;
+  --pm-line-strong: #34445c;
+  --pm-focus: #00e5ff;
+  --pm-accent: #00e5ff;
+  --pm-accent-hover: #6ff1ff;
+  --pm-on-accent: #04161b;
+  --pm-highlight: #ff2e88;
+  --pm-gauge: #00e5ff;
+  --pm-gauge-glow: 0 0 10px rgb(0 229 255 / 0.6);
+}

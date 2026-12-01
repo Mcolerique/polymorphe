@@ -88,7 +88,7 @@ function SpellList({
     <div>
       <p className="mb-1 flex items-baseline justify-between gap-2">
         <span className="font-medium">{title}</span>
-        <span className={count > expected ? "text-amber-800" : "text-neutral-500"}>
+        <span className={count > expected ? "text-warn" : "text-muted"}>
           {expected > 1
             ? t("{0} / {1} choisis", [count, expected])
             : t("{0} / {1} choisi", [count, expected])}
@@ -101,11 +101,11 @@ function SpellList({
         onChange={(event) => setQuery(event.target.value)}
         placeholder={t("Chercher un sort")}
         aria-label={t("Chercher : {0}", [title])}
-        className="mb-1 w-full rounded-md border border-neutral-300 px-2 py-1 text-sm focus:border-neutral-500 focus:outline-none"
+        className="mb-1 w-full rounded-field border border-line-strong px-2 py-1 text-sm focus:border-focus focus:outline-none"
       />
-      <ul className="max-h-64 overflow-y-auto rounded-md border border-neutral-200">
+      <ul className="max-h-64 overflow-y-auto rounded-field border border-line">
         {shown.map((spell) => (
-          <li key={spell.id} className="border-b border-neutral-100 px-2 py-1 last:border-b-0">
+          <li key={spell.id} className="border-b border-line px-2 py-1 last:border-b-0">
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -114,7 +114,7 @@ function SpellList({
               />
               <span className="flex-1">{localize(spell.name)}</span>
               {spell.data.level > 0 && (
-                <span className="text-xs text-neutral-500">
+                <span className="text-xs text-muted">
                   {t("niveau")} {spell.data.level}
                 </span>
               )}
@@ -122,7 +122,7 @@ function SpellList({
           </li>
         ))}
         {shown.length === 0 && (
-          <li className="px-2 py-1 text-neutral-500">{t("Aucun sort ne correspond.")}</li>
+          <li className="px-2 py-1 text-muted">{t("Aucun sort ne correspond.")}</li>
         )}
       </ul>
     </div>
@@ -166,7 +166,7 @@ export function SpellChoice({
 
   if (toLearn.cantrips === 0 && toLearn.spells === 0) {
     return (
-      <p className="text-neutral-500">
+      <p className="text-muted">
         {preparesSpells
           ? t(
               "Aucun sort à apprendre à ce niveau. Les sorts préparés se choisissent dans l'onglet Sorts.",
@@ -198,7 +198,7 @@ export function SpellChoice({
         />
       )}
       {preparesSpells && toLearn.spells > 0 && (
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-muted">
           {t(
             "Les sorts appris s'ajoutent sans être préparés : cochez ceux du jour dans l'onglet Sorts.",
           )}

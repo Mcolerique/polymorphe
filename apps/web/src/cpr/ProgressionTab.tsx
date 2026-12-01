@@ -47,19 +47,19 @@ function Roles() {
           return (
             <li
               key={role}
-              className="flex flex-wrap items-center gap-2 border-t border-neutral-100 py-1 first:border-t-0"
+              className="flex flex-wrap items-center gap-2 border-t border-line py-1 first:border-t-0"
             >
               <span className="min-w-0 flex-1">
                 <span className="font-medium">{ROLE_NAMES[role]}</span>
                 {index === 0 && sheet.roles.length > 1 && (
-                  <span className="text-xs text-neutral-500"> {t("· rôle principal")}</span>
+                  <span className="text-xs text-muted"> {t("· rôle principal")}</span>
                 )}
-                <span className="block text-xs text-neutral-500">
+                <span className="block text-xs text-muted">
                   {ROLE_ABILITY_NAMES[ability] ?? ability}
                 </span>
               </span>
               {mode === "creation" ? (
-                <label className="flex items-center gap-1 text-xs text-neutral-500">
+                <label className="flex items-center gap-1 text-xs text-muted">
                   {t("Rang")}
                   <CommitNumber
                     live
@@ -151,7 +151,7 @@ function ImprovementPoints() {
       <p className="text-sm">
         <span className="text-2xl font-semibold tabular-nums">{sheet.ip.available}</span>{" "}
         {t("PAM disponibles")}{" "}
-        <span className="text-neutral-500">
+        <span className="text-muted">
           ({sheet.ip.earned} {t("gagnés,")} {sheet.ip.spent} {t("dépensés)")}
         </span>
       </p>
@@ -163,7 +163,7 @@ function ImprovementPoints() {
           onCommit={(value) => setGain(Math.max(0, value))}
         />
         <Button onClick={() => dispatch({ type: "gainIp", amount: gain })}>{t("Gagner")}</Button>
-        <span className="ml-auto flex items-center gap-1 text-xs text-neutral-500">
+        <span className="ml-auto flex items-center gap-1 text-xs text-muted">
           {t("Correction : gagnés")}
           <CommitNumber
             aria-label={t("Total des PAM gagnés")}
@@ -182,7 +182,7 @@ function ImprovementPoints() {
           />
         </span>
       </div>
-      <p className="mt-1 text-xs text-neutral-500">
+      <p className="mt-1 text-xs text-muted">
         {t(
           "Compétence : 20 PAM × niveau visé (40 pour une compétence (x2)). Rôle : 60 PAM × rang visé.",
         )}
@@ -204,11 +204,9 @@ export function ProgressionTab() {
         <>
           <SectionTitle>{t("Création « Formule complète »")}</SectionTitle>
           {problems.length === 0 ? (
-            <p className="text-sm text-green-700">
-              {t("Tout est conforme aux règles de création.")}
-            </p>
+            <p className="text-sm text-good">{t("Tout est conforme aux règles de création.")}</p>
           ) : (
-            <ul className="list-disc pl-5 text-sm text-amber-800">
+            <ul className="list-disc pl-5 text-sm text-warn">
               {problems.map((problem, index) => (
                 <li key={index}>{problemText(problem)}</li>
               ))}

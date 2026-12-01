@@ -44,7 +44,7 @@ function Box({ id }: { id: string }) {
               }
               className={cx(
                 "h-5 w-5 rounded border-2",
-                marked ? "border-neutral-900 bg-neutral-900" : "border-neutral-300 bg-white",
+                marked ? "border-accent bg-accent" : "border-line-strong bg-surface",
               )}
             />
           );
@@ -88,11 +88,9 @@ export function FeatureTab() {
     <>
       <SectionTitle>{feature ? localize(feature.name) : t("Particularité du livret")}</SectionTitle>
       {feature?.description ? (
-        <p className="text-sm whitespace-pre-line text-neutral-700">
-          {localize(feature.description)}
-        </p>
+        <p className="text-sm whitespace-pre-line text-ink-soft">{localize(feature.description)}</p>
       ) : (
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-muted">
           {feature
             ? t("Le livret ne décrit pas sa particularité.")
             : t("Choisissez d'abord un livret.")}
@@ -133,7 +131,7 @@ export function FeatureTab() {
           placeholder={t("Nom d'un compteur (3 cases, ajustables)")}
           value={label}
           onChange={(event) => setLabel(event.target.value)}
-          className="min-w-0 flex-1 rounded-md border border-neutral-300 px-2 py-1 text-sm"
+          className="min-w-0 flex-1 rounded-field border border-line-strong px-2 py-1 text-sm"
         />
         <Button type="submit" disabled={!label.trim()}>
           {t("Ajouter")}

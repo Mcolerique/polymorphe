@@ -108,17 +108,17 @@ export function ProgressionTab() {
               onClick={() => dispatch({ type: "setGrowth", value: checked ? index : index + 1 })}
               className={cx(
                 "h-7 flex-1 rounded border-2",
-                checked ? "border-neutral-900 bg-neutral-900" : "border-neutral-300 bg-white",
+                checked ? "border-accent bg-accent" : "border-line-strong bg-surface",
               )}
             />
           );
         })}
       </div>
       <details className="mt-2 text-sm">
-        <summary className="cursor-pointer text-neutral-600">
+        <summary className="cursor-pointer text-ink-soft">
           {t("Questions de fin de séance (une case par « oui »)")}
         </summary>
-        <ul className="mt-1 list-disc pl-5 text-neutral-700">
+        <ul className="mt-1 list-disc pl-5 text-ink-soft">
           {GROWTH_QUESTIONS.map((question) => (
             <li key={question}>{question}</li>
           ))}
@@ -126,17 +126,15 @@ export function ProgressionTab() {
         </ul>
       </details>
       {sheet.growth.advancementReady && (
-        <div className="mt-3 rounded-lg bg-green-50 p-3 text-sm">
-          <p className="mb-2 text-green-900">
-            {t("Quatre cases cochées : choisissez une évolution.")}
-          </p>
+        <div className="mt-3 rounded-card bg-good-soft p-3 text-sm">
+          <p className="mb-2 text-good">{t("Quatre cases cochées : choisissez une évolution.")}</p>
           <AdvancementPicker
             label={t("Prendre")}
             onPick={(kind, stat) =>
               dispatch({ type: "takeAdvancement", kind, ...(stat && { stat }) })
             }
           />
-          <p className="mt-1 text-xs text-green-900">
+          <p className="mt-1 text-xs text-good">
             {t(
               "Pour une manœuvre, choisissez-la ensuite dans l'onglet Manœuvres ; pour le centre, décalez-le sous la jauge d'équilibre.",
             )}
@@ -146,7 +144,7 @@ export function ProgressionTab() {
 
       <SectionTitle>{t("Évolutions prises")}</SectionTitle>
       {character.advancements.length === 0 ? (
-        <p className="text-sm text-neutral-500">{t("Aucune pour l'instant.")}</p>
+        <p className="text-sm text-muted">{t("Aucune pour l'instant.")}</p>
       ) : (
         <ul className="text-sm">
           {character.advancements.map((advancement, index) => (
@@ -167,7 +165,7 @@ export function ProgressionTab() {
         </ul>
       )}
       <details className="mt-2 text-sm">
-        <summary className="cursor-pointer text-neutral-600">
+        <summary className="cursor-pointer text-ink-soft">
           {t("Ajouter une évolution déjà prise (personnage existant)")}
         </summary>
         <div className="mt-2">
@@ -181,11 +179,11 @@ export function ProgressionTab() {
       </details>
 
       <SectionTitle>{t("Moment d'équilibre")}</SectionTitle>
-      {moment && <p className="text-sm whitespace-pre-line text-neutral-700">{localize(moment)}</p>}
+      {moment && <p className="text-sm whitespace-pre-line text-ink-soft">{localize(moment)}</p>}
       <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
         {sheet.moment.available ? (
           <>
-            <span className="text-green-800">{t("Débloqué.")}</span>
+            <span className="text-good">{t("Débloqué.")}</span>
             <Button
               disabled={!sheet.moment.usable}
               title={
@@ -198,13 +196,11 @@ export function ProgressionTab() {
               {t("Utiliser le moment d'équilibre")}
             </Button>
             {!sheet.moment.usable && (
-              <span className="text-xs text-neutral-500">
-                {t("L'équilibre doit être au centre.")}
-              </span>
+              <span className="text-xs text-muted">{t("L'équilibre doit être au centre.")}</span>
             )}
           </>
         ) : (
-          <span className="text-neutral-500">
+          <span className="text-muted">
             {t("Pas débloqué : c'est une évolution (on peut la reprendre après l'avoir utilisé).")}
           </span>
         )}
@@ -212,16 +208,16 @@ export function ProgressionTab() {
 
       <SectionTitle>{t("Création")}</SectionTitle>
       {sheet.creation.problems.length === 0 ? (
-        <p className="text-sm text-green-700">{t("Tout est en place.")}</p>
+        <p className="text-sm text-good">{t("Tout est en place.")}</p>
       ) : (
-        <ul className="list-disc pl-5 text-sm text-amber-800">
+        <ul className="list-disc pl-5 text-sm text-warn">
           {sheet.creation.problems.map((problem, index) => (
             <li key={index}>{problemText(problem)}</li>
           ))}
         </ul>
       )}
       {sheet.warnings.some((warning) => warning.code === "stat-max") && (
-        <p className="mt-1 text-sm text-amber-800">
+        <p className="mt-1 text-sm text-warn">
           {t("Une caractéristique dépasse son maximum (+2 par les évolutions, +3 en tout).")}
         </p>
       )}

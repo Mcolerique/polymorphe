@@ -85,7 +85,7 @@ function FeatureList({
         const title = (
           <>
             {levelLabel && (
-              <span className="text-xs text-neutral-500">
+              <span className="text-xs text-muted">
                 {levelLabel} {feature.level} ·{" "}
               </span>
             )}
@@ -96,11 +96,11 @@ function FeatureList({
         const description = localize(feature.description);
         const summary = description ? [] : featureSummary(feature, find);
         return (
-          <li key={feature.id} className="border-b border-neutral-100 py-1 last:border-b-0">
+          <li key={feature.id} className="border-b border-line py-1 last:border-b-0">
             {description || summary.length > 0 ? (
               <details>
                 <summary className="cursor-pointer">{title}</summary>
-                <div className="mt-1 pl-4 text-xs whitespace-pre-line text-neutral-600">
+                <div className="mt-1 pl-4 text-xs whitespace-pre-line text-ink-soft">
                   {description ||
                     summary.map((line) => (
                       <p key={line} className="mb-1 last:mb-0">
@@ -124,7 +124,7 @@ function FeatureList({
 function Description({ text }: { text: Parameters<typeof localize>[0] }) {
   const value = localize(text);
   if (!value) return null;
-  return <p className="mb-2 text-sm whitespace-pre-line text-neutral-700">{value}</p>;
+  return <p className="mb-2 text-sm whitespace-pre-line text-ink-soft">{value}</p>;
 }
 
 // ─── Race ────────────────────────────────────────────────────────────────────
@@ -158,7 +158,7 @@ export function RaceStep() {
         race?.type === "race" ? (
           <div>
             <h3 className="font-semibold">{localize(race.name)}</h3>
-            <p className="mb-2 text-sm text-neutral-600">
+            <p className="mb-2 text-sm text-ink-soft">
               {t("Vitesse")} {Math.round(race.data.speed * 0.3 * 10) / 10} m
               {race.data.size &&
                 t(" · taille {0}", [
@@ -198,9 +198,7 @@ export function RaceStep() {
             )}
           </div>
         ) : (
-          <p className="text-sm text-neutral-500">
-            {t("Choisissez une race pour voir ses traits.")}
-          </p>
+          <p className="text-sm text-muted">{t("Choisissez une race pour voir ses traits.")}</p>
         )
       }
     />
@@ -235,7 +233,7 @@ export function ClassStep({
         cls?.type === "class" ? (
           <div>
             <h3 className="font-semibold">{localize(cls.name)}</h3>
-            <p className="mb-2 text-sm text-neutral-600">
+            <p className="mb-2 text-sm text-ink-soft">
               {t("Dé de vie d")}
               {cls.data.hitDie}
               {cls.data.spellcasting &&
@@ -252,7 +250,7 @@ export function ClassStep({
             />
           </div>
         ) : (
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-muted">
             {t("Choisissez une classe pour voir ses aptitudes.")}
           </p>
         )
@@ -287,7 +285,7 @@ export function BackgroundStep() {
             <FeatureList features={background.data.features} />
           </div>
         ) : (
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-muted">
             {t("Choisissez un historique : ce que faisait le personnage avant l'aventure.")}
           </p>
         )
@@ -373,7 +371,7 @@ export function AbilitiesStep({
               label: t("Niveau {0}", [index + 1]),
             }))}
           />
-          <span className="text-xs text-neutral-500">
+          <span className="text-xs text-muted">
             {classId
               ? t(
                   "Points de vie : maximum du dé au niveau 1, puis la moyenne à chaque niveau (modifiables sur la fiche).",
@@ -405,7 +403,7 @@ export function AbilitiesStep({
           ))}
         </div>
         {method === "pointBuy" && (
-          <p className={spent !== undefined && spent > POINT_BUDGET ? "text-amber-800" : ""}>
+          <p className={spent !== undefined && spent > POINT_BUDGET ? "text-warn" : ""}>
             {t("Points dépensés :")} {spent ?? "?"} / {POINT_BUDGET}
           </p>
         )}
@@ -426,7 +424,7 @@ export function AbilitiesStep({
         )}
         <table className="mt-2 w-full max-w-xl">
           <thead>
-            <tr className="text-left text-xs text-neutral-500">
+            <tr className="text-left text-xs text-muted">
               <th className="py-1 font-normal">{t("Caractéristique")}</th>
               <th className="py-1 font-normal">{t("Base")}</th>
               <th className="py-1 text-right font-normal">{t("Race et autres")}</th>
@@ -439,7 +437,7 @@ export function AbilitiesStep({
               const base = scores[ability];
               const total = sheet.abilities[ability].score.total;
               return (
-                <tr key={ability} className="border-t border-neutral-100">
+                <tr key={ability} className="border-t border-line">
                   <td className="py-1">{ABILITY_NAMES[ability]}</td>
                   <td className="py-1">
                     {method === "pointBuy" && (
@@ -486,7 +484,7 @@ export function AbilitiesStep({
                       />
                     )}
                   </td>
-                  <td className="py-1 text-right tabular-nums text-neutral-500">
+                  <td className="py-1 text-right tabular-nums text-muted">
                     {total !== base ? signed(total - base) : "—"}
                   </td>
                   <td className="py-1 text-right font-semibold tabular-nums">{total}</td>
@@ -498,7 +496,7 @@ export function AbilitiesStep({
             })}
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-neutral-500">
+        <p className="mt-2 text-xs text-muted">
           {t(
             "Les augmentations de caractéristiques des niveaux supérieurs se choisissent à l'étape suivante ; elles s'ajoutent alors au total.",
           )}
@@ -515,7 +513,7 @@ export function ClassFeaturesStep({ classId }: { classId: string }) {
   const onChoice = useChoiceDispatch();
   const cls = find(classId);
   if (cls?.type !== "class") {
-    return <p className="text-sm text-neutral-500">{t("Choisissez d'abord une classe.")}</p>;
+    return <p className="text-sm text-muted">{t("Choisissez d'abord une classe.")}</p>;
   }
   const subclassLevel = cls.data.subclassLevel;
   const level = character.levels.length;
@@ -555,7 +553,7 @@ export function ClassFeaturesStep({ classId }: { classId: string }) {
             }}
             options={subclasses}
           />
-          <p className="mt-1 text-xs text-neutral-500">
+          <p className="mt-1 text-xs text-muted">
             {localize(cls.name)} {t("choisit sa voie au niveau")} {subclassLevel}.
           </p>
         </div>
@@ -563,12 +561,12 @@ export function ClassFeaturesStep({ classId }: { classId: string }) {
 
       <SectionTitle>{t("Choix de classe")}</SectionTitle>
       {choices.length === 0 ? (
-        <p className="text-neutral-500">{t("Aucun choix à faire pour l'instant.")}</p>
+        <p className="text-muted">{t("Aucun choix à faire pour l'instant.")}</p>
       ) : (
         <ChoiceList choices={choices} onChange={onChoice} />
       )}
       {choices.some((offered) => offered.choice.entryType === "feat") && (
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-muted">
           {t("Si votre MD l'autorise, un don peut remplacer une augmentation de caractéristiques.")}
         </p>
       )}
@@ -576,7 +574,7 @@ export function ClassFeaturesStep({ classId }: { classId: string }) {
       <SectionTitle>{t("Aptitudes obtenues")}</SectionTitle>
       <ul>
         {gained.map((feature) => (
-          <li key={feature.id} className="border-b border-neutral-100 py-1 last:border-b-0">
+          <li key={feature.id} className="border-b border-line py-1 last:border-b-0">
             <FeatureLine feature={feature} />
           </li>
         ))}
@@ -615,7 +613,7 @@ export function ProficienciesStep() {
     <div className="grid grid-cols-1 gap-4 text-sm lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <div>
         {owners.length === 0 && (
-          <p className="text-neutral-500">
+          <p className="text-muted">
             {t("Aucun choix de maîtrise : la race, l'historique et la classe les donnent toutes.")}
           </p>
         )}
@@ -651,7 +649,7 @@ export function SpellsStep() {
   const casters = sheet.spellcasting.classes;
   if (casters.length === 0) {
     return (
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-muted">
         {t(
           "Ce personnage ne lance pas de sorts. Un sort donné par un objet ou un don pourra s'ajouter depuis l'onglet Sorts de la fiche.",
         )}

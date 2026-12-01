@@ -85,9 +85,9 @@ export function WorkshopPage() {
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">
-            {t("Workshop")} <span className="font-normal text-neutral-500">· {system.name}</span>
+            {t("Workshop")} <span className="font-normal text-muted">· {system.name}</span>
           </h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-muted">
             {t(
               "Le contenu créé par les joueurs, utilisable dans toutes les fiches une fois publié.",
             )}
@@ -96,7 +96,7 @@ export function WorkshopPage() {
         <div className="flex flex-wrap gap-2">
           <Link
             to={`/workshop/${system.id}/import`}
-            className="rounded-md border border-neutral-300 bg-white px-3 py-1 text-sm hover:bg-neutral-100"
+            className="rounded-control border border-line-strong bg-surface px-3 py-1 text-sm hover:bg-surface-2"
           >
             {t("Importer un pack")}
           </Link>
@@ -104,7 +104,7 @@ export function WorkshopPage() {
             <Link
               key={type}
               to={`/workshop/${system.id}/new/${type}`}
-              className="rounded-md bg-neutral-900 px-3 py-1 text-sm text-white hover:bg-neutral-700"
+              className="rounded-control bg-accent px-3 py-1 text-sm text-on-accent hover:bg-accent-hover"
             >
               {label}
             </Link>
@@ -113,10 +113,7 @@ export function WorkshopPage() {
       </header>
 
       {WORKSHOP_SYSTEMS.length > 1 && (
-        <nav
-          aria-label={t("Système de jeu")}
-          className="mb-3 flex gap-1 border-b border-neutral-200"
-        >
+        <nav aria-label={t("Système de jeu")} className="mb-3 flex gap-1 border-b border-line">
           {WORKSHOP_SYSTEMS.map((candidate) => (
             <Link
               key={candidate.id}
@@ -125,8 +122,8 @@ export function WorkshopPage() {
               className={cx(
                 "-mb-px border-b-2 px-3 py-1.5 text-sm",
                 candidate.id === system.id
-                  ? "border-neutral-900 font-semibold"
-                  : "border-transparent text-neutral-500 hover:text-neutral-900",
+                  ? "border-accent font-semibold"
+                  : "border-transparent text-muted hover:text-ink",
               )}
             >
               {candidate.name}
@@ -136,7 +133,10 @@ export function WorkshopPage() {
       )}
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div role="tablist" className="flex rounded-md border border-neutral-300 bg-white text-sm">
+        <div
+          role="tablist"
+          className="flex rounded-control border border-line-strong bg-surface text-sm"
+        >
           {SCOPES.map((option) => (
             <button
               key={option.value}
@@ -146,7 +146,7 @@ export function WorkshopPage() {
               onClick={() => setParam("scope", option.value === "community" ? "" : option.value)}
               className={cx(
                 "px-3 py-1",
-                scope === option.value ? "bg-neutral-900 text-white" : "hover:bg-neutral-100",
+                scope === option.value ? "bg-accent text-on-accent" : "hover:bg-surface-2",
               )}
             >
               {option.label}
@@ -169,17 +169,17 @@ export function WorkshopPage() {
             setQuery(event.target.value);
             setParam("q", event.target.value);
           }}
-          className="min-w-48 flex-1 rounded-md border border-neutral-300 px-2 py-1 text-sm"
+          className="min-w-48 flex-1 rounded-field border border-line-strong px-2 py-1 text-sm"
         />
       </div>
 
       {failed && (
-        <p className="text-sm text-red-700">
+        <p className="text-sm text-danger">
           {t("Le workshop ne répond pas. Réessayez plus tard.")}
         </p>
       )}
       {result && result.entries.length === 0 && (
-        <Card className="text-center text-sm text-neutral-500">
+        <Card className="text-center text-sm text-muted">
           {scope === "mine"
             ? t("Vous n'avez encore rien créé.")
             : scope === "archived"
@@ -193,35 +193,35 @@ export function WorkshopPage() {
         <Card className="p-0">
           <ul>
             {result.entries.map((entry) => (
-              <li key={entry.id} className="border-b border-neutral-100 last:border-b-0">
+              <li key={entry.id} className="border-b border-line last:border-b-0">
                 <Link
                   to={`/workshop/${system.id}/entry/${encodeURIComponent(entry.id)}`}
-                  className="flex flex-wrap items-center gap-2 px-3 py-2 hover:bg-neutral-50"
+                  className="flex flex-wrap items-center gap-2 px-3 py-2 hover:bg-surface-2"
                 >
                   <span className="min-w-40 flex-1 font-medium">{localize(entry.name)}</span>
-                  <span className="text-xs text-neutral-500">
+                  <span className="text-xs text-muted">
                     {workshop.typeNames[entry.type] ?? entry.type}
                   </span>
-                  <span className="text-xs text-neutral-500">
+                  <span className="text-xs text-muted">
                     {authorLabel(entry, workshop.officialLabel)}
                   </span>
                   <span
                     className={cx(
                       "rounded px-1.5 py-0.5 text-xs",
                       entry.visibility === "private"
-                        ? "bg-neutral-100 text-neutral-600"
-                        : "bg-green-50 text-green-800",
+                        ? "bg-surface-2 text-ink-soft"
+                        : "bg-good-soft text-good",
                     )}
                   >
                     {VISIBILITY_NAMES[entry.visibility]}
                   </span>
-                  <span className="text-xs text-neutral-400">v{entry.currentRevision}</span>
+                  <span className="text-xs text-faint">v{entry.currentRevision}</span>
                 </Link>
               </li>
             ))}
           </ul>
           {result.total > result.entries.length && (
-            <p className="px-3 py-2 text-xs text-neutral-500">
+            <p className="px-3 py-2 text-xs text-muted">
               {result.total} {t("résultats : précisez la recherche pour voir les autres.")}
             </p>
           )}

@@ -6,6 +6,7 @@
 import { data, useLoaderData, useNavigate, type LoaderFunctionArgs } from "react-router";
 import { api } from "../api.ts";
 import { findSystem } from "../systems/index.ts";
+import { useSystemTheme } from "../theme/theme.ts";
 import { t } from "../translate.ts";
 
 export async function creationLoader({ params }: LoaderFunctionArgs) {
@@ -17,6 +18,8 @@ export async function creationLoader({ params }: LoaderFunctionArgs) {
 export function CreationPage() {
   const { systemId, loaded } = useLoaderData<typeof creationLoader>();
   const navigate = useNavigate();
+  // L'assistant prend l'ambiance du jeu choisi.
+  useSystemTheme(systemId);
   // Le système est connu : le chargement aurait échoué sinon.
   const { Creator } = findSystem(systemId)!.creation;
   return (

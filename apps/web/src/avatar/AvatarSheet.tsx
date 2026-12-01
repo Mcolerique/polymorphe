@@ -73,7 +73,7 @@ function Header() {
     <header className="flex flex-wrap items-center gap-3">
       <Link
         to="/"
-        className="text-sm text-neutral-500 hover:text-neutral-900"
+        className="text-sm text-muted hover:text-ink"
         aria-label={t("Retour à la liste des personnages")}
       >
         {t("← Personnages")}
@@ -88,11 +88,11 @@ function Header() {
         <CommitInput
           aria-label={t("Nom du personnage")}
           placeholder={t("Nom du personnage")}
-          className="w-full max-w-sm border-transparent bg-transparent text-xl font-bold hover:border-neutral-300"
+          className="w-full max-w-sm border-transparent bg-transparent pm-display text-2xl font-bold hover:border-line-strong"
           value={character.identity.name}
           onCommit={(value) => dispatch({ type: "setIdentity", field: "name", value })}
         />
-        <p className="px-2 text-sm text-neutral-500">
+        <p className="px-2 text-sm text-muted">
           {sheet.playbook ? localize(sheet.playbook.name) : t("Livret à choisir")}
           {character.identity.demeanor && ` · ${character.identity.demeanor}`}
         </p>
@@ -128,7 +128,7 @@ function Notices() {
         }
       />
       {missing.length > 0 && (
-        <div className="rounded-lg bg-neutral-100 px-3 py-2 text-xs text-neutral-600">
+        <div className="rounded-card bg-surface-2 px-3 py-2 text-xs text-ink-soft">
           {t("Certains éléments n'ont pas pu être calculés :")}{" "}
           {missing.map((warning) => warning.detail).join(", ")}
         </div>
@@ -170,7 +170,7 @@ function Sheet({ stored, entries, extra }: Loaded) {
           <Card>
             <div
               role="tablist"
-              className="-mx-3 -mt-3 mb-3 flex flex-wrap border-b border-neutral-200 px-1"
+              className="-mx-3 -mt-3 mb-3 flex flex-wrap border-b border-line px-1"
             >
               {TABS.map(({ id, label }) => (
                 <button
@@ -182,8 +182,8 @@ function Sheet({ stored, entries, extra }: Loaded) {
                   className={cx(
                     "border-b-2 px-3 py-2 text-sm",
                     tab === id
-                      ? "border-neutral-900 font-semibold"
-                      : "border-transparent text-neutral-500 hover:text-neutral-900",
+                      ? "border-accent font-semibold"
+                      : "border-transparent text-muted hover:text-ink",
                   )}
                 >
                   {label}

@@ -128,7 +128,7 @@ export function effectProblems(effects: readonly Effect[]): string[] {
   });
 }
 
-const field = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
+const field = "rounded-field border border-line-strong px-2 py-1 text-sm";
 
 /** Un effet : son type, puis les champs propres à ce type. */
 function EffectRow({
@@ -306,7 +306,7 @@ function EffectRow({
     default:
       // Effet qui n'a pas de formulaire (mécanique codée) : conservé tel quel.
       return (
-        <span className="text-sm text-neutral-500">
+        <span className="text-sm text-muted">
           {t("Effet avancé :")} {effect.type}
         </span>
       );
@@ -330,12 +330,15 @@ export function EffectsEditor({
   return (
     <div className="flex flex-col gap-2">
       {effects.length === 0 && (
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-muted">
           {t("Aucun effet : l'élément ne change aucune valeur de la fiche.")}
         </p>
       )}
       {effects.map((effect, index) => (
-        <div key={index} className="flex flex-wrap items-center gap-2 rounded-md bg-neutral-50 p-2">
+        <div
+          key={index}
+          className="flex flex-wrap items-center gap-2 rounded-field bg-surface-2 p-2"
+        >
           <Select
             aria-label={t("Type d'effet")}
             value={effect.type}
@@ -356,7 +359,7 @@ export function EffectsEditor({
         <Button onClick={() => onChange([...effects, blank("bonus")])}>
           {t("Ajouter un effet")}
         </Button>
-        <span className="text-xs text-neutral-500">
+        <span className="text-xs text-muted">
           {t(
             "Formules : nombres, + − × /, min, max, et variables comme mod.dex, prof, level, class.bard.level.",
           )}

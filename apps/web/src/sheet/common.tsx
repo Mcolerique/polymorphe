@@ -24,10 +24,10 @@ export function SaveStatusBadge({ status }: { status: SaveStatus }) {
       role="status"
       className={cx(
         "text-xs",
-        status === "saved" && "text-neutral-400",
-        (status === "dirty" || status === "saving") && "text-neutral-600",
+        status === "saved" && "text-faint",
+        (status === "dirty" || status === "saving") && "text-ink-soft",
         (status === "error" || status === "conflict" || status === "unauthenticated") &&
-          "text-red-700",
+          "text-danger",
       )}
     >
       {STATUS_LABELS[status]}
@@ -57,7 +57,7 @@ export function useUndoShortcuts(undo: () => void, redo: () => void) {
 export function SaveNotices({ status, retry }: { status: SaveStatus; retry(): void }) {
   if (status === "conflict") {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+      <div className="flex items-center justify-between gap-3 rounded-card bg-danger-soft px-3 py-2 text-sm text-danger">
         <span>
           {t(
             "Ce personnage a été modifié dans un autre onglet. Rechargez pour repartir de la dernière version : vos modifications non enregistrées ici seront perdues.",
@@ -69,7 +69,7 @@ export function SaveNotices({ status, retry }: { status: SaveStatus; retry(): vo
   }
   if (status === "unauthenticated") {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+      <div className="flex items-center justify-between gap-3 rounded-card bg-danger-soft px-3 py-2 text-sm text-danger">
         <span>
           {t(
             "Votre session a expiré : les dernières modifications ne sont pas enregistrées. Reconnectez-vous dans un autre onglet, puis revenez ici et cliquez sur « Réessayer ».",
@@ -118,7 +118,7 @@ export function ContentUpdates({
 }) {
   if (updates.length === 0) return null;
   return (
-    <div className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">
+    <div className="rounded-card bg-info-soft px-3 py-2 text-sm text-info">
       <p className="mb-1">{t("Nouvelle version disponible :")}</p>
       <ul>
         {updates.map((update) => (

@@ -18,7 +18,7 @@ export function Stats() {
       <SectionTitle
         aside={
           mode === "creation" && (
-            <span className={cx(points !== budget && "text-amber-700")}>
+            <span className={cx(points !== budget && "text-warn")}>
               {points} / {budget} {t("points")}
             </span>
           )
@@ -35,25 +35,22 @@ export function Stats() {
           return (
             <div
               key={stat}
-              className="flex flex-col items-center rounded-lg border border-neutral-200 py-1"
+              className="flex flex-col items-center rounded-card border border-line py-1"
             >
-              <abbr
-                title={name.long}
-                className="text-xs font-semibold text-neutral-500 no-underline"
-              >
+              <abbr title={name.long} className="text-xs font-semibold text-muted no-underline">
                 {name.short}
               </abbr>
               <Value
                 computed={sheet.stats[stat]}
                 target={`stat:${stat}`}
                 label={name.long}
-                className="text-xl font-semibold"
+                className="font-numeric text-xl font-semibold"
               />
               {mode === "creation" && (
                 <CommitNumber
                   live
                   aria-label={t("{0} de base", [name.long])}
-                  className={cx("w-12 py-0 text-xs", outOfRange && "border-amber-500")}
+                  className={cx("w-12 py-0 text-xs", outOfRange && "border-warn")}
                   min={1}
                   max={10}
                   value={base}

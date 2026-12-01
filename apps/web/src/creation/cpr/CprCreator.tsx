@@ -91,7 +91,7 @@ function StatsStep({
             onCommit={(skills) => onBudgets({ ...budgets, skills: Math.max(skills, 0) })}
           />
         </label>
-        <span className="text-xs text-neutral-500">
+        <span className="text-xs text-muted">
           {t("« Formule complète » : 62 et 86. Votre MJ peut en fixer d'autres.")}
         </span>
       </div>

@@ -51,7 +51,7 @@ function ErrorPage() {
   return (
     <main className="mx-auto max-w-md p-10 text-center">
       <h1 className="text-xl font-bold">{t("Chargement impossible")}</h1>
-      <p className="mt-2 text-neutral-600">{message}</p>
+      <p className="mt-2 text-ink-soft">{message}</p>
       <Link to="/" className="mt-4 inline-block text-sm underline">
         {t("Retour aux personnages")}
       </Link>

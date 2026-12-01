@@ -20,10 +20,10 @@ function ProficiencyDot({ level }: { level: ProficiencyLevel }) {
       role="img"
       className={cx(
         "inline-block h-2.5 w-2.5 shrink-0 rounded-full border",
-        level === "none" && "border-neutral-400",
-        level === "half" && "border-neutral-500 bg-neutral-300",
-        level === "full" && "border-neutral-900 bg-neutral-900",
-        level === "expertise" && "border-blue-600 bg-blue-600",
+        level === "none" && "border-line-strong",
+        level === "half" && "border-focus bg-track",
+        level === "full" && "border-accent bg-accent",
+        level === "expertise" && "border-info bg-info",
       )}
     />
   );
@@ -41,15 +41,17 @@ function AbilityCard({ ability }: { ability: Ability }) {
   return (
     <Card>
       <div className="mb-1 flex items-baseline justify-between">
-        <h3 className="font-semibold">{ABILITY_NAMES[ability]}</h3>
+        <h3 className="pm-display font-semibold">{ABILITY_NAMES[ability]}</h3>
         <span className="flex items-baseline gap-1">
           <Value
             computed={score}
             target={`ability:${ability}`}
             label={ABILITY_NAMES[ability]}
-            className="text-xs text-neutral-500"
+            className="text-xs text-muted"
           />
-          <span className="text-xl font-semibold tabular-nums">{signed(modifier)}</span>
+          <span className="font-numeric text-xl font-semibold tabular-nums">
+            {signed(modifier)}
+          </span>
         </span>
       </div>
       <ul className="text-sm">

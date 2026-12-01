@@ -137,10 +137,10 @@ export function ChoiceEditor({
         <p className="text-sm">
           {sourceLabel(find, offered.source)}
           {choiceHint(offered) && (
-            <span className="text-xs text-neutral-500"> · {choiceHint(offered)}</span>
+            <span className="text-xs text-muted"> · {choiceHint(offered)}</span>
           )}
           {values.length < choice.count && (
-            <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">
+            <span className="ml-2 rounded bg-warn-soft px-1.5 py-0.5 text-xs text-warn">
               {choice.count - values.length} {t("à choisir")}
             </span>
           )}
@@ -184,12 +184,12 @@ export function ChoiceEditor({
         })}
       </div>
       {details.map((detail, index) => (
-        <p key={index} className="mt-1 text-xs whitespace-pre-line text-neutral-600">
+        <p key={index} className="mt-1 text-xs whitespace-pre-line text-ink-soft">
           {detail}
         </p>
       ))}
       {choice.entryType && options.length === 0 && (
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="mt-1 text-xs text-muted">
           {t("Aucun don n'est disponible dans le contenu.")}
         </p>
       )}
@@ -229,7 +229,7 @@ function ChoiceGroup({
       <p className="text-sm">
         {sourceLabel(find, first.source)}
         {!complete && (
-          <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">
+          <span className="ml-2 rounded bg-warn-soft px-1.5 py-0.5 text-xs text-warn">
             {t("à choisir")}
           </span>
         )}
@@ -290,7 +290,7 @@ export function ChoiceList({
   }
 
   return (
-    <ul className={cx("divide-y divide-neutral-100", className)}>
+    <ul className={cx("divide-y divide-line", className)}>
       {items.map((members) => {
         const [first] = members;
         if (!first) return null;

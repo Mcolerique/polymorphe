@@ -222,7 +222,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
   };
 
   return (
-    <Card className="border-neutral-400">
+    <Card className="border-line-strong">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold">
@@ -230,12 +230,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
           </h2>
           <ol className="mt-1 flex gap-3 text-xs">
             {steps.map((id, index) => (
-              <li
-                key={id}
-                className={cx(
-                  id === stepId ? "font-semibold text-neutral-900" : "text-neutral-400",
-                )}
-              >
+              <li key={id} className={cx(id === stepId ? "font-semibold text-ink" : "text-faint")}>
                 {index + 1}. {STEP_NAMES[id]}
               </li>
             ))}
@@ -267,12 +262,12 @@ export function LevelUp({ onClose }: { onClose(): void }) {
               options={classOptions}
             />
             {multiclassing && (
-              <p className="mt-1 text-xs text-neutral-500">
+              <p className="mt-1 text-xs text-muted">
                 {t("Nouvelle classe : multiclassage. Les maîtrises accordées sont réduites.")}
               </p>
             )}
             {unmet.map((message) => (
-              <p key={message} className="mt-1 text-xs text-amber-800">
+              <p key={message} className="mt-1 text-xs text-warn">
                 {t("Prérequis non remplis :")} {message}
                 {t(". Vous pouvez continuer si votre MJ l'accepte.")}
               </p>
@@ -283,7 +278,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
             <div>
               <p className="mb-1 font-medium">{t("Points de vie gagnés")}</p>
               {firstLevel ? (
-                <p className="text-neutral-600">
+                <p className="text-ink-soft">
                   {t("Premier niveau : le dé de vie compte au maximum,")} {die} {t("PV")}{" "}
                   {signed(sheet.abilities.con.modifier)} {t("de Constitution.")}
                 </p>
@@ -319,7 +314,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
                       }}
                     />
                   </label>
-                  <span className="text-xs text-neutral-500">
+                  <span className="text-xs text-muted">
                     {t("plus")} {signed(sheet.abilities.con.modifier)} {t("de Constitution")}
                   </span>
                 </div>
@@ -340,7 +335,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
                 }}
                 options={subclassOptions}
               />
-              <p className="mt-1 text-xs text-neutral-500">
+              <p className="mt-1 text-xs text-muted">
                 {localize(classEntry?.name)} {t("choisit sa voie au niveau")} {classLevel}.
               </p>
             </div>
@@ -351,7 +346,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
       {stepId === "choices" && (
         <div className="text-sm">
           {newChoices.length === 0 ? (
-            <p className="text-neutral-500">{t("Ce niveau n'apporte aucun choix à faire.")}</p>
+            <p className="text-muted">{t("Ce niveau n'apporte aucun choix à faire.")}</p>
           ) : (
             <ChoiceList
               choices={newChoices}
@@ -383,7 +378,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
             onChange={setEquipment}
           />
           {!character.background && (
-            <p className="mt-3 text-xs text-neutral-500">
+            <p className="mt-3 text-xs text-muted">
               {t(
                 "Pas encore d'historique : son équipement pourra s'ajouter plus tard depuis l'onglet Inventaire.",
               )}
@@ -431,7 +426,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
           <div>
             <p className="font-medium">{t("Nouvelles capacités")}</p>
             {changes.newFeatures.length === 0 ? (
-              <p className="text-neutral-500">{t("Aucune.")}</p>
+              <p className="text-muted">{t("Aucune.")}</p>
             ) : (
               <ul>
                 {mergeChosenOptions(changes.newFeatures).map((feature) => (
@@ -471,7 +466,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
             </div>
           )}
           {equipmentMissing > 0 && (
-            <p className="text-xs text-amber-800 md:col-span-2">
+            <p className="text-xs text-warn md:col-span-2">
               {equipmentMissing > 1
                 ? t("{0} choix d'équipement restent sans réponse : ils ne seront pas ajoutés.", [
                     equipmentMissing,
@@ -480,7 +475,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
             </p>
           )}
           {pending.length > 0 && (
-            <p className="text-xs text-amber-800 md:col-span-2">
+            <p className="text-xs text-warn md:col-span-2">
               {pending.length > 1
                 ? t(
                     "{0} choix de ce niveau restent sans réponse. Vous pourrez y revenir dans l'onglet Construction.",

@@ -16,21 +16,18 @@ export function TechniquesTab() {
     <>
       <SectionTitle>{t("Techniques de combat")}</SectionTitle>
       {sheet.techniques.length === 0 ? (
-        <p className="text-sm text-neutral-500">{t("Aucune technique pour l'instant.")}</p>
+        <p className="text-sm text-muted">{t("Aucune technique pour l'instant.")}</p>
       ) : (
         <ul className="text-sm">
           {sheet.techniques.map((technique) => {
             const entry = find(technique.ref.id);
             const training = entry?.type === "technique" ? entry.data.training : undefined;
             return (
-              <li
-                key={technique.index}
-                className="border-t border-neutral-100 py-1 first:border-t-0"
-              >
+              <li key={technique.index} className="border-t border-line py-1 first:border-t-0">
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1">
                     <span className="font-medium">{localize(technique.name)}</span>
-                    <span className="block text-xs text-neutral-500">
+                    <span className="block text-xs text-muted">
                       {technique.approach && APPROACH_NAMES[technique.approach]}
                       {training && ` · ${TRAINING_NAMES[training]}`}
                     </span>
@@ -59,7 +56,7 @@ export function TechniquesTab() {
                   </Button>
                 </span>
                 {technique.description && (
-                  <span className="block whitespace-pre-line text-neutral-700">
+                  <span className="block whitespace-pre-line text-ink-soft">
                     {localize(technique.description)}
                   </span>
                 )}

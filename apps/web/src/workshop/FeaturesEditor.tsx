@@ -84,7 +84,7 @@ function blankChoice(kind: ChoiceKind, id: string, count = 1): Choice {
   }
 }
 
-const field = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
+const field = "rounded-field border border-line-strong px-2 py-1 text-sm";
 
 /** Cases à cocher pour restreindre les options proposées. */
 function OptionChecks({
@@ -127,10 +127,10 @@ function ChoiceEditor({ choice, onChange }: { choice: Choice; onChange(choice: C
   const [effect] = choice.effects;
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-neutral-200 p-2">
+    <div className="flex flex-col gap-2 rounded-field border border-line p-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {kind === "advanced" ? (
-          <span className="text-neutral-500">{t("Choix avancé (conservé tel quel)")}</span>
+          <span className="text-muted">{t("Choix avancé (conservé tel quel)")}</span>
         ) : (
           <Select
             aria-label={t("Modèle de choix")}
@@ -233,7 +233,7 @@ function ChoiceEditor({ choice, onChange }: { choice: Choice; onChange(choice: C
       )}
 
       {kind === "tools" && (
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-muted">
           {t("Le joueur saisit librement l'outil ou l'instrument.")}
         </p>
       )}
@@ -279,7 +279,7 @@ function OptionFeatures({
   return (
     <div className="flex flex-col gap-2 pl-3">
       {options.map((option, index) => (
-        <div key={option.id} className="flex flex-col gap-1 border-l-2 border-neutral-200 pl-2">
+        <div key={option.id} className="flex flex-col gap-1 border-l-2 border-line pl-2">
           <div className="flex gap-2">
             <input
               aria-label={t("Nom de l'option")}
@@ -352,7 +352,7 @@ function FeatureEditor({
 }) {
   const set = (changes: Partial<Feature>) => onChange({ ...feature, ...changes });
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-neutral-300 p-3">
+    <div className="flex flex-col gap-2 rounded-card border border-line-strong p-3">
       <div className="flex flex-wrap items-center gap-2">
         <input
           aria-label={t("Nom de la capacité")}
@@ -381,7 +381,7 @@ function FeatureEditor({
           />
         </label>
         {feature.level < minLevel && (
-          <span className="text-xs text-amber-700">
+          <span className="text-xs text-warn">
             {t("La sous-classe n'est acquise qu'au niveau")} {minLevel}.
           </span>
         )}
@@ -417,11 +417,9 @@ function FeatureEditor({
           set({ description: event.target.value ? frenchText(event.target.value) : undefined })
         }
       />
-      <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
-        {t("Effets")}
-      </p>
+      <p className="text-xs font-semibold tracking-wide text-muted uppercase">{t("Effets")}</p>
       <EffectsEditor effects={feature.effects} onChange={(effects) => set({ effects })} />
-      <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+      <p className="text-xs font-semibold tracking-wide text-muted uppercase">
         {t("Choix du joueur")}
       </p>
       {feature.choices.map((choice, index) => (
@@ -548,7 +546,7 @@ function ExistingFeaturePicker({
       : known.filter((item) => words.every((word) => item.text.includes(word)));
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-neutral-400 p-3">
+    <div className="flex flex-col gap-2 rounded-card border border-line-strong p-3">
       <div className="flex items-center gap-2">
         <input
           type="search"
@@ -563,21 +561,21 @@ function ExistingFeaturePicker({
           {t("Fermer")}
         </Button>
       </div>
-      {!known && <p className="text-sm text-neutral-500">{t("Chargement du contenu…")}</p>}
+      {!known && <p className="text-sm text-muted">{t("Chargement du contenu…")}</p>}
       {known && words.length > 0 && matches.length === 0 && (
-        <p className="text-sm text-neutral-500">{t("Aucune capacité ne correspond.")}</p>
+        <p className="text-sm text-muted">{t("Aucune capacité ne correspond.")}</p>
       )}
       <ul className="text-sm">
         {matches.slice(0, MAX_RESULTS).map((item) => (
           <li
             key={item.key}
-            className="flex items-start gap-2 border-b border-neutral-100 py-1 last:border-b-0"
+            className="flex items-start gap-2 border-b border-line py-1 last:border-b-0"
           >
             <span className="min-w-0 flex-1">
               <span className="font-medium">{localize(item.feature.name)}</span>{" "}
-              <span className="text-xs text-neutral-500">{item.origin}</span>
+              <span className="text-xs text-muted">{item.origin}</span>
               {item.feature.description && (
-                <span className="line-clamp-2 block text-xs text-neutral-600">
+                <span className="line-clamp-2 block text-xs text-ink-soft">
                   {localize(item.feature.description)}
                 </span>
               )}
@@ -587,7 +585,7 @@ function ExistingFeaturePicker({
         ))}
       </ul>
       {matches.length > MAX_RESULTS && (
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-muted">
           {matches.length} {t("résultats : précisez la recherche.")}
         </p>
       )}
@@ -630,7 +628,7 @@ export function FeaturesEditor({
   return (
     <div className="flex flex-col gap-3">
       {features.length === 0 && (
-        <p className="text-sm text-neutral-500">{t("Aucune capacité pour l'instant.")}</p>
+        <p className="text-sm text-muted">{t("Aucune capacité pour l'instant.")}</p>
       )}
       {features.map((feature, index) => (
         <FeatureEditor

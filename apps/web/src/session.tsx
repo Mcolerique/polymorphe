@@ -14,6 +14,7 @@ import {
 import { api, type SessionUser } from "./api.ts";
 import { Button } from "./ui.tsx";
 import { LanguageSwitch } from "./LanguageSwitch.tsx";
+import { ThemeSwitch } from "./theme/ThemeSwitch.tsx";
 import { t } from "./translate.ts";
 
 const SessionContext = createContext<SessionUser | null>(null);
@@ -58,28 +59,29 @@ export function ProtectedLayout() {
 
   return (
     <SessionContext.Provider value={user}>
-      <nav className="flex items-center gap-4 border-b border-neutral-200 bg-white px-4 py-2 text-sm">
+      <nav className="flex items-center gap-4 border-b border-line bg-surface px-4 py-2 text-sm">
         <Link to="/" className="font-bold">
           {t("Polymorphe")}
         </Link>
-        <Link to="/" className="text-neutral-600 hover:text-neutral-900">
+        <Link to="/" className="text-ink-soft hover:text-ink">
           {t("Personnages")}
         </Link>
-        <Link to="/workshop" className="text-neutral-600 hover:text-neutral-900">
+        <Link to="/workshop" className="text-ink-soft hover:text-ink">
           {t("Workshop")}
         </Link>
         {user.role === "admin" && (
-          <Link to="/admin" className="text-neutral-600 hover:text-neutral-900">
+          <Link to="/admin" className="text-ink-soft hover:text-ink">
             {t("Administration")}
           </Link>
         )}
-        <span className="ml-auto text-neutral-500">{user.name}</span>
-        <Link to="/account" className="text-neutral-600 hover:text-neutral-900">
+        <span className="ml-auto text-muted">{user.name}</span>
+        <Link to="/account" className="text-ink-soft hover:text-ink">
           {t("Mon compte")}
         </Link>
         <Button variant="ghost" onClick={logout}>
           {t("Se déconnecter")}
         </Button>
+        <ThemeSwitch />
         <LanguageSwitch />
       </nav>
       <Outlet />
