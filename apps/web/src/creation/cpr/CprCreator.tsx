@@ -5,7 +5,7 @@
  * Les étapes réutilisent les composants de la fiche en mode création : la
  * saisie est libre et le décompte des points reste visible.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { createContentPack } from "@polymorphe/core";
 import { cpr, CREATION, ROLE_IDS, ROLES, type CprContentEntry } from "@polymorphe/cpr";
 import { loadContentFor } from "../../content.ts";
@@ -17,7 +17,7 @@ import { NotesTab } from "../../cpr/NotesTab.tsx";
 import { problemText } from "../../cpr/ProgressionTab.tsx";
 import { Skills } from "../../cpr/Skills.tsx";
 import { Stats } from "../../cpr/Stats.tsx";
-import { CommitInput, SectionTitle } from "../../ui.tsx";
+import { CommitInput, CommitNumber, SectionTitle } from "../../ui.tsx";
 import { ChoiceCard, CreationWizard, type WizardStep } from "../CreationWizard.tsx";
 import { useDraftEditor } from "../useDraftEditor.ts";
 import { t } from "../../translate.ts";
@@ -56,11 +56,49 @@ function RoleStep() {
 }
 
 /** CARAC et compétences, côte à côte, avec le décompte des points. */
-function StatsStep() {
+/** Les points à répartir : ceux de la « Formule complète » par défaut, modifiables par le MJ. */
+type Budgets = { stats: number; skills: number };
+
+function StatsStep({
+  budgets,
+  onBudgets,
+}: {
+  budgets: Budgets;
+  onBudgets(budgets: Budgets): void;
+}) {
   return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-      <Stats />
-      <Skills />
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-4 text-sm">
+        <label className="flex items-center gap-2">
+          {t("Points de CARAC")}
+          <CommitNumber
+            live
+            aria-label={t("Points de CARAC à répartir")}
+            className="w-16"
+            min={0}
+            value={budgets.stats}
+            onCommit={(stats) => onBudgets({ ...budgets, stats: Math.max(stats, 0) })}
+          />
+        </label>
+        <label className="flex items-center gap-2">
+          {t("Points de compétences")}
+          <CommitNumber
+            live
+            aria-label={t("Points de compétences à répartir")}
+            className="w-16"
+            min={0}
+            value={budgets.skills}
+            onCommit={(skills) => onBudgets({ ...budgets, skills: Math.max(skills, 0) })}
+          />
+        </label>
+        <span className="text-xs text-neutral-500">
+          {t("« Formule complète » : 62 et 86. Votre MJ peut en fixer d'autres.")}
+        </span>
+      </div>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <Stats />
+        <Skills />
+      </div>
     </div>
   );
 }
@@ -104,6 +142,10 @@ function Creator({ entries, onCreate }: Loaded & { onCreate(data: unknown): Prom
   const byId = useMemo(() => new Map(entries.map((entry) => [entry.id, entry])), [entries]);
   const editor = useDraftEditor(cpr, content);
   const { character, sheet } = editor;
+  const [budgets, setBudgets] = useState<Budgets>({
+    stats: CREATION.statPoints,
+    skills: CREATION.skillPoints,
+  });
 
   const value = useMemo<CprSheetContextValue>(
     () => ({
@@ -113,8 +155,9 @@ function Creator({ entries, onCreate }: Loaded & { onCreate(data: unknown): Prom
       // Les entrées maison du personnage passent avant le contenu partagé.
       find: (id) => editor.character.homebrew.find((entry) => entry.id === id) ?? byId.get(id),
       mode: "creation",
+      budgets,
     }),
-    [editor, content, entries, byId],
+    [editor, content, entries, byId, budgets],
   );
 
   // Les écarts aux règles de création, rangés par étape.
@@ -136,8 +179,8 @@ function Creator({ entries, onCreate }: Loaded & { onCreate(data: unknown): Prom
     over: t("{0} points de compétences de trop."),
   };
   const statNotes = [
-    ...pointsNote(sheet.creation.statPoints, CREATION.statPoints, STAT_MESSAGES),
-    ...pointsNote(sheet.creation.skillPoints, CREATION.skillPoints, SKILL_MESSAGES),
+    ...pointsNote(sheet.creation.statPoints, budgets.stats, STAT_MESSAGES),
+    ...pointsNote(sheet.creation.skillPoints, budgets.skills, SKILL_MESSAGES),
     ...problems
       .filter((problem) => problem.code !== "no-role")
       .map((problem) => problemText(problem)),
@@ -157,7 +200,7 @@ function Creator({ entries, onCreate }: Loaded & { onCreate(data: unknown): Prom
       intro: t(
         "Répartissez les points de CARAC (de 2 à 8 chacune) et de compétences (6 au plus, 2 au moins pour les compétences de base).",
       ),
-      content: <StatsStep />,
+      content: <StatsStep budgets={budgets} onBudgets={setBudgets} />,
       notes: statNotes,
     },
     {

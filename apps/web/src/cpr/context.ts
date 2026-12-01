@@ -13,8 +13,14 @@ export type CprSheetContextValue = CharacterEditor<CprCharacter, CprDerived, Cpr
   entries: readonly CprContentEntry[];
   /** Retrouve une entrée par son identifiant, à sa révision la plus récente. */
   find(id: string): CprContentEntry | undefined;
-  /** Saisie libre (création) ou progression payée en PAM (partie). */
+  /** Saisie libre (création, corrections) ou progression payée en PAM (partie). */
   mode: "creation" | "play";
+  /**
+   * Points de CARAC et de compétences à répartir à la création. Absents, ce
+   * sont ceux de la « Formule complète » (62 et 86) ; l'assistant de création
+   * permet au MJ d'en fixer d'autres.
+   */
+  budgets?: { stats: number; skills: number };
 };
 
 export const CprSheetContext = createContext<CprSheetContextValue | null>(null);

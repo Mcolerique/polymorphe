@@ -6,6 +6,7 @@
  * créées dans le workshop ou importées d'un pack n'ont souvent que leurs
  * effets. Ce résumé leur donne un contenu lisible.
  */
+import type { LocalizedText } from "@polymorphe/core";
 import type { Choice, Dnd5eContentEntry, Effect, Feature } from "@polymorphe/dnd5e";
 import {
   ABILITY_NAMES,
@@ -133,4 +134,45 @@ export function sourceFeatureSummary(source: string, find: Find): string[] {
     .find((candidate) => candidate.id === optionId);
   // Une option n'a pas de choix à elle : seuls ses effets se résument.
   return option ? featureSummary({ ...feature, effects: option.effects, choices: [] }, find) : [];
+}
+
+/** Une capacité de la fiche calculée, telle que l'affichage la lit. */
+type SheetFeature = { id: string; name: LocalizedText; description?: LocalizedText };
+
+/** Deux textes localisés bout à bout, en sautant les vides. */
+function joinTexts(...texts: (LocalizedText | undefined)[]): LocalizedText | undefined {
+  const present = texts.filter((text): text is LocalizedText => Boolean(text?.en || text?.fr));
+  if (present.length === 0) return undefined;
+  const en = present.map((text) => text.en || text.fr || "").join("\n\n");
+  const fr = present.map((text) => text.fr || text.en).join("\n\n");
+  return { en, fr };
+}
+
+/**
+ * Fusionne une capacité à options avec l'option choisie : « Ascendance
+ * draconique » et « Ascendance draconique (Noir) » deviennent une seule ligne,
+ * au nom de l'option, avec la description des deux. Une capacité dont
+ * plusieurs options sont prises garde ses lignes séparées.
+ */
+export function mergeChosenOptions<Feature extends SheetFeature>(
+  features: readonly Feature[],
+): Feature[] {
+  const optionsOf = (parent: Feature) =>
+    features.filter((feature) => feature.id.startsWith(`${parent.id}/`));
+  // Les options absorbées par leur capacité ne s'affichent plus à part.
+  const absorbed = new Set(
+    features.flatMap((feature) => {
+      const options = optionsOf(feature);
+      return options.length === 1 ? options.map((option) => option.id) : [];
+    }),
+  );
+  return features.flatMap((feature) => {
+    if (absorbed.has(feature.id)) return [];
+    const options = optionsOf(feature);
+    const [option] = options;
+    if (options.length !== 1 || !option) return [feature];
+    const description = joinTexts(option.description, feature.description);
+    // L'identifiant de l'option garde le résumé de ses effets quand il n'y a pas de texte.
+    return [{ ...feature, id: option.id, name: option.name, ...(description && { description }) }];
+  });
 }

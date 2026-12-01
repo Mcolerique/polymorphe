@@ -102,7 +102,11 @@ function Header({ onModeChange }: { onModeChange(mode: "creation" | "play"): voi
       >
         {(
           [
-            ["creation", t("Création"), t("Saisie libre des CARAC, compétences et rôles")],
+            [
+              "creation",
+              t("Édition libre"),
+              t("Saisie libre des CARAC, compétences et rôles, pour corriger la fiche"),
+            ],
             ["play", t("Partie"), t("Progression payée en PAM")],
           ] as const
         ).map(([value, label, title]) => (
@@ -179,10 +183,9 @@ function Sheet({ stored, entries, extra }: Loaded) {
     return latest;
   }, [entries, extra]);
   const editor = useCharacterEditor(cpr, stored, content);
-  // Un personnage qui n'a encore jamais gagné de PAM est en cours de création.
-  const [mode, setMode] = useState<"creation" | "play">(
-    stored.data.ip.earned === 0 ? "creation" : "play",
-  );
+  // La création se fait dans l'assistant : la fiche s'ouvre en partie, et
+  // l'édition libre reste disponible pour les corrections.
+  const [mode, setMode] = useState<"creation" | "play">("play");
   const [tab, setTab] = useState<TabId>(stored.data.roles.length === 0 ? "progression" : "combat");
 
   const value = useMemo<CprSheetContextValue>(

@@ -2,6 +2,7 @@ import { CATEGORY_NAMES, DAMAGE_TYPES, GRANT_KINDS, humanize, LANGUAGE_NAMES } f
 import { SectionTitle } from "../../ui.tsx";
 import { useSheet } from "../context.ts";
 import { FeatureLine } from "../FeatureLine.tsx";
+import { mergeChosenOptions } from "../featureSummary.ts";
 import { entryName } from "../labels.ts";
 import { t } from "../../translate.ts";
 
@@ -68,7 +69,7 @@ export function FeaturesTab() {
         </p>
       )}
       <ul className="text-sm">
-        {sheet.features.map((feature) => (
+        {mergeChosenOptions(sheet.features).map((feature) => (
           <li key={feature.id} className="border-b border-neutral-100 py-1 last:border-b-0">
             <FeatureLine feature={feature} />
           </li>

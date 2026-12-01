@@ -10,15 +10,16 @@ import { Value } from "./Value.tsx";
 import { t } from "../translate.ts";
 
 export function Stats() {
-  const { character, sheet, dispatch, mode } = useCprSheet();
+  const { character, sheet, dispatch, mode, budgets } = useCprSheet();
   const points = sheet.creation.statPoints;
+  const budget = budgets?.stats ?? CREATION.statPoints;
   return (
     <Card>
       <SectionTitle
         aside={
           mode === "creation" && (
-            <span className={cx(points !== CREATION.statPoints && "text-amber-700")}>
-              {points} / {CREATION.statPoints} {t("points")}
+            <span className={cx(points !== budget && "text-amber-700")}>
+              {points} / {budget} {t("points")}
             </span>
           )
         }
