@@ -31,7 +31,7 @@ Reste à faire :
 
 ## v0.4.0 : refonte visuelle et mobile
 
-- [ ] Tests de bout en bout des parcours clés (connexion, création, montée de
+- [x] Tests de bout en bout des parcours clés (connexion, création, montée de
       niveau, sauvegarde), posés avant la refonte pour la sécuriser
 - [ ] Refonte visuelle, pensée mobile dès le départ
 - [ ] Mise en page adaptée au téléphone

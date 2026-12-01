@@ -75,8 +75,8 @@ fichiers (voir [docs/PACKS.md](docs/PACKS.md)).
 | Base        | PostgreSQL 17 en production, PGlite (PostgreSQL embarqué) en développement et en tests  |
 | Accès base  | Drizzle ORM et migrations drizzle-kit                                                   |
 | Moteurs     | TypeScript pur (aucune dépendance à React), Immer pour les modifications                |
-| Qualité     | Vitest, ESLint, Prettier                                                                |
-| CI          | Forgejo Actions : lint, tests, types et audit des dépendances, compilation              |
+| Qualité     | Vitest, Playwright (tests de bout en bout), ESLint, Prettier                            |
+| CI          | Forgejo Actions : lint, tests, types et audit des dépendances, compilation, bout en bout |
 | Déploiement | Docker et Docker Compose, derrière un proxy HTTPS                                       |
 
 ## Organisation du dépôt
@@ -92,6 +92,7 @@ packages/
     dnd5e/          moteur D&D 5e
     cpr/            moteur Cyberpunk RED
     avatar/         moteur Avatar Legends
+e2e/                tests de bout en bout (Playwright)
 deploy/             pile Docker Compose et script de sauvegarde
 docs/               architecture et format des packs
 ```
@@ -142,6 +143,12 @@ versionné). Rien d'autre à installer : ni PostgreSQL, ni Docker.
 | `pnpm typecheck` | vérifie les types de tous les paquets       |
 | `pnpm test`      | lance les tests (Vitest)                    |
 | `pnpm build`     | compile l'API et le front                   |
+| `pnpm e2e`       | tests de bout en bout dans un navigateur (Playwright) |
+
+`pnpm e2e` lance sa propre instance (API sur le port 3200, front sur le port
+5200, base vide recréée à chaque fois) : il tourne à côté d'un `pnpm dev`. La
+première fois, installez le navigateur des tests :
+`pnpm --filter @polymorphe/e2e exec playwright install chromium`.
 
 Commandes ciblées :
 
