@@ -1,0 +1,79 @@
+/*
+ * Thème commun : accueil, workshop, comptes et administration.
+ * Sobre, pour laisser chaque jeu porter son ambiance sur ses fiches.
+ */
+:root {
+  /* Fonds : la page, les cartes, les zones en retrait, les jauges vides. */
+  --pm-page: #f6f6f4;
+  --pm-surface: #ffffff;
+  --pm-surface-2: #f0f0ec;
+  --pm-track: #e4e4df;
+  /* Textes : principal, secondaire, discret, très discret. */
+  --pm-ink: #16181d;
+  --pm-ink-soft: #3d434e;
+  --pm-muted: #5b6270;
+  --pm-faint: #8a909b;
+  /* Traits : séparateurs, bordures de champs, focus. */
+  --pm-line: #e2e2dd;
+  --pm-line-strong: #c9c9c2;
+  --pm-focus: #5b6270;
+  /* Accent : boutons principaux, onglet actif. */
+  --pm-accent: #16181d;
+  --pm-accent-hover: #3d434e;
+  --pm-on-accent: #ffffff;
+  /* Mise en valeur : médaillons, cases cochées. */
+  --pm-highlight: #16181d;
+  /* Jauges (PV, Humanité). */
+  --pm-gauge: #2f855a;
+  /* États. */
+  --pm-good: #2f6f4e;
+  --pm-good-soft: #e8f4ed;
+  --pm-warn: #8a5a00;
+  --pm-warn-soft: #fdf3dc;
+  --pm-danger: #b42318;
+  --pm-danger-soft: #fdecea;
+  --pm-info: #1f5fa8;
+  --pm-info-soft: #e8f1fb;
+  /* Typographie. */
+  --pm-font-body: "Inter", system-ui, sans-serif;
+  --pm-font-display: "Inter", system-ui, sans-serif;
+  --pm-font-numeric: "Inter", system-ui, sans-serif;
+  --pm-display-case: none;
+  --pm-display-tracking: normal;
+  /* Formes. */
+  --pm-radius-card: 12px;
+  --pm-radius-control: 8px;
+  /* Champs de saisie, listes et encadrés : jamais en pilule, le texte serait rogné. */
+  --pm-radius-field: 8px;
+  --pm-card-cut: none;
+  --pm-gauge-glow: none;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --pm-page: #111318;
+  --pm-surface: #171a21;
+  --pm-surface-2: #1f232c;
+  --pm-track: #2a2f3a;
+  --pm-ink: #eef0f4;
+  --pm-ink-soft: #c9ced8;
+  --pm-muted: #a3abb8;
+  --pm-faint: #7d8592;
+  --pm-line: #2a2f3a;
+  --pm-line-strong: #3a414e;
+  --pm-focus: #a3abb8;
+  --pm-accent: #eef0f4;
+  --pm-accent-hover: #c9ced8;
+  --pm-on-accent: #111318;
+  --pm-highlight: #eef0f4;
+  --pm-gauge: #48bb78;
+  --pm-good: #7fd3a3;
+  --pm-good-soft: #18302a;
+  --pm-warn: #f0c060;
+  --pm-warn-soft: #3a2f16;
+  --pm-danger: #f6847a;
+  --pm-danger-soft: #3b1c1a;
+  --pm-info: #8cbcf2;
+  --pm-info-soft: #172a40;
+  color-scheme: dark;
+}

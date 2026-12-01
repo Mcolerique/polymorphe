@@ -1,0 +1,71 @@
+/*
+ * Jetons de design de Polymorphe.
+ *
+ * Le code n'emploie que des noms sémantiques (bg-surface, text-muted,
+ * border-line, font-display…). Leurs valeurs viennent des fichiers de
+ * `themes/` : un thème commun, puis un par jeu, chacun en clair et en sombre.
+ * Pour changer l'apparence, il suffit de modifier ces fichiers (voir
+ * docs/THEMING.md) : aucun composant n'a besoin d'être touché.
+ *
+ * Portée :
+ * - `:root` porte le thème commun (accueil, workshop, comptes) ;
+ * - `[data-system="dnd5e"]` remplace les valeurs par celles du jeu : posé sur
+ *   <html> pour une fiche ou un assistant, ou sur un seul élément (les cartes
+ *   de l'accueil), qui doit alors poser lui-même `bg-page text-ink` ;
+ * - `[data-theme="dark"]` sur <html> choisit les valeurs sombres.
+ */
+@import "./fonts.css";
+@import "./themes/common.css";
+@import "./themes/dnd5e.css";
+@import "./themes/cpr.css";
+@import "./themes/avatar.css";
+
+/* Les utilitaires Tailwind lisent les jetons : bg-surface, text-ink… */
+@theme inline {
+  --color-page: var(--pm-page);
+  --color-surface: var(--pm-surface);
+  --color-surface-2: var(--pm-surface-2);
+  --color-track: var(--pm-track);
+  --color-ink: var(--pm-ink);
+  --color-ink-soft: var(--pm-ink-soft);
+  --color-muted: var(--pm-muted);
+  --color-faint: var(--pm-faint);
+  --color-line: var(--pm-line);
+  --color-line-strong: var(--pm-line-strong);
+  --color-focus: var(--pm-focus);
+  --color-accent: var(--pm-accent);
+  --color-accent-hover: var(--pm-accent-hover);
+  --color-on-accent: var(--pm-on-accent);
+  --color-highlight: var(--pm-highlight);
+  --color-gauge: var(--pm-gauge);
+  --color-good: var(--pm-good);
+  --color-good-soft: var(--pm-good-soft);
+  --color-warn: var(--pm-warn);
+  --color-warn-soft: var(--pm-warn-soft);
+  --color-danger: var(--pm-danger);
+  --color-danger-soft: var(--pm-danger-soft);
+  --color-info: var(--pm-info);
+  --color-info-soft: var(--pm-info-soft);
+
+  --font-sans: var(--pm-font-body);
+  --font-display: var(--pm-font-display);
+  --font-numeric: var(--pm-font-numeric);
+
+  --radius-card: var(--pm-radius-card);
+  --radius-control: var(--pm-radius-control);
+  --radius-field: var(--pm-radius-field);
+}
+
+/* Formes propres à un thème : coins coupés, halo des jauges. */
+.pm-card {
+  clip-path: var(--pm-card-cut, none);
+}
+.pm-gauge {
+  box-shadow: var(--pm-gauge-glow, none);
+}
+/* Titres : casse et espacement du thème (capitales gravées, néon…). */
+.pm-display {
+  font-family: var(--pm-font-display);
+  text-transform: var(--pm-display-case, none);
+  letter-spacing: var(--pm-display-tracking, normal);
+}
