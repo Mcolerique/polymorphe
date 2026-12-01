@@ -56,6 +56,24 @@ describe("points de vie", () => {
   });
 });
 
+describe("PV fixés à la main", () => {
+  it("ne dépassent pas le maximum, mais peuvent descendre sous 0", () => {
+    expect(apply(fun, { type: "setHp", value: 12 }).state.hp.current).toBe(12);
+    expect(apply(fun, { type: "setHp", value: 999 }).state.hp.current).toBe(40);
+    expect(apply(fun, { type: "setHp", value: -3 }).state.hp.current).toBe(-3);
+  });
+
+  it("effacent les jets contre la mort en remontant au-dessus de 0", () => {
+    const after = apply(
+      fun,
+      { type: "setHp", value: 0 },
+      { type: "setDeathSaves", successes: 2, failures: 1 },
+      { type: "setHp", value: 5 },
+    );
+    expect(after.state.deathSaves).toEqual({ successes: 0, failures: 0 });
+  });
+});
+
 describe("ressources de partie", () => {
   it("dépense les emplacements de sorts sans dépasser le nombre disponible", () => {
     // Fun a 3 emplacements de niveau 3 : la quatrième dépense est ignorée.
