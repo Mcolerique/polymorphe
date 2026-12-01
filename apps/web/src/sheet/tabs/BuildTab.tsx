@@ -6,6 +6,7 @@ import { Button, CommitNumber, SectionTitle, Select } from "../../ui.tsx";
 import { ChoiceList } from "../choices.tsx";
 import { useSheet } from "../context.ts";
 import { entryName } from "../labels.ts";
+import { t } from "../../translate.ts";
 
 /** Options d'une liste déroulante pour les entrées d'un type, triées par nom. */
 function useEntryOptions(
@@ -29,14 +30,14 @@ function CustomEffectForm() {
   const [error, setError] = useState("");
 
   const add = () => {
-    if (!target.trim()) return setError("Indiquez la cible, par exemple ac ou skill:stealth.");
+    if (!target.trim()) return setError(t("Indiquez la cible, par exemple ac ou skill:stealth."));
     if (kind === "bonus" && !isValidFormula(value)) {
-      return setError("La valeur doit être un nombre ou une formule, par exemple 2 ou mod.cha.");
+      return setError(t("La valeur doit être un nombre ou une formule, par exemple 2 ou mod.cha."));
     }
     setError("");
     dispatch({
       type: "addCustomEffect",
-      label: label.trim() || "Ajustement manuel",
+      label: label.trim() || t("Ajustement manuel"),
       effect:
         kind === "bonus"
           ? { type: "bonus", target: target.trim(), value }
@@ -52,24 +53,24 @@ function CustomEffectForm() {
       <div className="flex flex-wrap items-center gap-2">
         <input
           className={field}
-          aria-label="Origine de l'ajustement"
-          placeholder="Origine : MJ, objet…"
+          aria-label={t("Origine de l'ajustement")}
+          placeholder={t("Origine : MJ, objet…")}
           value={label}
           onChange={(event) => setLabel(event.target.value)}
         />
         <Select
-          aria-label="Type d'ajustement"
+          aria-label={t("Type d'ajustement")}
           value={kind}
           onChange={setKind}
           options={[
-            { value: "bonus", label: "Bonus" },
-            { value: "proficiency", label: "Maîtrise" },
+            { value: "bonus", label: t("Bonus") },
+            { value: "proficiency", label: t("Maîtrise") },
           ]}
         />
         <input
           className={field}
-          aria-label="Cible de l'ajustement"
-          placeholder="Cible : ac, weapon:whip…"
+          aria-label={t("Cible de l'ajustement")}
+          placeholder={t("Cible : ac, weapon:whip…")}
           value={target}
           onChange={(event) => {
             setTarget(event.target.value);
@@ -79,7 +80,7 @@ function CustomEffectForm() {
         {kind === "bonus" && (
           <input
             className={`${field} w-24`}
-            aria-label="Valeur du bonus"
+            aria-label={t("Valeur du bonus")}
             value={value}
             onChange={(event) => {
               setValue(event.target.value);
@@ -87,7 +88,7 @@ function CustomEffectForm() {
             }}
           />
         )}
-        <Button onClick={add}>Ajouter</Button>
+        <Button onClick={add}>{t("Ajouter")}</Button>
       </div>
       {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
     </div>
@@ -121,9 +122,9 @@ export function BuildTab() {
 
   return (
     <div>
-      <SectionTitle>Caractéristiques de base</SectionTitle>
+      <SectionTitle>{t("Caractéristiques de base")}</SectionTitle>
       <p className="mb-1 text-xs text-neutral-500">
-        Avant les bonus de race et de niveau, qui s'ajoutent tout seuls.
+        {t("Avant les bonus de race et de niveau, qui s'ajoutent tout seuls.")}
       </p>
       <div className="flex flex-wrap gap-3 text-sm">
         {ABILITIES.map((ability) => (
@@ -141,36 +142,38 @@ export function BuildTab() {
         ))}
       </div>
 
-      <SectionTitle>Origine</SectionTitle>
+      <SectionTitle>{t("Origine")}</SectionTitle>
       <div className="flex flex-wrap gap-2">
         <Select
-          aria-label="Race"
-          placeholder="Race"
+          aria-label={t("Race")}
+          placeholder={t("Race")}
           value={character.race?.ref.id ?? ""}
           onChange={(id) => dispatch({ type: "setRace", ref: refOf(id) })}
           options={races}
         />
         {subraces.length > 0 && (
           <Select
-            aria-label="Sous-race"
-            placeholder="Sous-race"
+            aria-label={t("Sous-race")}
+            placeholder={t("Sous-race")}
             value={character.subrace?.ref.id ?? ""}
             onChange={(id) => dispatch({ type: "setSubrace", ref: refOf(id) })}
             options={subraces}
           />
         )}
         <Select
-          aria-label="Historique"
-          placeholder="Historique"
+          aria-label={t("Historique")}
+          placeholder={t("Historique")}
           value={character.background?.ref.id ?? ""}
           onChange={(id) => dispatch({ type: "setBackground", ref: refOf(id) })}
           options={backgrounds}
         />
       </div>
 
-      <SectionTitle>Niveaux</SectionTitle>
+      <SectionTitle>{t("Niveaux")}</SectionTitle>
       {character.levels.length === 0 && (
-        <p className="text-sm text-neutral-500">Montez au niveau 1 pour choisir la classe.</p>
+        <p className="text-sm text-neutral-500">
+          {t("Montez au niveau 1 pour choisir la classe.")}
+        </p>
       )}
       <ol className="text-sm">
         {character.levels.map((level, index) => {
@@ -187,7 +190,7 @@ export function BuildTab() {
                 {entryName(find, level.class.id)} {rank}
               </span>
               <label className="flex items-center gap-1 text-xs text-neutral-500">
-                PV gagnés
+                {t("PV gagnés")}
                 <CommitNumber
                   min={1}
                   className="w-14"
@@ -200,8 +203,8 @@ export function BuildTab() {
               {/* La sous-classe se règle sur le premier niveau de la classe. */}
               {rank === 1 && options.length > 0 && (
                 <Select
-                  aria-label={`Sous-classe : ${entryName(find, level.class.id)}`}
-                  placeholder="Sous-classe"
+                  aria-label={t("Sous-classe : {0}", [entryName(find, level.class.id)])}
+                  placeholder={t("Sous-classe")}
                   value={subclassOf.get(level.class.id) ?? ""}
                   onChange={(id) =>
                     dispatch({ type: "setSubclass", levelIndex: index, ref: refOf(id) })
@@ -215,21 +218,21 @@ export function BuildTab() {
       </ol>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Button onClick={openLevelUp} disabled={character.levels.length >= 20}>
-          Monter de niveau
+          {t("Monter de niveau")}
         </Button>
         <Button
           variant="ghost"
           onClick={() => dispatch({ type: "removeLastLevel" })}
           disabled={character.levels.length === 0}
         >
-          Retirer le dernier niveau
+          {t("Retirer le dernier niveau")}
         </Button>
       </div>
 
-      <SectionTitle>Choix</SectionTitle>
+      <SectionTitle>{t("Choix")}</SectionTitle>
       {sheet.choices.length === 0 && (
         <p className="text-sm text-neutral-500">
-          Les choix offerts par la race, l'historique et les classes apparaîtront ici.
+          {t("Les choix offerts par la race, l'historique et les classes apparaîtront ici.")}
         </p>
       )}
       <ChoiceList
@@ -239,10 +242,11 @@ export function BuildTab() {
         }
       />
 
-      <SectionTitle>Ajustements manuels</SectionTitle>
+      <SectionTitle>{t("Ajustements manuels")}</SectionTitle>
       <p className="text-xs text-neutral-500">
-        Pour une décision du MJ ou un objet absent du contenu. Les valeurs forcées se règlent en
-        cliquant sur la valeur concernée.
+        {t(
+          "Pour une décision du MJ ou un objet absent du contenu. Les valeurs forcées se règlent en cliquant sur la valeur concernée.",
+        )}
       </p>
       <ul className="mt-1 text-sm">
         {character.customEffects.map(({ label, effect }, index) => (
@@ -250,20 +254,20 @@ export function BuildTab() {
             <span>
               {label}{" "}
               <span className="text-xs text-neutral-500">
-                {effect.type === "bonus" && `bonus ${effect.value} à ${effect.target}`}
-                {effect.type === "proficiency" && `maîtrise de ${effect.target}`}
+                {effect.type === "bonus" && t("bonus {0} à {1}", [effect.value, effect.target])}
+                {effect.type === "proficiency" && t("maîtrise de {0}", [effect.target])}
                 {effect.type !== "bonus" && effect.type !== "proficiency" && effect.type}
               </span>
             </span>
             <Button variant="ghost" onClick={() => dispatch({ type: "removeCustomEffect", index })}>
-              Retirer
+              {t("Retirer")}
             </Button>
           </li>
         ))}
         {character.overrides.map((override) => (
           <li key={override.target} className="flex items-center justify-between gap-2 py-0.5">
             <span>
-              Valeur forcée{" "}
+              {t("Valeur forcée")}{" "}
               <span className="text-xs text-neutral-500">
                 {override.target} = {override.value}
               </span>
@@ -274,7 +278,7 @@ export function BuildTab() {
                 dispatch({ type: "setOverride", target: override.target, value: null })
               }
             >
-              Retirer
+              {t("Retirer")}
             </Button>
           </li>
         ))}

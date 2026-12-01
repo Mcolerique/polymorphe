@@ -11,6 +11,7 @@ import {
   RESOURCE_NAMES,
   SKILL_NAMES,
 } from "../i18n.ts";
+import { t } from "../translate.ts";
 
 type Find = (id: string) => Dnd5eContentEntry | undefined;
 
@@ -25,9 +26,9 @@ export function entryName(find: Find, id: string): string {
  * Les sources sont des identifiants stables produits par le moteur.
  */
 export function sourceLabel(find: Find, source: string): string {
-  if (source === "base") return "Base";
-  if (source === "hit-dice") return "Dés de vie";
-  if (source.startsWith("custom:")) return source.slice("custom:".length) || "Ajustement manuel";
+  if (source === "base") return t("Base");
+  if (source === "hit-dice") return t("Dés de vie");
+  if (source.startsWith("custom:")) return source.slice("custom:".length) || t("Ajustement manuel");
 
   const [family, name = ""] = source.split(":");
   if (family === "ability") return ABILITY_NAMES[name as Ability] ?? source;
@@ -50,7 +51,7 @@ export function sourceLabel(find: Find, source: string): string {
           .find((candidate) => candidate.id === optionId)
       : undefined;
     if (option) return localize(option.name);
-    if (feature) return `${localize(entry.name)} : ${localize(feature.name)}`;
+    if (feature) return t("{0} : {1}", [localize(entry.name), localize(feature.name)]);
   }
   return localize(entry.name);
 }

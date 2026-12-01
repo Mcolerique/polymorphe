@@ -8,12 +8,13 @@ import { CommitInput, CommitTextArea, SectionTitle } from "../ui.tsx";
 import { Portrait } from "../sheet/Portrait.tsx";
 import { useAvatarSheet } from "./context.ts";
 import { BACKGROUND_NAMES, TRAINING_NAMES } from "./labels.ts";
+import { t } from "../translate.ts";
 
 /** Champs texte d'une ligne. */
 const LINES = [
-  { field: "look", label: "Apparence" },
-  { field: "hometown", label: "Ville d'origine" },
-  { field: "fightingStyle", label: "Style de combat" },
+  { field: "look", label: t("Apparence") },
+  { field: "hometown", label: t("Ville d'origine") },
+  { field: "fightingStyle", label: t("Style de combat") },
 ] as const;
 
 /**
@@ -28,14 +29,14 @@ export function CharacterTab({ trainings = true }: { trainings?: boolean }) {
 
   return (
     <>
-      <SectionTitle>Portrait</SectionTitle>
+      <SectionTitle>{t("Portrait")}</SectionTitle>
       <Portrait
         size="lg"
         value={identity.portrait}
         name={identity.name}
         onChange={(value) => dispatch({ type: "setIdentity", field: "portrait", value })}
       />
-      <SectionTitle>Origines</SectionTitle>
+      <SectionTitle>{t("Origines")}</SectionTitle>
       <div className="grid grid-cols-2 gap-x-3 text-sm sm:grid-cols-3">
         {BACKGROUNDS.map((background) => (
           <label key={background} className="flex items-center gap-2">
@@ -53,7 +54,7 @@ export function CharacterTab({ trainings = true }: { trainings?: boolean }) {
 
       {trainings && (
         <>
-          <SectionTitle>Entraînement</SectionTitle>
+          <SectionTitle>{t("Entraînement")}</SectionTitle>
           <div className="grid grid-cols-2 gap-x-3 text-sm sm:grid-cols-3">
             {TRAININGS.map((training) => (
               <label key={training} className="flex items-center gap-2">
@@ -71,12 +72,12 @@ export function CharacterTab({ trainings = true }: { trainings?: boolean }) {
         </>
       )}
 
-      <SectionTitle>Attitude</SectionTitle>
+      <SectionTitle>{t("Attitude")}</SectionTitle>
       <CommitInput
-        aria-label="Attitude"
+        aria-label={t("Attitude")}
         className="w-full"
         placeholder={
-          playbook?.demeanors.length ? playbook.demeanors.join(", ") : "Impatient, affable…"
+          playbook?.demeanors.length ? playbook.demeanors.join(", ") : t("Impatient, affable…")
         }
         value={identity.demeanor}
         onCommit={(value) => dispatch({ type: "setIdentity", field: "demeanor", value })}
@@ -94,7 +95,7 @@ export function CharacterTab({ trainings = true }: { trainings?: boolean }) {
         </div>
       ))}
 
-      <SectionTitle>Histoire</SectionTitle>
+      <SectionTitle>{t("Histoire")}</SectionTitle>
       {playbook && playbook.historyQuestions.length > 0 && (
         <ul className="mb-1 list-disc pl-5 text-xs text-neutral-600">
           {playbook.historyQuestions.map((question) => (
@@ -103,13 +104,13 @@ export function CharacterTab({ trainings = true }: { trainings?: boolean }) {
         </ul>
       )}
       <CommitTextArea
-        aria-label="Histoire"
+        aria-label={t("Histoire")}
         rows={6}
         value={identity.history}
         onCommit={(value) => dispatch({ type: "setIdentity", field: "history", value })}
       />
 
-      <SectionTitle>Relations</SectionTitle>
+      <SectionTitle>{t("Relations")}</SectionTitle>
       {playbook && playbook.connections.length > 0 && (
         <ul className="mb-1 list-disc pl-5 text-xs text-neutral-600">
           {playbook.connections.map((connection) => (
@@ -118,15 +119,15 @@ export function CharacterTab({ trainings = true }: { trainings?: boolean }) {
         </ul>
       )}
       <CommitTextArea
-        aria-label="Relations"
+        aria-label={t("Relations")}
         rows={3}
         value={identity.connections}
         onCommit={(value) => dispatch({ type: "setIdentity", field: "connections", value })}
       />
 
-      <SectionTitle>Notes</SectionTitle>
+      <SectionTitle>{t("Notes")}</SectionTitle>
       <CommitTextArea
-        aria-label="Notes"
+        aria-label={t("Notes")}
         value={identity.notes}
         onCommit={(value) => dispatch({ type: "setIdentity", field: "notes", value })}
       />

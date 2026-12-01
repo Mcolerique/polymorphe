@@ -4,6 +4,7 @@ import { feetToMeters, signed } from "../i18n.ts";
 import { Button, Card, CommitNumber, cx } from "../ui.tsx";
 import { useSheet } from "./context.ts";
 import { Value } from "./Value.tsx";
+import { t } from "../translate.ts";
 
 /** Une valeur vitale : un libellé et un grand nombre cliquable. */
 function Stat({
@@ -43,11 +44,11 @@ function HitPoints() {
   return (
     <Card>
       <div className="flex items-baseline justify-between">
-        <p className="text-xs text-neutral-500">Points de vie</p>
+        <p className="text-xs text-neutral-500">{t("Points de vie")}</p>
         <label className="flex items-center gap-1 text-xs text-neutral-500">
-          temporaires
+          {t("temporaires")}
           <CommitNumber
-            aria-label="Points de vie temporaires"
+            aria-label={t("Points de vie temporaires")}
             className="w-12 py-0"
             min={0}
             value={temp}
@@ -62,26 +63,26 @@ function HitPoints() {
           <Value
             computed={sheet.hpMax}
             target="hp"
-            label="Points de vie maximum"
+            label={t("Points de vie maximum")}
             className="px-0"
           />
         </span>
         <span className="ml-auto flex items-center gap-1">
           <Button
-            aria-label={`Subir ${amount} dégâts`}
+            aria-label={t("Subir {0} dégâts", [amount])}
             onClick={() => dispatch({ type: "takeDamage", amount })}
           >
             −
           </Button>
           <CommitNumber
-            aria-label="Montant de dégâts ou de soins"
+            aria-label={t("Montant de dégâts ou de soins")}
             className="w-14"
             min={0}
             value={amount}
             onCommit={(value) => setAmount(Math.max(value, 0))}
           />
           <Button
-            aria-label={`Soigner ${amount}`}
+            aria-label={t("Soigner {0}", [amount])}
             onClick={() => dispatch({ type: "heal", amount })}
           >
             +
@@ -108,16 +109,25 @@ export function Vitals() {
   return (
     <div className="grid grid-cols-[2.4fr_repeat(5,minmax(0,1fr))] gap-3">
       <HitPoints />
-      <Stat label="Classe d'armure" computed={sheet.ac} target="ac" />
-      <Stat label="Initiative" computed={sheet.initiative} target="initiative" format={signed} />
+      <Stat label={t("Classe d'armure")} computed={sheet.ac} target="ac" />
+      <Stat
+        label={t("Initiative")}
+        computed={sheet.initiative}
+        target="initiative"
+        format={signed}
+      />
       {/* La vitesse est stockée en pieds et affichée en mètres : la forcer ici prêterait à confusion. */}
-      <Stat label="Vitesse" computed={sheet.speed} format={(feet) => `${feetToMeters(feet)} m`} />
+      <Stat
+        label={t("Vitesse")}
+        computed={sheet.speed}
+        format={(feet) => `${feetToMeters(feet)} m`}
+      />
       <Card>
-        <p className="text-xs text-neutral-500">Maîtrise</p>
+        <p className="text-xs text-neutral-500">{t("Maîtrise")}</p>
         <p className="text-2xl font-semibold tabular-nums">{signed(sheet.proficiencyBonus)}</p>
       </Card>
       <Stat
-        label="Perception passive"
+        label={t("Perception passive")}
         computed={sheet.passivePerception}
         target="passive:perception"
       />

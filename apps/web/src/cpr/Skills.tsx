@@ -25,6 +25,7 @@ import { Button, Card, CommitInput, CommitNumber, cx, SectionTitle } from "../ui
 import { useCprSheet } from "./context.ts";
 import { SKILL_CATEGORY_NAMES, SKILL_NAMES, SPECIALTY_HINTS, STAT_NAMES } from "./labels.ts";
 import { Value } from "./Value.tsx";
+import { t } from "../translate.ts";
 
 type SimpleSkill = (typeof SIMPLE_SKILLS)[number];
 
@@ -41,7 +42,7 @@ function Level({ line, specialty }: { line: SkillLine; specialty?: Specialty }) 
     return (
       <CommitNumber
         live
-        aria-label={`Niveau de ${name}${specialty ? ` (${specialty.name})` : ""}`}
+        aria-label={t("Niveau de {0}{1}", [name, specialty ? ` (${specialty.name})` : ""])}
         className={cx("w-12 py-0", (tooHigh || tooLow) && "border-amber-500")}
         min={0}
         max={MAX_LEVEL}
@@ -69,10 +70,14 @@ function Level({ line, specialty }: { line: SkillLine; specialty?: Specialty }) 
         disabled={!affordable}
         title={
           next > MAX_LEVEL
-            ? "Niveau maximum"
-            : `Passer au niveau ${next} : ${cost} PAM (${sheet.ip.available} disponibles)`
+            ? t("Niveau maximum")
+            : t("Passer au niveau {0} : {1} PAM ({2} disponibles)", [
+                next,
+                cost,
+                sheet.ip.available,
+              ])
         }
-        aria-label={`Améliorer ${name} au niveau ${next} pour ${cost} PAM`}
+        aria-label={t("Améliorer {0} au niveau {1} pour {2} PAM", [name, next, cost])}
         onClick={() =>
           dispatch(
             specialty
@@ -102,7 +107,7 @@ function Row({ line }: { line: SkillLine }) {
           {label}
           {rule.difficult && <span className="text-xs text-neutral-500"> (x2)</span>}
           {specialty?.origin && (
-            <span className="text-xs font-normal text-neutral-500"> · langue d'origine</span>
+            <span className="text-xs font-normal text-neutral-500"> {t("· langue d'origine")}</span>
           )}
         </span>
         <span className="w-10 text-xs text-neutral-500">{STAT_NAMES[line.stat].short}</span>
@@ -119,7 +124,7 @@ function Row({ line }: { line: SkillLine }) {
             <Button
               variant="ghost"
               className="px-1 py-0 text-xs text-neutral-400"
-              aria-label={`Retirer ${label} (${specialty.name || "sans précision"})`}
+              aria-label={t("Retirer {0} ({1})", [label, specialty.name || t("sans précision")])}
               onClick={() => dispatch({ type: "removeSpecialty", id: specialty.id })}
             >
               ×
@@ -130,8 +135,8 @@ function Row({ line }: { line: SkillLine }) {
       {/* La précision a sa propre ligne : elle reste lisible même dans une colonne étroite. */}
       {specialty && (
         <CommitInput
-          aria-label={`Précision de ${label}`}
-          placeholder={`Précisez : ${SPECIALTY_HINTS[line.skill] ?? "précision"}`}
+          aria-label={t("Précision de {0}", [label])}
+          placeholder={t("Précisez : {0}", [SPECIALTY_HINTS[line.skill] ?? t("précision")])}
           className="mt-0.5 ml-3 w-[calc(100%-2rem)] py-0.5 text-sm"
           value={specialty.name}
           onCommit={(name) =>
@@ -188,20 +193,22 @@ export function Skills() {
         aside={
           mode === "creation" ? (
             <span className={cx(points !== CREATION.skillPoints && "text-amber-700")}>
-              {points} / {CREATION.skillPoints} points
+              {points} / {CREATION.skillPoints} {t("points")}
             </span>
           ) : (
-            <span>{sheet.ip.available} PAM disponibles</span>
+            <span>
+              {sheet.ip.available} {t("PAM disponibles")}
+            </span>
           )
         }
       >
-        Compétences
+        {t("Compétences")}
       </SectionTitle>
       <div className="mb-2 flex items-center gap-2">
         <input
           type="search"
-          aria-label="Filtrer les compétences"
-          placeholder="Filtrer"
+          aria-label={t("Filtrer les compétences")}
+          placeholder={t("Filtrer")}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="min-w-0 flex-1 rounded-md border border-neutral-300 px-2 py-1 text-sm"
@@ -212,7 +219,7 @@ export function Skills() {
             checked={hideZero}
             onChange={(event) => setHideZero(event.target.checked)}
           />
-          Masquer le niveau 0
+          {t("Masquer le niveau 0")}
         </label>
       </div>
       <div className="columns-1 gap-4 xl:columns-2">

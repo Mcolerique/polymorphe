@@ -3,6 +3,7 @@ import type { Dnd5eContentEntry } from "@polymorphe/dnd5e";
 import { localize } from "../i18n.ts";
 import { Button } from "../ui.tsx";
 import { useSheet } from "./context.ts";
+import { t } from "../translate.ts";
 
 /** Nombre de résultats affichés : au-delà, il faut préciser la recherche. */
 const MAX_RESULTS = 30;
@@ -76,17 +77,17 @@ export function ContentPicker<Type extends Dnd5eContentEntry["type"]>({
                 <span className="block truncate">{localize(entry.name)}</span>
                 {detail && <span className="block text-xs text-neutral-500">{detail(entry)}</span>}
               </span>
-              <Button onClick={() => onPick(entry)}>Ajouter</Button>
+              <Button onClick={() => onPick(entry)}>{t("Ajouter")}</Button>
             </li>
           ))}
           {matches.length === 0 && (
             <li className="px-2 py-1 text-sm text-neutral-500">
-              Aucun résultat pour cette recherche.
+              {t("Aucun résultat pour cette recherche.")}
             </li>
           )}
           {matches.length > MAX_RESULTS && (
             <li className="px-2 py-1 text-xs text-neutral-500">
-              Plus de {MAX_RESULTS} résultats : précisez la recherche.
+              {t("Plus de")} {MAX_RESULTS} {t("résultats : précisez la recherche.")}
             </li>
           )}
         </ul>

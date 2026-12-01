@@ -20,6 +20,7 @@ import { Stats } from "../../cpr/Stats.tsx";
 import { CommitInput, SectionTitle } from "../../ui.tsx";
 import { ChoiceCard, CreationWizard, type WizardStep } from "../CreationWizard.tsx";
 import { useDraftEditor } from "../useDraftEditor.ts";
+import { t } from "../../translate.ts";
 
 type Loaded = { entries: CprContentEntry[] };
 
@@ -69,11 +70,11 @@ function EquipmentStep() {
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <div>
-        <SectionTitle>Inventaire</SectionTitle>
+        <SectionTitle>{t("Inventaire")}</SectionTitle>
         <InventoryTab />
       </div>
       <div>
-        <SectionTitle>Cyberimplants</SectionTitle>
+        <SectionTitle>{t("Cyberimplants")}</SectionTitle>
         <CyberwareTab />
       </div>
     </div>
@@ -85,10 +86,10 @@ function IdentityStep() {
   const { character, dispatch } = useCprSheet();
   return (
     <div className="text-sm">
-      <SectionTitle>Pseudo</SectionTitle>
+      <SectionTitle>{t("Pseudo")}</SectionTitle>
       <CommitInput
-        aria-label="Pseudo"
-        placeholder="Le nom sous lequel la Rue le connaît"
+        aria-label={t("Pseudo")}
+        placeholder={t("Le nom sous lequel la Rue le connaît")}
         className="w-full max-w-sm"
         value={character.identity.handle}
         onCommit={(value) => dispatch({ type: "setIdentity", field: "handle", value })}
@@ -119,15 +120,24 @@ function Creator({ entries, onCreate }: Loaded & { onCreate(data: unknown): Prom
   // Les écarts aux règles de création, rangés par étape.
   const problems = sheet.creation.problems;
   /** Écart entre les points dépensés et ceux de la Formule complète. */
-  const pointsNote = (spent: number, budget: number, what: string) =>
+  const pointsNote = (spent: number, budget: number, messages: { left: string; over: string }) =>
     spent < budget
-      ? [`Il reste ${budget - spent} points de ${what} à répartir.`]
+      ? [t(messages.left, [budget - spent])]
       : spent > budget
-        ? [`${spent - budget} points de ${what} de trop.`]
+        ? [t(messages.over, [spent - budget])]
         : [];
+  // Les phrases complètes restent écrites ici pour que leur traduction soit vérifiée.
+  const STAT_MESSAGES = {
+    left: t("Il reste {0} points de CARAC à répartir."),
+    over: t("{0} points de CARAC de trop."),
+  };
+  const SKILL_MESSAGES = {
+    left: t("Il reste {0} points de compétences à répartir."),
+    over: t("{0} points de compétences de trop."),
+  };
   const statNotes = [
-    ...pointsNote(sheet.creation.statPoints, CREATION.statPoints, "CARAC"),
-    ...pointsNote(sheet.creation.skillPoints, CREATION.skillPoints, "compétences"),
+    ...pointsNote(sheet.creation.statPoints, CREATION.statPoints, STAT_MESSAGES),
+    ...pointsNote(sheet.creation.skillPoints, CREATION.skillPoints, SKILL_MESSAGES),
     ...problems
       .filter((problem) => problem.code !== "no-role")
       .map((problem) => problemText(problem)),
@@ -136,38 +146,39 @@ function Creator({ entries, onCreate }: Loaded & { onCreate(data: unknown): Prom
   const steps: WizardStep[] = [
     {
       id: "role",
-      title: "Rôle",
-      intro: "Le rôle du personnage dans la Rue, et sa capacité de rôle (rang 4 à la création).",
+      title: t("Rôle"),
+      intro: t("Le rôle du personnage dans la Rue, et sa capacité de rôle (rang 4 à la création)."),
       content: <RoleStep />,
-      notes: character.roles.length === 0 ? ["Choisissez un rôle."] : [],
+      notes: character.roles.length === 0 ? [t("Choisissez un rôle.")] : [],
     },
     {
       id: "stats",
-      title: "CARAC et compétences",
-      intro:
+      title: t("CARAC et compétences"),
+      intro: t(
         "Répartissez les points de CARAC (de 2 à 8 chacune) et de compétences (6 au plus, 2 au moins pour les compétences de base).",
+      ),
       content: <StatsStep />,
       notes: statNotes,
     },
     {
       id: "equipment",
-      title: "Équipement",
-      intro: "Armes, armures, équipement et cyberimplants du personnage.",
+      title: t("Équipement"),
+      intro: t("Armes, armures, équipement et cyberimplants du personnage."),
       content: <EquipmentStep />,
     },
     {
       id: "identity",
-      title: "Personnage",
-      intro: "Pseudo, nom, description et parcours de vie.",
+      title: t("Personnage"),
+      intro: t("Pseudo, nom, description et parcours de vie."),
       content: <IdentityStep />,
-      notes: character.identity.handle.trim() ? [] : ["Donnez un pseudo au personnage."],
+      notes: character.identity.handle.trim() ? [] : [t("Donnez un pseudo au personnage.")],
     },
   ];
 
   return (
     <CprSheetContext.Provider value={value}>
       <CreationWizard
-        systemName="Cyberpunk RED"
+        systemName={t("Cyberpunk RED")}
         steps={steps}
         undo={editor.undo}
         redo={editor.redo}

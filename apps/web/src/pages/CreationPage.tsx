@@ -6,10 +6,11 @@
 import { data, useLoaderData, useNavigate, type LoaderFunctionArgs } from "react-router";
 import { api } from "../api.ts";
 import { findSystem } from "../systems/index.ts";
+import { t } from "../translate.ts";
 
 export async function creationLoader({ params }: LoaderFunctionArgs) {
   const system = findSystem(params.systemId ?? "");
-  if (!system) throw data("Système inconnu", { status: 404 });
+  if (!system) throw data(t("Système inconnu"), { status: 404 });
   return { systemId: system.id, loaded: await system.creation.load() };
 }
 

@@ -22,6 +22,7 @@ import { localize } from "../../i18n.ts";
 import { CommitInput, SectionTitle, Select } from "../../ui.tsx";
 import { ChoiceCard, CreationWizard, PickerLayout, type WizardStep } from "../CreationWizard.tsx";
 import { useDraftEditor } from "../useDraftEditor.ts";
+import { t } from "../../translate.ts";
 
 type Loaded = { entries: AvatarContentEntry[] };
 
@@ -46,8 +47,9 @@ function PlaybookStep() {
   if (playbooks.length === 0) {
     return (
       <p className="text-sm text-neutral-500">
-        Aucun livret n'est disponible : ajoutez-en dans le workshop (ou importez un pack), puis
-        revenez ici.
+        {t(
+          "Aucun livret n'est disponible : ajoutez-en dans le workshop (ou importez un pack), puis revenez ici.",
+        )}
       </p>
     );
   }
@@ -77,15 +79,16 @@ function PlaybookStep() {
                 </p>
               )}
               <p>
-                <span className="text-neutral-500">Principes : </span>
-                {localize(playbook.data.principles[0])} et {localize(playbook.data.principles[1])}
+                <span className="text-neutral-500">{t("Principes :")} </span>
+                {localize(playbook.data.principles[0])} {t("et")}{" "}
+                {localize(playbook.data.principles[1])}
               </p>
-              <SectionTitle>Caractéristiques</SectionTitle>
+              <SectionTitle>{t("Caractéristiques")}</SectionTitle>
               <label className="mb-2 flex items-center gap-2">
-                +1 de création
+                {t("+1 de création")}
                 <Select
-                  aria-label="Caractéristique augmentée à la création"
-                  placeholder="Choisir…"
+                  aria-label={t("Caractéristique augmentée à la création")}
+                  placeholder={t("Choisir…")}
                   value={character.statBoost ?? ""}
                   onChange={(stat) =>
                     dispatch({ type: "setStatBoost", stat: (stat || null) as Stat | null })
@@ -111,7 +114,7 @@ function PlaybookStep() {
             </div>
           ) : (
             <p className="text-sm text-neutral-500">
-              Choisissez un livret pour voir ce qu'il offre.
+              {t("Choisissez un livret pour voir ce qu'il offre.")}
             </p>
           )
         }
@@ -135,7 +138,7 @@ function TechniquesStep() {
   const { character, dispatch } = useAvatarSheet();
   return (
     <div className="text-sm">
-      <SectionTitle>Entraînement</SectionTitle>
+      <SectionTitle>{t("Entraînement")}</SectionTitle>
       <div className="grid grid-cols-2 gap-x-3 sm:grid-cols-3">
         {TRAININGS.map((training) => (
           <label key={training} className="flex items-center gap-2">
@@ -160,10 +163,10 @@ function IdentityStep() {
   const { character, dispatch } = useAvatarSheet();
   return (
     <div className="text-sm">
-      <SectionTitle>Nom</SectionTitle>
+      <SectionTitle>{t("Nom")}</SectionTitle>
       <CommitInput
-        aria-label="Nom du personnage"
-        placeholder="Nom du personnage"
+        aria-label={t("Nom du personnage")}
+        placeholder={t("Nom du personnage")}
         className="w-full max-w-sm"
         value={character.identity.name}
         onCommit={(value) => dispatch({ type: "setIdentity", field: "name", value })}
@@ -187,32 +190,33 @@ function Creator({ entries, onCreate }: Loaded & { onCreate(data: unknown): Prom
   const steps: WizardStep[] = [
     {
       id: "playbook",
-      title: "Livret",
-      intro:
+      title: t("Livret"),
+      intro: t(
         "Le livret donne au personnage ses caractéristiques, ses principes, ses manœuvres (deux à choisir) et sa particularité.",
+      ),
       content: <PlaybookStep />,
       notes: sheet.creation.problems.map((problem) => problemText(problem)),
     },
     {
       id: "techniques",
-      title: "Techniques",
-      intro: "L'entraînement du personnage et les techniques de combat qu'il connaît.",
+      title: t("Techniques"),
+      intro: t("L'entraînement du personnage et les techniques de combat qu'il connaît."),
       content: <TechniquesStep />,
-      notes: character.trainings.length === 0 ? ["Choisissez au moins un entraînement."] : [],
+      notes: character.trainings.length === 0 ? [t("Choisissez au moins un entraînement.")] : [],
     },
     {
       id: "identity",
-      title: "Personnage",
-      intro: "Nom, origines, attitude, apparence, histoire et relations.",
+      title: t("Personnage"),
+      intro: t("Nom, origines, attitude, apparence, histoire et relations."),
       content: <IdentityStep />,
-      notes: character.identity.name.trim() ? [] : ["Donnez un nom au personnage."],
+      notes: character.identity.name.trim() ? [] : [t("Donnez un nom au personnage.")],
     },
   ];
 
   return (
     <AvatarSheetContext.Provider value={value}>
       <CreationWizard
-        systemName="Avatar Legends"
+        systemName={t("Avatar Legends")}
         steps={steps}
         undo={editor.undo}
         redo={editor.redo}

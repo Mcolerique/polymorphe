@@ -8,14 +8,15 @@ import { Button, SectionTitle, Select } from "../ui.tsx";
 import { useAvatarSheet } from "./context.ts";
 import { APPROACH_NAMES, MASTERY_NAMES, TRAINING_NAMES } from "./labels.ts";
 import { Picker } from "./Picker.tsx";
+import { t } from "../translate.ts";
 
 export function TechniquesTab() {
   const { sheet, find, dispatch } = useAvatarSheet();
   return (
     <>
-      <SectionTitle>Techniques de combat</SectionTitle>
+      <SectionTitle>{t("Techniques de combat")}</SectionTitle>
       {sheet.techniques.length === 0 ? (
-        <p className="text-sm text-neutral-500">Aucune technique pour l'instant.</p>
+        <p className="text-sm text-neutral-500">{t("Aucune technique pour l'instant.")}</p>
       ) : (
         <ul className="text-sm">
           {sheet.techniques.map((technique) => {
@@ -35,7 +36,7 @@ export function TechniquesTab() {
                     </span>
                   </span>
                   <Select
-                    aria-label={`Maîtrise de ${localize(technique.name)}`}
+                    aria-label={t("Maîtrise de {0}", [localize(technique.name)])}
                     value={technique.mastery}
                     onChange={(mastery) =>
                       dispatch({
@@ -51,10 +52,10 @@ export function TechniquesTab() {
                   />
                   <Button
                     variant="ghost"
-                    aria-label={`Retirer ${localize(technique.name)}`}
+                    aria-label={t("Retirer {0}", [localize(technique.name)])}
                     onClick={() => dispatch({ type: "removeTechnique", index: technique.index })}
                   >
-                    Retirer
+                    {t("Retirer")}
                   </Button>
                 </span>
                 {technique.description && (
@@ -67,12 +68,12 @@ export function TechniquesTab() {
           })}
         </ul>
       )}
-      <SectionTitle>Apprendre une technique</SectionTitle>
+      <SectionTitle>{t("Apprendre une technique")}</SectionTitle>
       <Picker
         types={["technique"]}
-        placeholder="Chercher une technique"
+        placeholder={t("Chercher une technique")}
         detail={(entry) =>
-          `${APPROACH_NAMES[entry.data.approach]} · ${TRAINING_NAMES[entry.data.training]}${entry.data.rare ? " · rare" : ""}`
+          `${APPROACH_NAMES[entry.data.approach]} · ${TRAINING_NAMES[entry.data.training]}${entry.data.rare ? t(" · rare") : ""}`
         }
         onPick={(entry) =>
           dispatch({ type: "addTechnique", ref: { id: entry.id, revision: entry.revision } })

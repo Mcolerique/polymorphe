@@ -15,6 +15,7 @@ import { localize } from "../i18n.ts";
 import { Button, Card, cx, SectionTitle } from "../ui.tsx";
 import { useAvatarSheet } from "./context.ts";
 import { BASIC_MOVE_NAMES, CONDITION_CLEARING, CONDITION_NAMES, STATUS_NAMES } from "./labels.ts";
+import { t } from "../translate.ts";
 
 /** Une valeur signée : +2, 0, −1. */
 const signed = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : "0");
@@ -39,21 +40,21 @@ function Balance() {
             <Button
               className="py-0 text-xs"
               disabled={value === center}
-              title="Un cran vers le centre"
+              title={t("Un cran vers le centre")}
               onClick={() => dispatch({ type: "centerBalance" })}
             >
-              Centrer
+              {t("Centrer")}
             </Button>
             <Button
               className="py-0 text-xs"
-              title={`Un cran vers ${localize(first.name)}`}
+              title={t("Un cran vers {0}", [localize(first.name)])}
               onClick={() => dispatch({ type: "shiftBalance", amount: 1 })}
             >
               ← {localize(first.name)}
             </Button>
             <Button
               className="py-0 text-xs"
-              title={`Un cran vers ${localize(second.name)}`}
+              title={t("Un cran vers {0}", [localize(second.name)])}
               onClick={() => dispatch({ type: "shiftBalance", amount: -1 })}
             >
               {localize(second.name)} →
@@ -61,22 +62,26 @@ function Balance() {
           </span>
         }
       >
-        Équilibre
+        {t("Équilibre")}
       </SectionTitle>
       <div className="flex items-center gap-2">
         <span className="w-24 text-right text-sm font-medium">
           {localize(first.name)}{" "}
           <span className="text-neutral-500 tabular-nums">{signed(first.value)}</span>
         </span>
-        <div role="radiogroup" aria-label="Jauge d'équilibre" className="flex flex-1 gap-1">
+        <div role="radiogroup" aria-label={t("Jauge d'équilibre")} className="flex flex-1 gap-1">
           {positions.map((position) => (
             <button
               key={position}
               type="button"
               role="radio"
               aria-checked={position === value}
-              aria-label={`Équilibre ${signed(position)} ${localize(first.name)}${position === center ? " (centre)" : ""}`}
-              title={position === center ? "Centre" : undefined}
+              aria-label={t("Équilibre {0} {1}{2}", [
+                signed(position),
+                localize(first.name),
+                position === center ? t(" (centre)") : "",
+              ])}
+              title={position === center ? t("Centre") : undefined}
               onClick={() => dispatch({ type: "setBalance", value: position })}
               className={cx(
                 "h-8 flex-1 rounded border-2 text-xs tabular-nums",
@@ -94,13 +99,13 @@ function Balance() {
         </span>
       </div>
       <p className="mt-1 flex items-center justify-between text-xs text-neutral-500">
-        <span>Le centre est encadré. Cliquer une case y place l'indicateur.</span>
+        <span>{t("Le centre est encadré. Cliquer une case y place l'indicateur.")}</span>
         <span className="flex items-center gap-1">
-          Centre
+          {t("Centre")}
           <Button
             variant="ghost"
             className="px-1 py-0 text-xs"
-            aria-label={`Décaler le centre vers ${localize(first.name)}`}
+            aria-label={t("Décaler le centre vers {0}", [localize(first.name)])}
             disabled={center >= BALANCE_LIMIT}
             onClick={() => dispatch({ type: "setCenter", value: center + 1 })}
           >
@@ -109,7 +114,7 @@ function Balance() {
           <Button
             variant="ghost"
             className="px-1 py-0 text-xs"
-            aria-label={`Décaler le centre vers ${localize(second.name)}`}
+            aria-label={t("Décaler le centre vers {0}", [localize(second.name)])}
             disabled={center <= -BALANCE_LIMIT}
             onClick={() => dispatch({ type: "setCenter", value: center - 1 })}
           >
@@ -120,9 +125,13 @@ function Balance() {
       {sheet.balanceLost && (
         <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
           <span>
-            Équilibre perdu : le personnage perd le contrôle (manœuvre « perdre l'équilibre »).
+            {t(
+              "Équilibre perdu : le personnage perd le contrôle (manœuvre « perdre l'équilibre »).",
+            )}
           </span>
-          <Button onClick={() => dispatch({ type: "regainBalance" })}>Reprendre le contrôle</Button>
+          <Button onClick={() => dispatch({ type: "regainBalance" })}>
+            {t("Reprendre le contrôle")}
+          </Button>
         </div>
       )}
     </Card>
@@ -135,7 +144,7 @@ function Fatigue() {
   const fatigue = character.state.fatigue;
   return (
     <Card>
-      <SectionTitle aside={`${fatigue} / ${FATIGUE_MAX}`}>Fatigue</SectionTitle>
+      <SectionTitle aside={`${fatigue} / ${FATIGUE_MAX}`}>{t("Fatigue")}</SectionTitle>
       <div className="flex gap-1">
         {Array.from({ length: FATIGUE_MAX }, (_, index) => {
           const marked = index < fatigue;
@@ -143,7 +152,11 @@ function Fatigue() {
             <button
               key={index}
               type="button"
-              aria-label={`Fatigue ${index + 1} sur ${FATIGUE_MAX} : ${marked ? "cochée" : "libre"}`}
+              aria-label={t("Fatigue {0} sur {1} : {2}", [
+                index + 1,
+                FATIGUE_MAX,
+                marked ? t("cochée") : t("libre"),
+              ])}
               onClick={() => dispatch({ type: "setFatigue", value: marked ? index : index + 1 })}
               className={cx(
                 "h-7 flex-1 rounded border-2 transition-colors",
@@ -157,7 +170,7 @@ function Fatigue() {
       </div>
       {fatigue === FATIGUE_MAX && (
         <p className="mt-1 text-xs text-red-700">
-          Toutes les cases sont cochées : toute nouvelle fatigue imposée devient un état.
+          {t("Toutes les cases sont cochées : toute nouvelle fatigue imposée devient un état.")}
         </p>
       )}
     </Card>
@@ -169,7 +182,7 @@ function Conditions() {
   const { character, dispatch } = useAvatarSheet();
   return (
     <Card>
-      <SectionTitle>États</SectionTitle>
+      <SectionTitle>{t("États")}</SectionTitle>
       <ul className="flex flex-col gap-1 text-sm">
         {CONDITION_IDS.map((condition) => {
           const active = character.state.conditions.includes(condition);
@@ -189,11 +202,11 @@ function Conditions() {
                     {CONDITION_NAMES[condition]}
                   </span>
                   <span className="block text-xs text-neutral-500">
-                    −2 pour{" "}
+                    {t("−2 pour")}{" "}
                     {CONDITIONS[condition]
                       .map((move) => BASIC_MOVE_NAMES[move].toLowerCase())
-                      .join(" et ")}
-                    {active && ` · pour l'effacer : ${CONDITION_CLEARING[condition]}`}
+                      .join(t(" et "))}
+                    {active && t(" · pour l'effacer : {0}", [CONDITION_CLEARING[condition]])}
                   </span>
                 </span>
               </label>
@@ -228,19 +241,19 @@ function Statuses() {
             disabled={character.state.statuses.length === 0}
             onClick={() => dispatch({ type: "clearStatuses" })}
           >
-            Tout retirer
+            {t("Tout retirer")}
           </Button>
         }
       >
-        Statuts
+        {t("Statuts")}
       </SectionTitle>
       <div className="grid grid-cols-2 gap-x-3">
         <div>
-          <p className="text-xs text-neutral-500">Positifs</p>
+          <p className="text-xs text-neutral-500">{t("Positifs")}</p>
           {POSITIVE_STATUSES.map(toggle)}
         </div>
         <div>
-          <p className="text-xs text-neutral-500">Négatifs</p>
+          <p className="text-xs text-neutral-500">{t("Négatifs")}</p>
           {NEGATIVE_STATUSES.map(toggle)}
         </div>
       </div>

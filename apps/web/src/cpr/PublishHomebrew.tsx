@@ -9,6 +9,7 @@ import { invalidateContent } from "../content.ts";
 import { localize } from "../i18n.ts";
 import { Button } from "../ui.tsx";
 import { useCprSheet } from "./context.ts";
+import { t } from "../translate.ts";
 
 export function PublishHomebrew({ entryId }: { entryId: string }) {
   const { character, dispatch } = useCprSheet();
@@ -19,7 +20,9 @@ export function PublishHomebrew({ entryId }: { entryId: string }) {
 
   const publish = async () => {
     const confirmed = window.confirm(
-      `Publier « ${localize(entry.name)} » dans le workshop ? Tous les joueurs pourront l'utiliser.`,
+      t("Publier « {0} » dans le workshop ? Tous les joueurs pourront l'utiliser.", [
+        localize(entry.name),
+      ]),
     );
     if (!confirmed) return;
     setState("busy");
@@ -47,7 +50,11 @@ export function PublishHomebrew({ entryId }: { entryId: string }) {
 
   return (
     <Button variant="ghost" onClick={publish} disabled={state === "busy"}>
-      {state === "failed" ? "Échec, réessayer" : state === "busy" ? "Publication…" : "Publier"}
+      {state === "failed"
+        ? t("Échec, réessayer")
+        : state === "busy"
+          ? t("Publication…")
+          : t("Publier")}
     </Button>
   );
 }

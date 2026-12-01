@@ -5,6 +5,7 @@
  * développement et que le proxy servira en production.
  */
 import type { ContentEntry } from "@polymorphe/core";
+import { t } from "./translate.ts";
 
 /** Un personnage tel que la liste le renvoie, sans son document. */
 export type CharacterSummary = {
@@ -33,6 +34,39 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Messages d'erreur que l'API peut renvoyer. Ils sont traduits à l'affichage ;
+ * la liste sert au test qui vérifie que chacun a sa traduction.
+ */
+export const SERVER_MESSAGES = [
+  "Le premier compte existe déjà.",
+  "Le personnage a été modifié ailleurs.",
+  "Un compte utilise déjà cette adresse.",
+  "Origine de la requête refusée.",
+  "Réservé aux administrateurs.",
+  "Seul l'auteur ou un admin peut archiver.",
+  "Seul l'auteur peut modifier ce contenu.",
+  "Seul l'auteur peut publier ce contenu.",
+  "Cette sauvegarde n'est plus lisible.",
+  "Personnage invalide.",
+  "E-mail ou mot de passe incorrect.",
+  "Mot de passe actuel incorrect.",
+  "Contenu invalide.",
+  "Ce lien d'invitation n'est plus valable.",
+  "Le pack contient des erreurs.",
+  "Ce type de contenu ne se crée pas ici.",
+  "Contenu introuvable.",
+  "Invitation introuvable ou déjà utilisée.",
+  "Personnage introuvable.",
+  "Révision introuvable.",
+  "Sauvegarde introuvable.",
+  "Trop de tentatives. Réessayez dans un quart d'heure.",
+  "Connectez-vous d'abord.",
+  "Système de jeu inconnu.",
+  "Nom déjà utilisé plus haut dans le pack.",
+  "Route inconnue.",
+] as const;
+
 /** Envoie une requête et renvoie le corps JSON, ou lève une `ApiError`. */
 async function request<Result>(method: string, path: string, body?: unknown): Promise<Result> {
   const response = await fetch(`/api${path}`, {
@@ -47,7 +81,8 @@ async function request<Result>(method: string, path: string, body?: unknown): Pr
     throw new ApiError(
       response.status,
       error?.code ?? "unknown",
-      error?.message ?? `Erreur ${response.status}`,
+      // Les messages de l'API sont en français : ils se traduisent à l'affichage.
+      error?.message ? t(error.message) : t("Erreur {0}", [response.status]),
       payload,
     );
   }

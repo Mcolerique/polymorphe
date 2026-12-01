@@ -17,6 +17,7 @@ import { findWorkshopSystem, systemFromParams } from "../systems/index.ts";
 import { Button, Card } from "../ui.tsx";
 import { frenchText } from "./editors.tsx";
 import { authorLabel } from "./labels.ts";
+import { t } from "../translate.ts";
 
 type Loaded = {
   systemId: string;
@@ -50,7 +51,7 @@ export async function newEntryLoader({ params, request }: LoaderFunctionArgs): P
     const { entry } = await api.workshop.get(system.id, from);
     return {
       ...base,
-      name: `${localize(entry.name)} (copie)`,
+      name: t("{0} (copie)", [localize(entry.name)]),
       tags: entry.tags,
       data: entry.data,
     };
@@ -130,7 +131,7 @@ export function WorkshopEditor() {
 
   const save = async () => {
     const problems = [
-      ...(name.trim() ? [] : ["Donnez un nom."]),
+      ...(name.trim() ? [] : [t("Donnez un nom.")]),
       ...workshop.problems(loaded.type, data),
     ];
     setErrors(problems);
@@ -168,7 +169,7 @@ export function WorkshopEditor() {
             : [cause.message],
         );
       } else {
-        setErrors(["Le serveur ne répond pas. Réessayez plus tard."]);
+        setErrors([t("Le serveur ne répond pas. Réessayez plus tard.")]);
       }
     } finally {
       setBusy(false);
@@ -181,33 +182,33 @@ export function WorkshopEditor() {
     <main className="mx-auto max-w-4xl p-6">
       <p className="mb-2 text-sm">
         <Link to={base} className="text-neutral-500 hover:text-neutral-900">
-          ← Workshop
+          {t("← Workshop")}
         </Link>
       </p>
       <h1 className="mb-4 text-2xl font-bold">
         {loaded.mode === "edit"
-          ? `Modifier : ${loaded.name}`
+          ? t("Modifier : {0}", [loaded.name])
           : (workshop.types.find((option) => option.type === loaded.type)?.newTitle ??
-            "Nouveau contenu")}
+            t("Nouveau contenu"))}
       </h1>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_16rem]">
         <Card className="flex flex-col gap-3">
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Nom</span>
+            <span className="font-medium">{t("Nom")}</span>
             <input
-              aria-label="Nom"
+              aria-label={t("Nom")}
               className={`${fieldClass} text-base`}
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Mots-clés</span>
+            <span className="font-medium">{t("Mots-clés")}</span>
             <input
-              aria-label="Mots-clés"
+              aria-label={t("Mots-clés")}
               className={fieldClass}
-              placeholder="maison, campagne, protection"
+              placeholder={t("maison, campagne, protection")}
               value={tags}
               onChange={(event) => setTags(event.target.value)}
             />
@@ -227,13 +228,14 @@ export function WorkshopEditor() {
                 checked={publish}
                 onChange={(event) => setPublish(event.target.checked)}
               />
-              Publier tout de suite (sinon, l'entrée reste privée : vous seul la voyez)
+              {t("Publier tout de suite (sinon, l'entrée reste privée : vous seul la voyez)")}
             </label>
           )}
           {loaded.mode === "edit" && (
             <p className="text-xs text-neutral-500">
-              L'enregistrement crée une nouvelle version. Les fiches qui utilisent l'ancienne la
-              gardent, et proposent la mise à jour.
+              {t(
+                "L'enregistrement crée une nouvelle version. Les fiches qui utilisent l'ancienne la gardent, et proposent la mise à jour.",
+              )}
             </p>
           )}
           {errors.length > 0 && (
@@ -245,20 +247,20 @@ export function WorkshopEditor() {
           )}
           <div className="flex gap-2">
             <Button variant="primary" onClick={save} disabled={busy}>
-              {busy ? "Un instant…" : "Enregistrer"}
+              {busy ? t("Un instant…") : t("Enregistrer")}
             </Button>
             <Button variant="ghost" onClick={() => navigate(-1)}>
-              Fermer sans enregistrer
+              {t("Fermer sans enregistrer")}
             </Button>
           </div>
         </Card>
 
         {loaded.mode === "create" && (
           <Card>
-            <p className="mb-1 text-sm font-medium">Existe peut-être déjà</p>
+            <p className="mb-1 text-sm font-medium">{t("Existe peut-être déjà")}</p>
             {similar.length === 0 ? (
               <p className="text-xs text-neutral-500">
-                Les contenus aux noms proches apparaîtront ici pendant la saisie du nom.
+                {t("Les contenus aux noms proches apparaîtront ici pendant la saisie du nom.")}
               </p>
             ) : (
               <ul className="text-sm">
@@ -279,7 +281,7 @@ export function WorkshopEditor() {
                       reloadDocument
                       className="text-xs text-neutral-600 hover:text-neutral-900"
                     >
-                      Dupliquer et adapter
+                      {t("Dupliquer et adapter")}
                     </Link>
                   </li>
                 ))}

@@ -23,6 +23,7 @@ import { EQUIPMENT_CATEGORY_NAMES, localize } from "../i18n.ts";
 import { Button, Select } from "../ui.tsx";
 import { useSheet } from "./context.ts";
 import { entryName } from "./labels.ts";
+import { t } from "../translate.ts";
 
 /** Une provenance d'équipement : la classe de départ ou l'historique. */
 export type EquipmentSource = { key: string; title: string; equipment: StartingEquipment };
@@ -118,7 +119,7 @@ export function startingSources(
   if (cls?.type === "class" && cls.data.startingEquipment) {
     sources.push({
       key: "class",
-      title: `Classe : ${localize(cls.name)}`,
+      title: t("Classe : {0}", [localize(cls.name)]),
       equipment: cls.data.startingEquipment,
     });
   }
@@ -126,7 +127,7 @@ export function startingSources(
   if (background?.type === "background" && background.data.startingEquipment) {
     sources.push({
       key: "background",
-      title: `Historique : ${localize(background.name)}`,
+      title: t("Historique : {0}", [localize(background.name)]),
       equipment: background.data.startingEquipment,
     });
   }
@@ -142,14 +143,14 @@ export function startingItemLabel(item: StartingItem, find: Find): string {
   // « Arme courante au choix » : majuscule en tête quand le libellé commence la ligne.
   return item.quantity > 1
     ? `${item.quantity} × ${name}`
-    : `${name.charAt(0).toUpperCase()}${name.slice(1)} au choix`;
+    : t("{0}{1} au choix", [name.charAt(0).toUpperCase(), name.slice(1)]);
 }
 
 /** Libellé d'un lot entier : « Armure de cuir, Arc long et 20 × Flèche ». */
 function lotLabel(items: readonly StartingItem[], find: Find): string {
   const labels = items.map((item) => startingItemLabel(item, find));
   return labels.length > 1
-    ? `${labels.slice(0, -1).join(", ")} et ${labels.at(-1)}`
+    ? t("{0} et {1}", [labels.slice(0, -1).join(", "), labels.at(-1)])
     : (labels[0] ?? "");
 }
 
@@ -193,8 +194,8 @@ function ItemLine({
       {Array.from({ length: item.quantity }, (_, slot) => (
         <Select
           key={slot}
-          aria-label={`Choisir : ${name}`}
-          placeholder={`Choisir : ${name}`}
+          aria-label={t("Choisir : {0}", [name])}
+          placeholder={t("Choisir : {0}", [name])}
           value={selection[`${path}/${slot}`] ?? ""}
           onChange={(value) => onChange({ ...selection, [`${path}/${slot}`]: value })}
           options={optionsOf(item.category)}
@@ -218,7 +219,7 @@ export function StartingEquipmentForm({
   if (sources.length === 0) {
     return (
       <p className="text-sm text-neutral-500">
-        Ni la classe ni l'historique ne proposent d'équipement de départ.
+        {t("Ni la classe ni l'historique ne proposent d'équipement de départ.")}
       </p>
     );
   }
@@ -243,7 +244,7 @@ export function StartingEquipmentForm({
             const chosen = selection[key];
             return (
               <fieldset key={index} className="mt-2 rounded-md border border-neutral-200 p-2">
-                <legend className="px-1 text-xs text-neutral-500">Au choix</legend>
+                <legend className="px-1 text-xs text-neutral-500">{t("Au choix")}</legend>
                 {choice.options.map((option, at) => (
                   <div key={at}>
                     <label className="flex items-start gap-2">
@@ -277,7 +278,11 @@ export function StartingEquipmentForm({
               </fieldset>
             );
           })}
-          {source.equipment.gold ? <p className="mt-1">{source.equipment.gold} po</p> : null}
+          {source.equipment.gold ? (
+            <p className="mt-1">
+              {source.equipment.gold} {t("po")}
+            </p>
+          ) : null}
         </div>
       ))}
     </div>
@@ -302,7 +307,7 @@ export function StartingEquipmentPanel({ initiallyOpen = false }: { initiallyOpe
   if (!open) {
     return (
       <Button className="mt-2" onClick={() => setOpen(true)}>
-        Ajouter l'équipement de départ
+        {t("Ajouter l'équipement de départ")}
       </Button>
     );
   }
@@ -329,8 +334,9 @@ export function StartingEquipmentPanel({ initiallyOpen = false }: { initiallyOpe
       <StartingEquipmentForm sources={sources} selection={selection} onChange={setSelection} />
       {missing > 0 && (
         <p className="mt-2 text-xs text-amber-800">
-          {missing} choix {missing > 1 ? "restent" : "reste"} sans réponse :{" "}
-          {missing > 1 ? "ils ne seront pas ajoutés" : "il ne sera pas ajouté"}.
+          {missing > 1
+            ? t("{0} choix restent sans réponse : ils ne seront pas ajoutés.", [missing])
+            : t("1 choix reste sans réponse : il ne sera pas ajouté.")}
         </p>
       )}
       <div className="mt-3 flex gap-2">
@@ -343,10 +349,10 @@ export function StartingEquipmentPanel({ initiallyOpen = false }: { initiallyOpe
             setSelection({});
           }}
         >
-          Ajouter à l'inventaire
+          {t("Ajouter à l'inventaire")}
         </Button>
         <Button variant="ghost" onClick={() => setOpen(false)}>
-          Fermer
+          {t("Fermer")}
         </Button>
       </div>
     </div>

@@ -6,9 +6,14 @@
  */
 import type { LocalizedText } from "@polymorphe/core";
 import type { Ability, ProficiencyLevel, Skill } from "@polymorphe/dnd5e";
+import { language, t } from "./translate.ts";
 
-/** Texte localisé en français, avec repli sur l'anglais. */
+/**
+ * Texte de contenu dans la langue de l'interface : le français s'il existe
+ * (repli sur l'anglais), ou l'anglais.
+ */
 export function localize(text: LocalizedText | undefined): string {
+  if (language === "en") return text?.en ?? text?.fr ?? "";
   return text?.fr ?? text?.en ?? "";
 }
 
@@ -23,47 +28,47 @@ export function feetToMeters(feet: number): number {
 }
 
 export const ABILITY_NAMES: Record<Ability, string> = {
-  str: "Force",
-  dex: "Dextérité",
-  con: "Constitution",
-  int: "Intelligence",
-  wis: "Sagesse",
-  cha: "Charisme",
+  str: t("Force"),
+  dex: t("Dextérité"),
+  con: t("Constitution"),
+  int: t("Intelligence"),
+  wis: t("Sagesse"),
+  cha: t("Charisme"),
 };
 
 export const SKILL_NAMES: Record<Skill, string> = {
-  acrobatics: "Acrobaties",
-  "animal-handling": "Dressage",
-  arcana: "Arcanes",
-  athletics: "Athlétisme",
-  deception: "Tromperie",
-  history: "Histoire",
-  insight: "Intuition",
-  intimidation: "Intimidation",
-  investigation: "Investigation",
-  medicine: "Médecine",
-  nature: "Nature",
-  perception: "Perception",
-  performance: "Représentation",
-  persuasion: "Persuasion",
-  religion: "Religion",
-  "sleight-of-hand": "Escamotage",
-  stealth: "Discrétion",
-  survival: "Survie",
+  acrobatics: t("Acrobaties"),
+  "animal-handling": t("Dressage"),
+  arcana: t("Arcanes"),
+  athletics: t("Athlétisme"),
+  deception: t("Tromperie"),
+  history: t("Histoire"),
+  insight: t("Intuition"),
+  intimidation: t("Intimidation"),
+  investigation: t("Investigation"),
+  medicine: t("Médecine"),
+  nature: t("Nature"),
+  perception: t("Perception"),
+  performance: t("Représentation"),
+  persuasion: t("Persuasion"),
+  religion: t("Religion"),
+  "sleight-of-hand": t("Escamotage"),
+  stealth: t("Discrétion"),
+  survival: t("Survie"),
 };
 
 export const PROFICIENCY_NAMES: Record<ProficiencyLevel, string> = {
-  none: "Sans maîtrise",
-  half: "Demi-maîtrise",
-  full: "Maîtrise",
-  expertise: "Expertise",
+  none: t("Sans maîtrise"),
+  half: t("Demi-maîtrise"),
+  full: t("Maîtrise"),
+  expertise: t("Expertise"),
 };
 
 export const RECHARGE_NAMES: Record<string, string> = {
-  short_rest: "repos court",
-  long_rest: "repos long",
-  dawn: "à l'aube",
-  never: "ne se recharge pas",
+  short_rest: t("repos court"),
+  long_rest: t("repos long"),
+  dawn: t("à l'aube"),
+  never: t("ne se recharge pas"),
 };
 
 export const DAMAGE_TYPES: Record<string, string> = {
@@ -76,7 +81,7 @@ export const DAMAGE_TYPES: Record<string, string> = {
   poison: "poison",
   lightning: "foudre",
   thunder: "tonnerre",
-  necrotic: "nécrotique",
+  necrotic: t("nécrotique"),
   radiant: "radiant",
   psychic: "psychique",
   force: "force",
@@ -85,82 +90,82 @@ export const DAMAGE_TYPES: Record<string, string> = {
 export const WEAPON_PROPERTIES: Record<string, string> = {
   finesse: "finesse",
   reach: "allonge",
-  light: "légère",
+  light: t("légère"),
   heavy: "lourde",
   thrown: "lancer",
   versatile: "polyvalente",
-  "two-handed": "à deux mains",
+  "two-handed": t("à deux mains"),
   ammunition: "munitions",
   loading: "chargement",
-  special: "spéciale",
+  special: t("spéciale"),
   monk: "moine",
 };
 
 /** Catégories d'armes et d'armures, et sens, cités par les maîtrises et les octrois. */
 export const CATEGORY_NAMES: Record<string, string> = {
-  light: "Armures légères",
-  medium: "Armures intermédiaires",
-  heavy: "Armures lourdes",
-  shield: "Boucliers",
-  simple: "Armes courantes",
-  martial: "Armes de guerre",
-  "darkvision-60": "Vision dans le noir (18 m)",
+  light: t("Armures légères"),
+  medium: t("Armures intermédiaires"),
+  heavy: t("Armures lourdes"),
+  shield: t("Boucliers"),
+  simple: t("Armes courantes"),
+  martial: t("Armes de guerre"),
+  "darkvision-60": t("Vision dans le noir (18 m)"),
 };
 
 /** Catégories dans lesquelles l'équipement de départ laisse choisir un objet. */
 export const EQUIPMENT_CATEGORY_NAMES: Record<string, string> = {
-  "simple-weapon": "arme courante",
-  "martial-weapon": "arme de guerre",
-  "simple-melee-weapon": "arme courante de corps à corps",
-  "martial-melee-weapon": "arme de guerre de corps à corps",
-  "arcane-focus": "focaliseur arcanique",
-  "druidic-focus": "focaliseur druidique",
-  "holy-symbol": "symbole sacré",
-  "musical-instrument": "instrument de musique",
+  "simple-weapon": t("arme courante"),
+  "martial-weapon": t("arme de guerre"),
+  "simple-melee-weapon": t("arme courante de corps à corps"),
+  "martial-melee-weapon": t("arme de guerre de corps à corps"),
+  "arcane-focus": t("focaliseur arcanique"),
+  "druidic-focus": t("focaliseur druidique"),
+  "holy-symbol": t("symbole sacré"),
+  "musical-instrument": t("instrument de musique"),
 };
 
 export const GRANT_KINDS: Record<string, string> = {
-  language: "Langues",
-  resistance: "Résistances",
-  immunity: "Immunités",
-  sense: "Sens",
+  language: t("Langues"),
+  resistance: t("Résistances"),
+  immunity: t("Immunités"),
+  sense: t("Sens"),
 };
 
 export const LANGUAGE_NAMES: Record<string, string> = {
-  common: "Commun",
-  dwarvish: "Nain",
-  elvish: "Elfique",
-  giant: "Géant",
-  gnomish: "Gnome",
-  goblin: "Gobelin",
-  halfling: "Halfelin",
-  orc: "Orc",
-  abyssal: "Abyssal",
-  celestial: "Céleste",
-  draconic: "Draconique",
-  "deep-speech": "Profond",
-  infernal: "Infernal",
-  primordial: "Primordial",
-  sylvan: "Sylvestre",
-  undercommon: "Commun des profondeurs",
+  common: t("Commun"),
+  dwarvish: t("Nain"),
+  elvish: t("Elfique"),
+  giant: t("Géant"),
+  gnomish: t("Gnome"),
+  goblin: t("Gobelin"),
+  halfling: t("Halfelin"),
+  orc: t("Orc"),
+  abyssal: t("Abyssal"),
+  celestial: t("Céleste"),
+  draconic: t("Draconique"),
+  "deep-speech": t("Profond"),
+  infernal: t("Infernal"),
+  primordial: t("Primordial"),
+  sylvan: t("Sylvestre"),
+  undercommon: t("Commun des profondeurs"),
 };
 
 /** Noms des ressources du SRD, à défaut d'un nom porté par le contenu. */
 export const RESOURCE_NAMES: Record<string, string> = {
-  rage: "Rage",
-  "bardic-inspiration": "Inspiration bardique",
-  "channel-divinity": "Conduit divin",
-  "wild-shape": "Forme sauvage",
-  "second-wind": "Second souffle",
-  "action-surge": "Fougue",
-  indomitable: "Indomptable",
-  ki: "Ki",
-  "divine-sense": "Sens divin",
-  "lay-on-hands": "Imposition des mains",
-  "sorcery-points": "Points de sorcellerie",
-  "arcane-recovery": "Restauration arcanique",
-  "breath-weapon": "Souffle",
-  "relentless-endurance": "Endurance implacable",
+  rage: t("Rage"),
+  "bardic-inspiration": t("Inspiration bardique"),
+  "channel-divinity": t("Conduit divin"),
+  "wild-shape": t("Forme sauvage"),
+  "second-wind": t("Second souffle"),
+  "action-surge": t("Fougue"),
+  indomitable: t("Indomptable"),
+  ki: t("Ki"),
+  "divine-sense": t("Sens divin"),
+  "lay-on-hands": t("Imposition des mains"),
+  "sorcery-points": t("Points de sorcellerie"),
+  "arcane-recovery": t("Restauration arcanique"),
+  "breath-weapon": t("Souffle"),
+  "relentless-endurance": t("Endurance implacable"),
 };
 
 /** Met en forme un identifiant sans traduction : `thieves-tools` devient « Thieves tools ». */

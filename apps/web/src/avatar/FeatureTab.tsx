@@ -7,6 +7,7 @@ import { useState } from "react";
 import { localize } from "../i18n.ts";
 import { Button, CommitInput, CommitTextArea, cx, SectionTitle } from "../ui.tsx";
 import { useAvatarSheet } from "./context.ts";
+import { t } from "../translate.ts";
 
 /** Un compteur de particularité : des cases à cocher, de gauche à droite. */
 function Box({ id }: { id: string }) {
@@ -16,7 +17,7 @@ function Box({ id }: { id: string }) {
   return (
     <li className="flex flex-wrap items-center gap-2 py-1">
       <CommitInput
-        aria-label="Libellé du compteur"
+        aria-label={t("Libellé du compteur")}
         className="min-w-0 flex-1 py-0"
         value={box.label}
         onCommit={(label) => dispatch({ type: "updateFeatureBox", id, changes: { label } })}
@@ -28,7 +29,12 @@ function Box({ id }: { id: string }) {
             <button
               key={index}
               type="button"
-              aria-label={`${box.label} ${index + 1} sur ${box.max} : ${marked ? "cochée" : "libre"}`}
+              aria-label={t("{0} {1} sur {2} : {3}", [
+                box.label,
+                index + 1,
+                box.max,
+                marked ? t("cochée") : t("libre"),
+              ])}
               onClick={() =>
                 dispatch({
                   type: "updateFeatureBox",
@@ -47,7 +53,7 @@ function Box({ id }: { id: string }) {
       <Button
         variant="ghost"
         className="px-1 py-0 text-xs"
-        aria-label={`Une case de moins pour ${box.label}`}
+        aria-label={t("Une case de moins pour {0}", [box.label])}
         disabled={box.max <= 1}
         onClick={() => dispatch({ type: "updateFeatureBox", id, changes: { max: box.max - 1 } })}
       >
@@ -56,7 +62,7 @@ function Box({ id }: { id: string }) {
       <Button
         variant="ghost"
         className="px-1 py-0 text-xs"
-        aria-label={`Une case de plus pour ${box.label}`}
+        aria-label={t("Une case de plus pour {0}", [box.label])}
         disabled={box.max >= 20}
         onClick={() => dispatch({ type: "updateFeatureBox", id, changes: { max: box.max + 1 } })}
       >
@@ -65,10 +71,10 @@ function Box({ id }: { id: string }) {
       <Button
         variant="ghost"
         className="py-0 text-xs"
-        aria-label={`Retirer ${box.label}`}
+        aria-label={t("Retirer {0}", [box.label])}
         onClick={() => dispatch({ type: "removeFeatureBox", id })}
       >
-        Retirer
+        {t("Retirer")}
       </Button>
     </li>
   );
@@ -80,27 +86,29 @@ export function FeatureTab() {
   const feature = sheet.playbook?.feature;
   return (
     <>
-      <SectionTitle>{feature ? localize(feature.name) : "Particularité du livret"}</SectionTitle>
+      <SectionTitle>{feature ? localize(feature.name) : t("Particularité du livret")}</SectionTitle>
       {feature?.description ? (
         <p className="text-sm whitespace-pre-line text-neutral-700">
           {localize(feature.description)}
         </p>
       ) : (
         <p className="text-sm text-neutral-500">
-          {feature ? "Le livret ne décrit pas sa particularité." : "Choisissez d'abord un livret."}
+          {feature
+            ? t("Le livret ne décrit pas sa particularité.")
+            : t("Choisissez d'abord un livret.")}
         </p>
       )}
 
-      <SectionTitle>Notes</SectionTitle>
+      <SectionTitle>{t("Notes")}</SectionTitle>
       <CommitTextArea
-        aria-label="Notes de la particularité"
+        aria-label={t("Notes de la particularité")}
         rows={5}
-        placeholder="Votre point de repère, vos engagements, ce que demande votre livret…"
+        placeholder={t("Votre point de repère, vos engagements, ce que demande votre livret…")}
         value={character.feature.notes}
         onCommit={(value) => dispatch({ type: "setFeatureNotes", value })}
       />
 
-      <SectionTitle>Cases et compteurs</SectionTitle>
+      <SectionTitle>{t("Cases et compteurs")}</SectionTitle>
       {character.feature.boxes.length > 0 && (
         <ul className="text-sm">
           {character.feature.boxes.map((box) => (
@@ -121,14 +129,14 @@ export function FeatureTab() {
         }}
       >
         <input
-          aria-label="Nom du nouveau compteur"
-          placeholder="Nom d'un compteur (3 cases, ajustables)"
+          aria-label={t("Nom du nouveau compteur")}
+          placeholder={t("Nom d'un compteur (3 cases, ajustables)")}
           value={label}
           onChange={(event) => setLabel(event.target.value)}
           className="min-w-0 flex-1 rounded-md border border-neutral-300 px-2 py-1 text-sm"
         />
         <Button type="submit" disabled={!label.trim()}>
-          Ajouter
+          {t("Ajouter")}
         </Button>
       </form>
     </>

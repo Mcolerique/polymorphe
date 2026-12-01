@@ -19,6 +19,7 @@ import {
   StartingEquipmentSummary,
   type ItemOption,
 } from "./StartingEquipmentEditor.tsx";
+import { t } from "../translate.ts";
 
 export type FeatData = EntryOf<"feat">["data"];
 export type BackgroundData = EntryOf<"background">["data"];
@@ -34,15 +35,15 @@ export function blankBackground(): BackgroundData {
     features: [
       {
         id: "proficiencies",
-        name: frenchText("Maîtrises"),
-        description: frenchText("Deux compétences, et des outils ou des langues."),
+        name: frenchText(t("Maîtrises")),
+        description: frenchText(t("Deux compétences, et des outils ou des langues.")),
         level: 1,
         effects: [],
         choices: [],
       },
       {
         id: "feature",
-        name: frenchText("Aptitude"),
+        name: frenchText(t("Aptitude")),
         level: 1,
         effects: [],
         choices: [],
@@ -61,8 +62,8 @@ function Description({
 }) {
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <span className="text-neutral-600">Description</span>
-      <TextArea label="Description" value={value} onChange={onChange} />
+      <span className="text-neutral-600">{t("Description")}</span>
+      <TextArea label={t("Description")} value={value} onChange={onChange} />
     </div>
   );
 }
@@ -73,18 +74,19 @@ export function FeatEditor({ data, onChange }: { data: FeatData; onChange(data: 
     <div className="flex flex-col gap-3">
       <Description value={data.description} onChange={(description) => set({ description })} />
       <PrerequisitesField
-        label="Prérequis"
+        label={t("Prérequis")}
         value={data.prerequisites}
         onChange={(prerequisites) => set({ prerequisites })}
       />
-      <p className="text-sm font-medium">Capacités du don</p>
+      <p className="text-sm font-medium">{t("Capacités du don")}</p>
       <p className="text-xs text-neutral-500">
-        Ce que le don change sur la fiche (caractéristique augmentée, maîtrise, ressource…). Un don
-        purement descriptif peut n'en avoir aucun : sa description s'affiche sur la fiche.
+        {t(
+          "Ce que le don change sur la fiche (caractéristique augmentée, maîtrise, ressource…). Un don purement descriptif peut n'en avoir aucun : sa description s'affiche sur la fiche.",
+        )}
       </p>
       <FeaturesEditor
         features={data.features}
-        levelLabel="Dès le niveau"
+        levelLabel={t("Dès le niveau")}
         onChange={(features) => set({ features })}
       />
     </div>
@@ -105,20 +107,21 @@ export function BackgroundEditor({
   return (
     <div className="flex flex-col gap-3">
       <Description value={data.description} onChange={(description) => set({ description })} />
-      <p className="text-sm font-medium">Équipement de départ</p>
+      <p className="text-sm font-medium">{t("Équipement de départ")}</p>
       <StartingEquipmentEditor
         value={data.startingEquipment}
         onChange={(startingEquipment) => set({ startingEquipment })}
         items={items}
       />
-      <p className="text-sm font-medium">Capacités de l'historique</p>
+      <p className="text-sm font-medium">{t("Capacités de l'historique")}</p>
       <p className="text-xs text-neutral-500">
-        Les maîtrises se donnent par des effets (compétences imposées) ou par des choix (langues au
-        choix) ; l'aptitude propre à l'historique n'a souvent qu'une description.
+        {t(
+          "Les maîtrises se donnent par des effets (compétences imposées) ou par des choix (langues au choix) ; l'aptitude propre à l'historique n'a souvent qu'une description.",
+        )}
       </p>
       <FeaturesEditor
         features={data.features}
-        levelLabel="Dès le niveau"
+        levelLabel={t("Dès le niveau")}
         onChange={(features) => set({ features })}
       />
     </div>
@@ -129,7 +132,7 @@ export function BackgroundEditor({
 export function featProblems(data: FeatData): string[] {
   return localize(data.description).trim() || data.features.length > 0
     ? []
-    : ["Décrivez ce que fait le don, ou ajoutez-lui une capacité."];
+    : [t("Décrivez ce que fait le don, ou ajoutez-lui une capacité.")];
 }
 
 /** Description, si elle existe. */
@@ -143,8 +146,8 @@ export function FeatDetails({ data }: { data: FeatData }) {
     <>
       <p className="text-sm text-neutral-600">
         {data.prerequisites.length > 0
-          ? `Prérequis : ${prerequisitesText(data.prerequisites)}`
-          : "Sans prérequis"}
+          ? t("Prérequis : {0}", [prerequisitesText(data.prerequisites)])
+          : t("Sans prérequis")}
       </p>
       <DescriptionText value={data.description} />
       <FeatureList features={data.features} />
