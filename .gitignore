@@ -22,3 +22,6 @@ docs/DEPLOY.md
 # Packs de contenu saisis à la main (tables des livres) : jamais versionnés,
 # importés depuis le workshop. Voir docs/PACKS.md.
 packs/
+
+# Consignes de travail locales (assistant de code), propres à chaque poste.
+CLAUDE.md
