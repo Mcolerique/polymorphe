@@ -19,6 +19,8 @@ import { Button, CommitInput, CommitNumber, SectionTitle, Select } from "../../u
 import { ChoiceList } from "../../sheet/choices.tsx";
 import { useSheet } from "../../sheet/context.ts";
 import { entryName } from "../../sheet/labels.ts";
+import { FeatureLine } from "../../sheet/FeatureLine.tsx";
+import { featureSummary } from "../../sheet/featureSummary.ts";
 import { classSpellcasting, SpellChoice } from "../../sheet/SpellChoice.tsx";
 import { ProficiencySummary } from "../../sheet/tabs/FeaturesTab.tsx";
 import { NotesTab } from "../../sheet/tabs/NotesTab.tsx";
@@ -75,28 +77,45 @@ function FeatureList({
   /** Préfixe du niveau (« Niveau ») ; absent, le niveau n'est pas affiché. */
   levelLabel?: string;
 }) {
+  const { find } = useSheet();
   if (features.length === 0) return null;
   return (
     <ul className="text-sm">
-      {features.map((feature) => (
-        <li key={feature.id} className="border-b border-neutral-100 py-1 last:border-b-0">
-          <details>
-            <summary className="cursor-pointer">
-              {levelLabel && (
-                <span className="text-xs text-neutral-500">
-                  {levelLabel} {feature.level} ·{" "}
-                </span>
-              )}
-              {localize(feature.name)}
-            </summary>
-            {feature.description && (
-              <p className="mt-1 pl-4 text-xs whitespace-pre-line text-neutral-600">
-                {localize(feature.description)}
-              </p>
+      {features.map((feature) => {
+        const title = (
+          <>
+            {levelLabel && (
+              <span className="text-xs text-neutral-500">
+                {levelLabel} {feature.level} ·{" "}
+              </span>
             )}
-          </details>
-        </li>
-      ))}
+            {localize(feature.name)}
+          </>
+        );
+        // Sans texte (contenu importé), on décrit les effets et les choix de la capacité.
+        const description = localize(feature.description);
+        const summary = description ? [] : featureSummary(feature, find);
+        return (
+          <li key={feature.id} className="border-b border-neutral-100 py-1 last:border-b-0">
+            {description || summary.length > 0 ? (
+              <details>
+                <summary className="cursor-pointer">{title}</summary>
+                <div className="mt-1 pl-4 text-xs whitespace-pre-line text-neutral-600">
+                  {description ||
+                    summary.map((line) => (
+                      <p key={line} className="mb-1 last:mb-0">
+                        {line}
+                      </p>
+                    ))}
+                </div>
+              </details>
+            ) : (
+              // Rien à déplier : la capacité n'a ni texte, ni effet, ni choix.
+              <span className="pl-4">{title}</span>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -556,19 +575,7 @@ export function ClassFeaturesStep({ classId }: { classId: string }) {
       <ul>
         {gained.map((feature) => (
           <li key={feature.id} className="border-b border-neutral-100 py-1 last:border-b-0">
-            <details>
-              <summary className="cursor-pointer">
-                {localize(feature.name)}{" "}
-                <span className="text-xs text-neutral-500">
-                  {entryName(find, feature.id.split("#")[0] ?? "")}
-                </span>
-              </summary>
-              {feature.description && (
-                <p className="mt-1 pl-4 text-xs whitespace-pre-line text-neutral-600">
-                  {localize(feature.description)}
-                </p>
-              )}
-            </details>
+            <FeatureLine feature={feature} />
           </li>
         ))}
       </ul>
