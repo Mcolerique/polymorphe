@@ -93,7 +93,7 @@ Avatar Legends).
 | API | Hono, Zod partagé avec le front ; le front appelle l'API par un petit client `fetch` typé à la main |
 | Base | PostgreSQL en production, PGlite (PostgreSQL embarqué) en développement et en test, Drizzle |
 | Authentification | Maison : scrypt (Node), sessions par cookie, inscription sur invitation |
-| Tests | Vitest, en priorité sur les moteurs de règles |
+| Tests | Vitest, en priorité sur les moteurs de règles ; Playwright pour les parcours de bout en bout (`e2e/`) |
 | Déploiement | docker-compose : app (API + front compilé), Postgres, Caddy (HTTPS) ; export `pg_dump` emporté par la sauvegarde restic du serveur |
 
 ## Contenu et workshop

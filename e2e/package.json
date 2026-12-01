@@ -1,0 +1,15 @@
+{
+  "name": "@polymorphe/e2e",
+  "private": true,
+  "type": "module",
+  "description": "Tests de bout en bout : l'application réelle dans un navigateur",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6",
+    "typescript": "^6.0.3"
+  }
+}
