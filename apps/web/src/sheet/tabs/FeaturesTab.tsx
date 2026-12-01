@@ -1,13 +1,7 @@
-import {
-  CATEGORY_NAMES,
-  DAMAGE_TYPES,
-  GRANT_KINDS,
-  humanize,
-  LANGUAGE_NAMES,
-  localize,
-} from "../../i18n.ts";
+import { CATEGORY_NAMES, DAMAGE_TYPES, GRANT_KINDS, humanize, LANGUAGE_NAMES } from "../../i18n.ts";
 import { SectionTitle } from "../../ui.tsx";
 import { useSheet } from "../context.ts";
+import { FeatureLine } from "../FeatureLine.tsx";
 import { entryName } from "../labels.ts";
 import { t } from "../../translate.ts";
 
@@ -61,7 +55,7 @@ export function ProficiencySummary() {
 
 /** Onglet des capacités : traits, aptitudes, maîtrises et octrois divers. */
 export function FeaturesTab() {
-  const { sheet, find } = useSheet();
+  const { sheet } = useSheet();
 
   return (
     <div>
@@ -76,26 +70,7 @@ export function FeaturesTab() {
       <ul className="text-sm">
         {sheet.features.map((feature) => (
           <li key={feature.id} className="border-b border-neutral-100 py-1 last:border-b-0">
-            {feature.description ? (
-              <details>
-                <summary className="cursor-pointer">
-                  {localize(feature.name)}{" "}
-                  <span className="text-xs text-neutral-500">
-                    {entryName(find, feature.id.split("#")[0] ?? "")}
-                  </span>
-                </summary>
-                <p className="mt-1 pl-4 text-xs whitespace-pre-line text-neutral-600">
-                  {localize(feature.description)}
-                </p>
-              </details>
-            ) : (
-              <span>
-                {localize(feature.name)}{" "}
-                <span className="text-xs text-neutral-500">
-                  {entryName(find, feature.id.split("#")[0] ?? "")}
-                </span>
-              </span>
-            )}
+            <FeatureLine feature={feature} />
           </li>
         ))}
       </ul>
