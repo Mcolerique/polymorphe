@@ -23,6 +23,11 @@ L'architecture et les décisions de conception sont dans
 ## Code
 
 - Le code est commenté.
+- Tout texte affiché passe par `t("…")` (français dans le code, traduction
+  anglaise dans `apps/web/src/locales/en.ts`) : le test `translate.test.ts`
+  échoue tant qu'une traduction manque. Une phrase reste entière dans un seul
+  `t()`, avec ses valeurs en repères (`t("Niveau {0}", [level])`), jamais
+  découpée en morceaux.
 
 ## Pipeline
 
