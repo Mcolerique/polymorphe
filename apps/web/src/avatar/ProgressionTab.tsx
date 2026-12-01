@@ -16,16 +16,17 @@ import { localize } from "../i18n.ts";
 import { Button, cx, SectionTitle, Select } from "../ui.tsx";
 import { useAvatarSheet } from "./context.ts";
 import { ADVANCEMENT_NAMES, GROWTH_QUESTIONS, STAT_NAMES } from "./labels.ts";
+import { t } from "../translate.ts";
 
 /** Phrase lisible pour un écart aux règles de création. */
-function problemText(problem: CreationProblem): string {
+export function problemText(problem: CreationProblem): string {
   switch (problem.code) {
     case "no-playbook":
-      return "Aucun livret choisi.";
+      return t("Aucun livret choisi.");
     case "no-stat-boost":
-      return "Le +1 de création n'est pas attribué.";
+      return t("Le +1 de création n'est pas attribué.");
     case "moves":
-      return `${problem.chosen} manœuvre(s) de livret choisie(s) sur ${problem.expected}.`;
+      return t("{0} manœuvre(s) de livret choisie(s) sur {1}.", [problem.chosen, problem.expected]);
   }
 }
 
@@ -49,16 +50,16 @@ function AdvancementPicker({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select
-        aria-label="Évolution"
-        placeholder="Choisir une évolution…"
+        aria-label={t("Évolution")}
+        placeholder={t("Choisir une évolution…")}
         value={kind}
         onChange={(value) => setKind(value as Advancement | "")}
         options={options.map((value) => ({ value, label: ADVANCEMENT_NAMES[value] }))}
       />
       {kind === "stat" && (
         <Select
-          aria-label="Caractéristique augmentée"
-          placeholder="Laquelle ?"
+          aria-label={t("Caractéristique augmentée")}
+          placeholder={t("Laquelle ?")}
           value={stat}
           onChange={(value) => setStat(value as Stat | "")}
           options={STATS.map((value) => ({ value, label: STAT_NAMES[value] }))}
@@ -89,7 +90,9 @@ export function ProgressionTab() {
 
   return (
     <>
-      <SectionTitle aside={`${marked} / ${GROWTH_PER_ADVANCEMENT}`}>Progression</SectionTitle>
+      <SectionTitle aside={`${marked} / ${GROWTH_PER_ADVANCEMENT}`}>
+        {t("Progression")}
+      </SectionTitle>
       <div className="flex gap-1">
         {Array.from({ length: GROWTH_PER_ADVANCEMENT }, (_, index) => {
           const checked = index < marked;
@@ -97,7 +100,11 @@ export function ProgressionTab() {
             <button
               key={index}
               type="button"
-              aria-label={`Progression ${index + 1} sur ${GROWTH_PER_ADVANCEMENT} : ${checked ? "cochée" : "libre"}`}
+              aria-label={t("Progression {0} sur {1} : {2}", [
+                index + 1,
+                GROWTH_PER_ADVANCEMENT,
+                checked ? t("cochée") : t("libre"),
+              ])}
               onClick={() => dispatch({ type: "setGrowth", value: checked ? index : index + 1 })}
               className={cx(
                 "h-7 flex-1 rounded border-2",
@@ -109,7 +116,7 @@ export function ProgressionTab() {
       </div>
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer text-neutral-600">
-          Questions de fin de séance (une case par « oui »)
+          {t("Questions de fin de séance (une case par « oui »)")}
         </summary>
         <ul className="mt-1 list-disc pl-5 text-neutral-700">
           {GROWTH_QUESTIONS.map((question) => (
@@ -120,37 +127,40 @@ export function ProgressionTab() {
       </details>
       {sheet.growth.advancementReady && (
         <div className="mt-3 rounded-lg bg-green-50 p-3 text-sm">
-          <p className="mb-2 text-green-900">Quatre cases cochées : choisissez une évolution.</p>
+          <p className="mb-2 text-green-900">
+            {t("Quatre cases cochées : choisissez une évolution.")}
+          </p>
           <AdvancementPicker
-            label="Prendre"
+            label={t("Prendre")}
             onPick={(kind, stat) =>
               dispatch({ type: "takeAdvancement", kind, ...(stat && { stat }) })
             }
           />
           <p className="mt-1 text-xs text-green-900">
-            Pour une manœuvre, choisissez-la ensuite dans l'onglet Manœuvres ; pour le centre,
-            décalez-le sous la jauge d'équilibre.
+            {t(
+              "Pour une manœuvre, choisissez-la ensuite dans l'onglet Manœuvres ; pour le centre, décalez-le sous la jauge d'équilibre.",
+            )}
           </p>
         </div>
       )}
 
-      <SectionTitle>Évolutions prises</SectionTitle>
+      <SectionTitle>{t("Évolutions prises")}</SectionTitle>
       {character.advancements.length === 0 ? (
-        <p className="text-sm text-neutral-500">Aucune pour l'instant.</p>
+        <p className="text-sm text-neutral-500">{t("Aucune pour l'instant.")}</p>
       ) : (
         <ul className="text-sm">
           {character.advancements.map((advancement, index) => (
             <li key={index} className="flex items-center justify-between gap-2 py-0.5">
               <span>
                 {ADVANCEMENT_NAMES[advancement.kind]}
-                {advancement.stat && ` : ${STAT_NAMES[advancement.stat]}`}
+                {advancement.stat && t(" : {0}", [STAT_NAMES[advancement.stat]])}
               </span>
               <Button
                 variant="ghost"
                 className="py-0 text-xs"
                 onClick={() => dispatch({ type: "removeAdvancement", index })}
               >
-                Retirer
+                {t("Retirer")}
               </Button>
             </li>
           ))}
@@ -158,11 +168,11 @@ export function ProgressionTab() {
       )}
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer text-neutral-600">
-          Ajouter une évolution déjà prise (personnage existant)
+          {t("Ajouter une évolution déjà prise (personnage existant)")}
         </summary>
         <div className="mt-2">
           <AdvancementPicker
-            label="Ajouter"
+            label={t("Ajouter")}
             onPick={(kind, stat) =>
               dispatch({ type: "addAdvancement", kind, ...(stat && { stat }) })
             }
@@ -170,37 +180,39 @@ export function ProgressionTab() {
         </div>
       </details>
 
-      <SectionTitle>Moment d'équilibre</SectionTitle>
+      <SectionTitle>{t("Moment d'équilibre")}</SectionTitle>
       {moment && <p className="text-sm whitespace-pre-line text-neutral-700">{localize(moment)}</p>}
       <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
         {sheet.moment.available ? (
           <>
-            <span className="text-green-800">Débloqué.</span>
+            <span className="text-green-800">{t("Débloqué.")}</span>
             <Button
               disabled={!sheet.moment.usable}
               title={
                 sheet.moment.usable
                   ? undefined
-                  : "Utilisable seulement quand l'équilibre est au centre"
+                  : t("Utilisable seulement quand l'équilibre est au centre")
               }
               onClick={() => dispatch({ type: "useMoment" })}
             >
-              Utiliser le moment d'équilibre
+              {t("Utiliser le moment d'équilibre")}
             </Button>
             {!sheet.moment.usable && (
-              <span className="text-xs text-neutral-500">L'équilibre doit être au centre.</span>
+              <span className="text-xs text-neutral-500">
+                {t("L'équilibre doit être au centre.")}
+              </span>
             )}
           </>
         ) : (
           <span className="text-neutral-500">
-            Pas débloqué : c'est une évolution (on peut la reprendre après l'avoir utilisé).
+            {t("Pas débloqué : c'est une évolution (on peut la reprendre après l'avoir utilisé).")}
           </span>
         )}
       </p>
 
-      <SectionTitle>Création</SectionTitle>
+      <SectionTitle>{t("Création")}</SectionTitle>
       {sheet.creation.problems.length === 0 ? (
-        <p className="text-sm text-green-700">Tout est en place.</p>
+        <p className="text-sm text-green-700">{t("Tout est en place.")}</p>
       ) : (
         <ul className="list-disc pl-5 text-sm text-amber-800">
           {sheet.creation.problems.map((problem, index) => (
@@ -210,7 +222,7 @@ export function ProgressionTab() {
       )}
       {sheet.warnings.some((warning) => warning.code === "stat-max") && (
         <p className="mt-1 text-sm text-amber-800">
-          Une caractéristique dépasse son maximum (+2 par les évolutions, +3 en tout).
+          {t("Une caractéristique dépasse son maximum (+2 par les évolutions, +3 en tout).")}
         </p>
       )}
     </>

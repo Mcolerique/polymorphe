@@ -6,7 +6,7 @@
  * caractéristiques et les malus sont recalculés par `compute`.
  */
 import { z } from "zod";
-import { refSchema } from "@polymorphe/core";
+import { portraitSchema, refSchema } from "@polymorphe/core";
 import {
   ADVANCEMENTS,
   BACKGROUNDS,
@@ -38,7 +38,8 @@ export const characterSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   identity: z.object({
     name: z.string(),
-    portrait: z.string().optional(),
+    /** Image du personnage, intégrée à la fiche (voir `portraitSchema`). */
+    portrait: portraitSchema.optional(),
     look: z.string(),
     hometown: z.string(),
     demeanor: z.string(),

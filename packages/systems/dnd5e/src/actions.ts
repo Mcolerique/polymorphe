@@ -31,7 +31,7 @@ export type Dnd5eAction =
   // ── Identité et bases ──
   | {
       type: "setIdentity";
-      field: "name" | "portrait" | "description" | "backstory" | "notes";
+      field: keyof Dnd5eCharacter["identity"];
       value: string;
     }
   | { type: "setAbility"; ability: Ability; score: number }
@@ -44,8 +44,9 @@ export type Dnd5eAction =
   | { type: "addLevel"; class: Ref; hp: LevelEntry["hp"] }
   /**
    * Montée de niveau complète, en une seule étape d'historique : le niveau,
-   * sa sous-classe éventuelle et les réponses à ses choix. Les PV actuels
-   * augmentent d'autant que le maximum.
+   * sa sous-classe éventuelle, les réponses à ses choix, les sorts appris et,
+   * au premier niveau, l'équipement de départ. Les PV actuels augmentent
+   * d'autant que le maximum.
    */
   | {
       type: "levelUp";
@@ -53,6 +54,8 @@ export type Dnd5eAction =
       hp: LevelEntry["hp"];
       subclass?: Ref;
       choices: Record<string, string[]>;
+      spells?: SpellEntry[];
+      equipment?: StartingEquipmentPick;
     }
   | { type: "removeLastLevel" }
   | { type: "setLevelHp"; index: number; hp: LevelEntry["hp"] }
@@ -60,6 +63,9 @@ export type Dnd5eAction =
   | { type: "setSubclass"; levelIndex: number; ref: Ref | null }
   // ── Inventaire ──
   | { type: "addItem"; instanceId: string; ref: Ref; quantity?: number }
+  | { type: "setInventoryNotes"; value: string }
+  /** Ajoute un équipement de départ choisi : ses objets et son or. */
+  | { type: "addStartingEquipment"; equipment: StartingEquipmentPick }
   | { type: "removeItem"; instanceId: string }
   | {
       type: "updateItem";
@@ -90,6 +96,11 @@ export type Dnd5eAction =
   /** Soigne sans dépasser le maximum. */
   | { type: "heal"; amount: number }
   | { type: "setTempHp"; amount: number }
+  /**
+   * Fixe les PV actuels, au plus le maximum. Ils peuvent descendre sous 0 :
+   * certaines tables jouent la mort à un seuil négatif.
+   */
+  | { type: "setHp"; value: number }
   | { type: "setDeathSaves"; successes: number; failures: number }
   // ── Ressources de partie ──
   | { type: "spendSpellSlot"; level: number }
@@ -108,11 +119,36 @@ export type Dnd5eAction =
   | { type: "addSpell"; spell: SpellEntry }
   | { type: "removeSpell"; index: number }
   | { type: "setSpellPrepared"; index: number; prepared: boolean }
+  | { type: "setSpellSource"; index: number; source: SpellEntry["source"] }
   // ── Ajustements manuels ──
   | { type: "addCustomEffect"; label: string; effect: Effect }
   | { type: "removeCustomEffect"; index: number }
   /** `null` retire la valeur forcée et rend la main au calcul. */
   | { type: "setOverride"; target: string; value: number | null };
+
+/**
+ * Équipement de départ une fois les choix faits : des objets précis, chacun
+ * avec l'identifiant de son exemplaire, et de l'or.
+ */
+export type StartingEquipmentPick = {
+  items: { instanceId: string; ref: Ref; quantity: number }[];
+  gold: number;
+};
+
+/** Range un équipement de départ choisi dans l'inventaire et la bourse. */
+function addEquipment(draft: Dnd5eCharacter, equipment: StartingEquipmentPick): void {
+  for (const item of equipment.items) {
+    if (draft.inventory.some((owned) => owned.instanceId === item.instanceId)) continue;
+    draft.inventory.push({
+      instanceId: item.instanceId,
+      ref: item.ref,
+      quantity: clamp(item.quantity, 1, Number.MAX_SAFE_INTEGER),
+      equipped: false,
+      attuned: false,
+    });
+  }
+  draft.currency.gp += clamp(equipment.gold, 0, Number.MAX_SAFE_INTEGER);
+}
 
 /** Borne un entier entre un minimum et un maximum. */
 function clamp(value: number, min: number, max: number): number {
@@ -189,6 +225,13 @@ export function reduce(
           choices: action.choices,
           ...(action.subclass ? { subclass: action.subclass } : {}),
         });
+        // Un sort déjà connu n'est pas ajouté une seconde fois.
+        for (const spell of action.spells ?? []) {
+          if (!draft.spells.some((known) => known.spellRef.id === spell.spellRef.id)) {
+            draft.spells.push(spell);
+          }
+        }
+        if (action.equipment) addEquipment(draft, action.equipment);
         // Le calcul se fait sur l'état final, hors du brouillon d'Immer.
         const after = compute(current(draft), content);
         const gained = after.hpMax.total - sheet().hpMax.total;
@@ -215,6 +258,14 @@ export function reduce(
         if (action.ref) level.subclass = action.ref;
         break;
       }
+
+      case "setInventoryNotes":
+        draft.inventoryNotes = action.value;
+        break;
+
+      case "addStartingEquipment":
+        addEquipment(draft, action.equipment);
+        break;
 
       case "addItem":
         if (draft.inventory.some((item) => item.instanceId === action.instanceId)) break;
@@ -331,6 +382,14 @@ export function reduce(
         state.hp.temp = clamp(action.amount, 0, Number.MAX_SAFE_INTEGER);
         break;
 
+      case "setHp": {
+        const value = Math.min(Math.trunc(action.value), Math.max(sheet().hpMax.total, 0));
+        // Revenir au-dessus de 0 PV met fin aux jets de sauvegarde contre la mort.
+        if (state.hp.current <= 0 && value > 0) state.deathSaves = { successes: 0, failures: 0 };
+        state.hp.current = value;
+        break;
+      }
+
       case "setDeathSaves":
         state.deathSaves = {
           successes: clamp(action.successes, 0, 3),
@@ -427,6 +486,12 @@ export function reduce(
       case "setSpellPrepared": {
         const spell = draft.spells[action.index];
         if (spell) spell.prepared = action.prepared;
+        break;
+      }
+
+      case "setSpellSource": {
+        const spell = draft.spells[action.index];
+        if (spell) spell.source = action.source;
         break;
       }
 

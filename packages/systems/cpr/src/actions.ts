@@ -75,6 +75,7 @@ export type CprAction =
   | { type: "ablateArmor"; instanceId: string; amount?: number }
   | { type: "repairArmor"; instanceId: string }
   | { type: "setEurobucks"; amount: number }
+  | { type: "setInventoryNotes"; value: string }
   // ── Cyberimplants ──
   /** Pose un implant ; `humanityLoss` est la valeur fixe ou le résultat du jet. */
   | {
@@ -306,6 +307,10 @@ export function reduce(
 
       case "setEurobucks":
         draft.eurobucks = Math.max(0, Math.round(action.amount));
+        break;
+
+      case "setInventoryNotes":
+        draft.inventoryNotes = action.value;
         break;
 
       case "installCyberware":

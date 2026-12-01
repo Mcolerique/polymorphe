@@ -270,7 +270,17 @@ const bard = { id: "class:bard", revision: 1 };
 /** Le personnage, tel qu'il serait stocké. */
 export const fun: Dnd5eCharacter = characterSchema.parse({
   schemaVersion: 1,
-  identity: { name: "Fun", description: "", backstory: "", notes: "" },
+  identity: {
+    name: "Fun",
+    description: "",
+    backstory: "",
+    notes: "",
+    alignment: "",
+    traits: "",
+    ideals: "",
+    bonds: "",
+    flaws: "",
+  },
   // Scores de base : la race et le niveau 4 de barde les amènent à ceux de la fiche.
   abilities: { str: 10, dex: 13, con: 14, int: 12, wis: 8, cha: 14 },
   race: {

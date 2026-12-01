@@ -5,6 +5,8 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "../api.ts";
 import { Button, Card } from "../ui.tsx";
+import { LanguageSwitch } from "../LanguageSwitch.tsx";
+import { t } from "../translate.ts";
 
 export function Field({
   label,
@@ -67,7 +69,7 @@ export function AccountForm({
       setError(
         cause instanceof ApiError
           ? cause.message
-          : "Le serveur ne répond pas. Réessayez plus tard.",
+          : t("Le serveur ne répond pas. Réessayez plus tard."),
       );
     } finally {
       setBusy(false);
@@ -76,6 +78,8 @@ export function AccountForm({
 
   return (
     <main className="mx-auto max-w-sm p-6 pt-16">
+      {/* Les pages publiques n'ont pas de barre de navigation : la langue se choisit ici. */}
+      <LanguageSwitch className="fixed top-3 right-4" />
       <Card className="p-5">
         <h1 className="mb-1 text-xl font-bold">{title}</h1>
         {intro && <div className="mb-4 text-sm text-neutral-600">{intro}</div>}
@@ -87,7 +91,7 @@ export function AccountForm({
             </p>
           )}
           <Button variant="primary" type="submit" disabled={busy} className="py-1.5">
-            {busy ? "Un instant…" : submitLabel}
+            {busy ? t("Un instant…") : submitLabel}
           </Button>
         </form>
       </Card>

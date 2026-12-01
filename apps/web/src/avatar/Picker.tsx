@@ -7,6 +7,7 @@ import type { AvatarContentEntry } from "@polymorphe/avatar";
 import { localize } from "../i18n.ts";
 import { Button } from "../ui.tsx";
 import { useAvatarSheet } from "./context.ts";
+import { t } from "../translate.ts";
 
 /** Nombre de résultats affichés : au-delà, il faut préciser la recherche. */
 const MAX_RESULTS = 30;
@@ -22,7 +23,7 @@ function normalize(text: string): string {
 export function Picker<Type extends AvatarContentEntry["type"]>({
   types,
   placeholder,
-  action = "Ajouter",
+  action = t("Ajouter"),
   detail,
   onPick,
 }: {
@@ -54,7 +55,7 @@ export function Picker<Type extends AvatarContentEntry["type"]>({
   if (candidates.length === 0) {
     return (
       <p className="text-xs text-neutral-500">
-        Rien de disponible pour l'instant : ce contenu se crée dans le workshop.
+        {t("Rien de disponible pour l'instant : ce contenu se crée dans le workshop.")}
       </p>
     );
   }
@@ -85,10 +86,12 @@ export function Picker<Type extends AvatarContentEntry["type"]>({
         </ul>
       )}
       {words.length > 0 && matches.length === 0 && (
-        <p className="mt-1 text-xs text-neutral-500">Rien ne correspond.</p>
+        <p className="mt-1 text-xs text-neutral-500">{t("Rien ne correspond.")}</p>
       )}
       {shown.length > MAX_RESULTS && (
-        <p className="mt-1 text-xs text-neutral-500">Précisez la recherche pour voir la suite.</p>
+        <p className="mt-1 text-xs text-neutral-500">
+          {t("Précisez la recherche pour voir la suite.")}
+        </p>
       )}
     </div>
   );

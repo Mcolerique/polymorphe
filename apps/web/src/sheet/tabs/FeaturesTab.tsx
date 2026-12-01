@@ -1,17 +1,13 @@
-import {
-  CATEGORY_NAMES,
-  DAMAGE_TYPES,
-  GRANT_KINDS,
-  humanize,
-  LANGUAGE_NAMES,
-  localize,
-} from "../../i18n.ts";
+import { CATEGORY_NAMES, DAMAGE_TYPES, GRANT_KINDS, humanize, LANGUAGE_NAMES } from "../../i18n.ts";
 import { SectionTitle } from "../../ui.tsx";
 import { useSheet } from "../context.ts";
+import { FeatureLine } from "../FeatureLine.tsx";
+import { mergeChosenOptions } from "../featureSummary.ts";
 import { entryName } from "../labels.ts";
+import { t } from "../../translate.ts";
 
-/** Onglet des capacités : traits, aptitudes, maîtrises et octrois divers. */
-export function FeaturesTab() {
+/** Maîtrises d'armures, d'armes et d'outils, langues et autres octrois. */
+export function ProficiencySummary() {
   const { sheet, find } = useSheet();
 
   // Octrois regroupés par famille : langues, résistances, sens.
@@ -31,9 +27,9 @@ export function FeaturesTab() {
       return CATEGORY_NAMES[value] ?? humanize(value);
     });
   const proficiencies = [
-    { label: "Armures", values: named("item", sheet.proficiencies.armor) },
-    { label: "Armes", values: named("item", sheet.proficiencies.weapons) },
-    { label: "Outils", values: named("item", sheet.proficiencies.tools) },
+    { label: t("Armures"), values: named("item", sheet.proficiencies.armor) },
+    { label: t("Armes"), values: named("item", sheet.proficiencies.weapons) },
+    { label: t("Outils"), values: named("item", sheet.proficiencies.tools) },
     ...[...grants].map(([kind, values]) => ({
       label: GRANT_KINDS[kind] ?? humanize(kind),
       values,
@@ -41,10 +37,10 @@ export function FeaturesTab() {
   ].filter((group) => group.values.length > 0);
 
   return (
-    <div>
-      <SectionTitle>Maîtrises et langues</SectionTitle>
+    <>
+      <SectionTitle>{t("Maîtrises et langues")}</SectionTitle>
       {proficiencies.length === 0 && (
-        <p className="text-sm text-neutral-500">Aucune pour l'instant.</p>
+        <p className="text-sm text-neutral-500">{t("Aucune pour l'instant.")}</p>
       )}
       <dl className="text-sm">
         {proficiencies.map((group) => (
@@ -54,36 +50,28 @@ export function FeaturesTab() {
           </div>
         ))}
       </dl>
+    </>
+  );
+}
 
-      <SectionTitle>Capacités et traits</SectionTitle>
+/** Onglet des capacités : traits, aptitudes, maîtrises et octrois divers. */
+export function FeaturesTab() {
+  const { sheet } = useSheet();
+
+  return (
+    <div>
+      <ProficiencySummary />
+
+      <SectionTitle>{t("Capacités et traits")}</SectionTitle>
       {sheet.features.length === 0 && (
         <p className="text-sm text-neutral-500">
-          Les capacités apparaîtront ici une fois la race et la classe choisies.
+          {t("Les capacités apparaîtront ici une fois la race et la classe choisies.")}
         </p>
       )}
       <ul className="text-sm">
-        {sheet.features.map((feature) => (
+        {mergeChosenOptions(sheet.features).map((feature) => (
           <li key={feature.id} className="border-b border-neutral-100 py-1 last:border-b-0">
-            {feature.description ? (
-              <details>
-                <summary className="cursor-pointer">
-                  {localize(feature.name)}{" "}
-                  <span className="text-xs text-neutral-500">
-                    {entryName(find, feature.id.split("#")[0] ?? "")}
-                  </span>
-                </summary>
-                <p className="mt-1 pl-4 text-xs whitespace-pre-line text-neutral-600">
-                  {localize(feature.description)}
-                </p>
-              </details>
-            ) : (
-              <span>
-                {localize(feature.name)}{" "}
-                <span className="text-xs text-neutral-500">
-                  {entryName(find, feature.id.split("#")[0] ?? "")}
-                </span>
-              </span>
-            )}
+            <FeatureLine feature={feature} />
           </li>
         ))}
       </ul>

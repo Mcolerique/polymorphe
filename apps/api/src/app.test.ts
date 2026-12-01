@@ -138,6 +138,23 @@ describe("personnages", () => {
     expect((await send("DELETE", `/characters/${created.id}`)).status).toBe(404);
   });
 
+  it("crée un personnage déjà rempli par l'assistant, s'il est valide", async () => {
+    const blank = await createCharacter();
+    const data = structuredClone(blank.data);
+    data.identity.name = "Fun";
+    data.abilities.cha = 16;
+    const response = await send("POST", "/characters", { systemId: "dnd5e", data });
+    expect(response.status).toBe(201);
+    const { character } = await body(response);
+    expect(character.name).toBe("Fun");
+    expect(character.data.abilities.cha).toBe(16);
+    // Un personnage qui ne respecte pas le schéma est refusé.
+    const broken = { ...data, abilities: { ...data.abilities, cha: 99 } };
+    const refused = await send("POST", "/characters", { systemId: "dnd5e", data: broken });
+    expect(refused.status).toBe(400);
+    expect((await body(refused)).error.code).toBe("invalid-character");
+  });
+
   it("sauvegarde et incrémente la révision", async () => {
     const created = await createCharacter();
     const data = structuredClone(created.data);
@@ -149,6 +166,18 @@ describe("personnages", () => {
     const { character } = await body(response);
     expect(character).toMatchObject({ revision: 2, name: "Fun" });
     expect(character.data.abilities.cha).toBe(18);
+  });
+
+  it("garde un portrait intégré, mais refuse une image externe", async () => {
+    const created = await createCharacter();
+    const data = structuredClone(created.data);
+    data.identity.portrait = "data:image/jpeg;base64,/9j/4AAQ";
+    const saved = await send("PUT", `/characters/${created.id}`, { revision: 1, data });
+    expect(saved.status).toBe(200);
+    expect((await body(saved)).character.data.identity.portrait).toBe(data.identity.portrait);
+    data.identity.portrait = "https://example.test/chat.jpg";
+    const refused = await send("PUT", `/characters/${created.id}`, { revision: 2, data });
+    expect(refused.status).toBe(400);
   });
 
   it("refuse une sauvegarde partie d'une révision périmée", async () => {

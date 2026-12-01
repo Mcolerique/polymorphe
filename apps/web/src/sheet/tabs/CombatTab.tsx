@@ -11,6 +11,7 @@ import {
 import { Button, CommitNumber, Pips, SectionTitle } from "../../ui.tsx";
 import { useSheet } from "../context.ts";
 import { Value } from "../Value.tsx";
+import { t } from "../../translate.ts";
 
 /** Au-delà de ce maximum, une ressource s'affiche en compteur plutôt qu'en cases. */
 const MAX_PIPS = 10;
@@ -38,20 +39,20 @@ function PoolCounter({
         {remaining} / {max}
       </span>
       <Button
-        aria-label={`Dépenser ${amount} : ${name}`}
+        aria-label={t("Dépenser {0} : {1}", [amount, name])}
         onClick={() => dispatch({ type: "spendResource", id, amount })}
       >
         −
       </Button>
       <CommitNumber
-        aria-label={`Montant à dépenser ou à rendre : ${name}`}
+        aria-label={t("Montant à dépenser ou à rendre : {0}", [name])}
         className="w-14"
         min={0}
         value={amount}
         onCommit={(value) => setAmount(Math.max(value, 0))}
       />
       <Button
-        aria-label={`Rendre ${amount} : ${name}`}
+        aria-label={t("Rendre {0} : {1}", [amount, name])}
         onClick={() => dispatch({ type: "restoreResource", id, amount })}
       >
         +
@@ -72,13 +73,15 @@ export function SpellSlots() {
 
   return (
     <>
-      <SectionTitle>Emplacements de sorts</SectionTitle>
+      <SectionTitle>{t("Emplacements de sorts")}</SectionTitle>
       <ul className="text-sm">
         {levels.map(({ level, max }) => (
           <li key={level} className="flex items-center justify-between py-0.5">
-            <span>Niveau {level}</span>
+            <span>
+              {t("Niveau")} {level}
+            </span>
             <Pips
-              label={`Emplacement de niveau ${level}`}
+              label={t("Emplacement de niveau {0}", [level])}
               max={max}
               used={character.state.spellSlotsUsed[String(level)] ?? 0}
               onSpend={() => dispatch({ type: "spendSpellSlot", level })}
@@ -89,11 +92,13 @@ export function SpellSlots() {
         {pact && (
           <li className="flex items-center justify-between py-0.5">
             <span>
-              Magie de pacte{" "}
-              <span className="text-xs text-neutral-500">niveau {pact.slotLevel}</span>
+              {t("Magie de pacte")}{" "}
+              <span className="text-xs text-neutral-500">
+                {t("niveau")} {pact.slotLevel}
+              </span>
             </span>
             <Pips
-              label="Emplacement de pacte"
+              label={t("Emplacement de pacte")}
               max={pact.count}
               used={character.state.pactSlotsUsed}
               onSpend={() => dispatch({ type: "spendPactSlot" })}
@@ -113,9 +118,9 @@ export function CombatTab() {
 
   return (
     <div>
-      <SectionTitle>Attaques</SectionTitle>
+      <SectionTitle>{t("Attaques")}</SectionTitle>
       {sheet.attacks.length === 0 ? (
-        <p className="text-sm text-neutral-500">Équipez une arme depuis l'inventaire.</p>
+        <p className="text-sm text-neutral-500">{t("Équipez une arme depuis l'inventaire.")}</p>
       ) : (
         <ul className="text-sm">
           {sheet.attacks.map((attack) => (
@@ -126,13 +131,13 @@ export function CombatTab() {
                   {attack.properties
                     .map((property) => WEAPON_PROPERTIES[property] ?? property)
                     .join(", ")}
-                  {!attack.proficient && " · sans maîtrise"}
+                  {!attack.proficient && t(" · sans maîtrise")}
                 </span>
               </span>
               <span className="shrink-0">
                 <Value
                   computed={attack.attack}
-                  label={`Attaque : ${localize(attack.name)}`}
+                  label={t("Attaque : {0}", [localize(attack.name)])}
                   format={signed}
                   className="font-semibold"
                 />
@@ -142,7 +147,7 @@ export function CombatTab() {
                     {attack.damage.dice}
                     <Value
                       computed={attack.damage.bonus}
-                      label={`Dégâts : ${localize(attack.name)}`}
+                      label={t("Dégâts : {0}", [localize(attack.name)])}
                       format={signed}
                       className="px-0"
                     />{" "}
@@ -157,7 +162,7 @@ export function CombatTab() {
 
       <SpellSlots />
 
-      <SectionTitle>Ressources</SectionTitle>
+      <SectionTitle>{t("Ressources")}</SectionTitle>
       <ul className="text-sm">
         {sheet.resources.map((resource) => {
           const max = resource.max.total;
@@ -180,11 +185,11 @@ export function CombatTab() {
                 <Pips label={name} max={max} used={used} onSpend={spend} onRestore={restore} />
               ) : (
                 <span className="flex items-center gap-1 tabular-nums">
-                  <Button aria-label={`Dépenser : ${name}`} onClick={spend}>
+                  <Button aria-label={t("Dépenser : {0}", [name])} onClick={spend}>
                     −
                   </Button>
                   {max - used} / {max}
-                  <Button aria-label={`Rendre : ${name}`} onClick={restore}>
+                  <Button aria-label={t("Rendre : {0}", [name])} onClick={restore}>
                     +
                   </Button>
                 </span>
@@ -197,10 +202,10 @@ export function CombatTab() {
           return (
             <li key={die} className="flex items-center justify-between gap-2 py-0.5">
               <span>
-                Dés de vie <span className="text-xs text-neutral-500">{die}</span>
+                {t("Dés de vie")} <span className="text-xs text-neutral-500">{die}</span>
               </span>
               <Pips
-                label={`Dé de vie ${die}`}
+                label={t("Dé de vie {0}", [die])}
                 max={total}
                 used={used}
                 onSpend={() => dispatch({ type: "spendHitDie", die })}
@@ -210,7 +215,7 @@ export function CombatTab() {
           );
         })}
         <li className="flex items-center justify-between py-0.5">
-          <label htmlFor="inspiration">Inspiration</label>
+          <label htmlFor="inspiration">{t("Inspiration")}</label>
           <input
             id="inspiration"
             type="checkbox"
@@ -222,12 +227,12 @@ export function CombatTab() {
 
       {/* Toujours visibles : on doit pouvoir les retrouver sans attendre d'être à 0 PV. */}
       <>
-        <SectionTitle>Jets de sauvegarde contre la mort</SectionTitle>
+        <SectionTitle>{t("Jets de sauvegarde contre la mort")}</SectionTitle>
         <ul className="text-sm">
           <li className="flex items-center justify-between py-0.5">
-            <span>Succès</span>
+            <span>{t("Succès")}</span>
             <Pips
-              label="Succès"
+              label={t("Succès")}
               max={3}
               used={state.deathSaves.successes}
               onSpend={() =>
@@ -247,9 +252,9 @@ export function CombatTab() {
             />
           </li>
           <li className="flex items-center justify-between py-0.5">
-            <span>Échecs</span>
+            <span>{t("Échecs")}</span>
             <Pips
-              label="Échec"
+              label={t("Échec")}
               max={3}
               used={state.deathSaves.failures}
               onSpend={() =>

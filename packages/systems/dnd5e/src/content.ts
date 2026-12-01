@@ -104,11 +104,69 @@ export const featureSchema = z.object({
 });
 export type Feature = z.infer<typeof featureSchema>;
 
+/** Une valeur par niveau de classe, du niveau 1 au niveau 20. */
+const perLevelSchema = z.array(z.number().int().nonnegative()).length(20);
+
 /** Capacité de lanceur de sorts d'une classe ou d'une sous-classe. */
 const spellcastingSchema = z.object({
   ability: z.enum(ABILITIES),
   progression: z.enum(CASTER_PROGRESSIONS),
+  /** Nombre de sorts mineurs connus, par niveau de classe. */
+  cantripsKnown: perLevelSchema.optional(),
+  /**
+   * Nombre de sorts de niveau 1 ou plus appris, par niveau de classe : sorts
+   * connus (barde, ensorceleur), ou sorts inscrits au grimoire (magicien).
+   * Absent pour une classe qui prépare ses sorts dans toute sa liste (clerc).
+   */
+  spellsKnown: perLevelSchema.optional(),
+  /** Vrai si la classe choisit chaque jour ses sorts préparés (clerc, magicien…). */
+  preparesSpells: z.boolean().optional(),
 });
+export type Spellcasting = z.infer<typeof spellcastingSchema>;
+
+/**
+ * Catégories d'objets dans lesquelles un équipement de départ laisse choisir
+ * (« une arme de guerre », « un focaliseur arcanique »).
+ */
+export const EQUIPMENT_CATEGORIES = [
+  "simple-weapon",
+  "martial-weapon",
+  "simple-melee-weapon",
+  "martial-melee-weapon",
+  "arcane-focus",
+  "druidic-focus",
+  "holy-symbol",
+  "musical-instrument",
+] as const;
+export type EquipmentCategory = (typeof EQUIPMENT_CATEGORIES)[number];
+
+/**
+ * Un élément d'équipement de départ : un objet précis (`item:longsword`), ou
+ * un objet à choisir dans une catégorie. `quantity` est alors le nombre
+ * d'objets à choisir (« deux armes de guerre »).
+ */
+export const startingItemSchema = z.union([
+  z.object({ item: z.string().min(1), quantity: z.number().int().positive().default(1) }),
+  z.object({
+    category: z.enum(EQUIPMENT_CATEGORIES),
+    quantity: z.number().int().positive().default(1),
+  }),
+]);
+export type StartingItem = z.infer<typeof startingItemSchema>;
+
+/**
+ * Équipement de départ d'une classe ou d'un historique : des objets donnés,
+ * des alternatives (« (a) une cotte de mailles ou (b) une armure de cuir, un
+ * arc long et 20 flèches ») et de l'argent.
+ */
+export const startingEquipmentSchema = z.object({
+  items: z.array(startingItemSchema).default([]),
+  /** Chaque choix propose au moins deux lots ; on en garde un. */
+  choices: z.array(z.object({ options: z.array(z.array(startingItemSchema)).min(2) })).default([]),
+  /** Pièces d'or. */
+  gold: z.number().int().nonnegative().optional(),
+});
+export type StartingEquipment = z.infer<typeof startingEquipmentSchema>;
 
 const raceSchema = contentEntryBaseSchema.extend({
   type: z.literal("race"),
@@ -134,7 +192,11 @@ const subraceSchema = contentEntryBaseSchema.extend({
 
 const backgroundSchema = contentEntryBaseSchema.extend({
   type: z.literal("background"),
-  data: z.object({ features: z.array(featureSchema).default([]) }),
+  data: z.object({
+    description: localizedTextSchema.optional(),
+    startingEquipment: startingEquipmentSchema.optional(),
+    features: z.array(featureSchema).default([]),
+  }),
 });
 
 const classSchema = contentEntryBaseSchema.extend({
@@ -147,6 +209,8 @@ const classSchema = contentEntryBaseSchema.extend({
     subclassLevel: z.number().int().min(1).max(20).optional(),
     /** Caractéristiques requises pour prendre cette classe en multiclassage. */
     multiclassPrerequisites: prerequisitesSchema,
+    /** Équipement reçu quand c'est la première classe du personnage. */
+    startingEquipment: startingEquipmentSchema.optional(),
     features: z.array(featureSchema).default([]),
   }),
 });
@@ -426,3 +490,26 @@ export type EntryOf<Type extends Dnd5eContentEntry["type"]> = Extract<
   Dnd5eContentEntry,
   { type: Type }
 >;
+
+export type ItemEntry = EntryOf<"item">;
+
+/** Indique si un objet appartient à une catégorie d'équipement de départ. */
+export function inEquipmentCategory(item: ItemEntry, category: EquipmentCategory): boolean {
+  const { data } = item;
+  switch (category) {
+    case "simple-weapon":
+    case "martial-weapon":
+      return data.kind === "weapon" && `${data.category}-weapon` === category;
+    case "simple-melee-weapon":
+    case "martial-melee-weapon":
+      return data.kind === "weapon" && !data.ranged && `${data.category}-melee-weapon` === category;
+    case "arcane-focus":
+      return data.category === "arcane-foci";
+    case "druidic-focus":
+      return data.category === "druidic-foci";
+    case "holy-symbol":
+      return data.category === "holy-symbols";
+    case "musical-instrument":
+      return data.category === "musical-instrument";
+  }
+}

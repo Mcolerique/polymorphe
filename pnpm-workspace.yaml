@@ -6,6 +6,13 @@ packages:
 allowBuilds:
   esbuild: true
 
+# Versions imposées aux dépendances indirectes, pour sortir d'une faille
+# connue sans attendre que le paquet qui les tire se mette à jour.
+overrides:
+  # cross-spawn 7.0.x : injection de commande sous Windows (GHSA-ghv9-86vm-4v8m),
+  # tiré par ESLint. Corrigé en 7.1.0, même API.
+  cross-spawn@>=7.0.0 <7.1.0: ^7.1.2
+
 # Failles connues acceptées par `pnpm audit`, chacune avec sa raison.
 auditConfig:
   ignoreGhsas:

@@ -13,25 +13,26 @@ import {
   SKILL_NAMES,
 } from "../i18n.ts";
 import { Button, Select } from "../ui.tsx";
+import { t } from "../translate.ts";
 
 /** Valeurs chiffrées qu'un bonus peut viser. */
 export const BONUS_TARGETS = [
-  { value: "ac", label: "Classe d'armure" },
-  { value: "hp", label: "Points de vie maximum" },
-  { value: "speed", label: "Vitesse (en pieds)" },
-  { value: "initiative", label: "Initiative" },
-  { value: "attack", label: "Attaque des armes" },
-  { value: "damage", label: "Dégâts des armes" },
-  { value: "spell-dc", label: "DD des sorts" },
-  { value: "spell-attack", label: "Attaque des sorts" },
-  { value: "passive:perception", label: "Perception passive" },
+  { value: "ac", label: t("Classe d'armure") },
+  { value: "hp", label: t("Points de vie maximum") },
+  { value: "speed", label: t("Vitesse (en pieds)") },
+  { value: "initiative", label: t("Initiative") },
+  { value: "attack", label: t("Attaque des armes") },
+  { value: "damage", label: t("Dégâts des armes") },
+  { value: "spell-dc", label: t("DD des sorts") },
+  { value: "spell-attack", label: t("Attaque des sorts") },
+  { value: "passive:perception", label: t("Perception passive") },
   ...ABILITIES.map((ability) => ({
     value: `ability:${ability}`,
-    label: `Score de ${ABILITY_NAMES[ability]}`,
+    label: t("Score de {0}", [ABILITY_NAMES[ability]]),
   })),
   ...ABILITIES.map((ability) => ({
     value: `save:${ability}`,
-    label: `Sauvegarde de ${ABILITY_NAMES[ability]}`,
+    label: t("Sauvegarde de {0}", [ABILITY_NAMES[ability]]),
   })),
   ...SKILLS.map((skill) => ({ value: `skill:${skill}`, label: SKILL_NAMES[skill] })),
 ];
@@ -40,11 +41,11 @@ export const BONUS_TARGETS = [
 const PROFICIENCY_TARGETS = [
   ...SKILLS.map((skill) => ({
     value: `skill:${skill}`,
-    label: `Compétence : ${SKILL_NAMES[skill]}`,
+    label: t("Compétence : {0}", [SKILL_NAMES[skill]]),
   })),
   ...ABILITIES.map((ability) => ({
     value: `save:${ability}`,
-    label: `Sauvegarde : ${ABILITY_NAMES[ability]}`,
+    label: t("Sauvegarde : {0}", [ABILITY_NAMES[ability]]),
   })),
   ...["simple", "martial"].map((category) => ({
     value: `weapon:${category}`,
@@ -57,27 +58,27 @@ const PROFICIENCY_TARGETS = [
 ];
 
 export const CONDITIONS = [
-  { value: "", label: "Toujours" },
-  { value: "attuned", label: "Si harmonisé" },
-  { value: "armor", label: "En armure" },
-  { value: "no_armor", label: "Sans armure" },
-  { value: "no_shield", label: "Sans bouclier" },
-  { value: "no_armor_or_shield", label: "Ni armure ni bouclier" },
+  { value: "", label: t("Toujours") },
+  { value: "attuned", label: t("Si harmonisé") },
+  { value: "armor", label: t("En armure") },
+  { value: "no_armor", label: t("Sans armure") },
+  { value: "no_shield", label: t("Sans bouclier") },
+  { value: "no_armor_or_shield", label: t("Ni armure ni bouclier") },
 ];
 
 const KINDS = [
-  { value: "bonus", label: "Bonus" },
-  { value: "base", label: "Valeur de base" },
-  { value: "proficiency", label: "Maîtrise" },
-  { value: "grant", label: "Langue, résistance, sens" },
-  { value: "resource", label: "Ressource limitée" },
+  { value: "bonus", label: t("Bonus") },
+  { value: "base", label: t("Valeur de base") },
+  { value: "proficiency", label: t("Maîtrise") },
+  { value: "grant", label: t("Langue, résistance, sens") },
+  { value: "resource", label: t("Ressource limitée") },
 ];
 
 const GRANT_KINDS = [
-  { value: "language", label: "Langue" },
-  { value: "resistance", label: "Résistance" },
-  { value: "immunity", label: "Immunité" },
-  { value: "sense", label: "Sens" },
+  { value: "language", label: t("Langue") },
+  { value: "resistance", label: t("Résistance") },
+  { value: "immunity", label: t("Immunité") },
+  { value: "sense", label: t("Sens") },
 ];
 
 /** Un effet vide du type demandé. */
@@ -106,20 +107,22 @@ function blank(type: string): Effect {
 /** Les problèmes d'une liste d'effets, à afficher avant l'enregistrement. */
 export function effectProblems(effects: readonly Effect[]): string[] {
   return effects.flatMap((effect, index) => {
-    const label = `Effet ${index + 1}`;
+    const label = t("Effet {0}", [index + 1]);
     if ((effect.type === "bonus" || effect.type === "base") && !isValidFormula(effect.value)) {
       return [
-        `${label} : la valeur doit être un nombre ou une formule (2, mod.cha, 10 + mod.dex).`,
+        t("{0} : la valeur doit être un nombre ou une formule (2, mod.cha, 10 + mod.dex).", [
+          label,
+        ]),
       ];
     }
     if (effect.type === "resource" && !isValidFormula(effect.max)) {
-      return [`${label} : le maximum doit être un nombre ou une formule.`];
+      return [t("{0} : le maximum doit être un nombre ou une formule.", [label])];
     }
     if (effect.type === "resource" && !(effect.name?.fr || effect.name?.en)) {
-      return [`${label} : donnez un nom à la ressource.`];
+      return [t("{0} : donnez un nom à la ressource.", [label])];
     }
     if (effect.type === "proficiency" && !effect.target.includes(":")) {
-      return [`${label} : choisissez une maîtrise.`];
+      return [t("{0} : choisissez une maîtrise.", [label])];
     }
     return [];
   });
@@ -145,7 +148,7 @@ function EffectRow({
     } as Effect);
   const condition = (
     <Select
-      aria-label="Condition"
+      aria-label={t("Condition")}
       value={when}
       onChange={setWhen}
       // « Si harmonisé » n'a de sens que pour un objet. Une valeur déjà
@@ -162,21 +165,21 @@ function EffectRow({
       return (
         <>
           <Select
-            aria-label="Cible"
+            aria-label={t("Cible")}
             value={effect.target}
             onChange={(target) => onChange({ ...effect, target })}
             options={
               effect.type === "base"
                 ? [
-                    { value: "ac", label: "Classe d'armure" },
-                    { value: "speed", label: "Vitesse (en pieds)" },
+                    { value: "ac", label: t("Classe d'armure") },
+                    { value: "speed", label: t("Vitesse (en pieds)") },
                   ]
                 : BONUS_TARGETS
             }
           />
           <input
             className={`${field} w-36`}
-            aria-label="Valeur ou formule"
+            aria-label={t("Valeur ou formule")}
             value={effect.value}
             onChange={(event) => onChange({ ...effect, value: event.target.value })}
           />
@@ -189,16 +192,16 @@ function EffectRow({
       return (
         <>
           <Select
-            aria-label="Maîtrise"
+            aria-label={t("Maîtrise")}
             value={known ? effect.target : "tool:"}
             onChange={(target) => onChange({ ...effect, target })}
-            options={[...PROFICIENCY_TARGETS, { value: "tool:", label: "Outil ou instrument…" }]}
+            options={[...PROFICIENCY_TARGETS, { value: "tool:", label: t("Outil ou instrument…") }]}
           />
           {!known && (
             <input
               className={`${field} w-40`}
-              aria-label="Nom de l'outil"
-              placeholder="luth, outils de voleur…"
+              aria-label={t("Nom de l'outil")}
+              placeholder={t("luth, outils de voleur…")}
               value={effect.target.replace(/^tool:/, "")}
               onChange={(event) =>
                 onChange({
@@ -209,13 +212,13 @@ function EffectRow({
             />
           )}
           <Select
-            aria-label="Niveau de maîtrise"
+            aria-label={t("Niveau de maîtrise")}
             value={effect.level}
             onChange={(level) => onChange({ ...effect, level: level as typeof effect.level })}
             options={[
-              { value: "half", label: "Demi-maîtrise" },
-              { value: "full", label: "Maîtrise" },
-              { value: "expertise", label: "Expertise" },
+              { value: "half", label: t("Demi-maîtrise") },
+              { value: "full", label: t("Maîtrise") },
+              { value: "expertise", label: t("Expertise") },
             ]}
           />
           {condition}
@@ -233,7 +236,7 @@ function EffectRow({
       return (
         <>
           <Select
-            aria-label="Type"
+            aria-label={t("Type")}
             value={effect.kind}
             onChange={(kind) =>
               onChange({ ...effect, kind, value: kind === "sense" ? "darkvision-60" : "" })
@@ -242,8 +245,8 @@ function EffectRow({
           />
           {values ? (
             <Select
-              aria-label="Valeur"
-              placeholder="À choisir"
+              aria-label={t("Valeur")}
+              placeholder={t("À choisir")}
               value={effect.value}
               onChange={(value) => onChange({ ...effect, value })}
               options={values.map(([value, label]) => ({ value, label }))}
@@ -251,7 +254,7 @@ function EffectRow({
           ) : (
             <input
               className={`${field} w-48`}
-              aria-label="Valeur"
+              aria-label={t("Valeur")}
               value={effect.value}
               onChange={(event) => onChange({ ...effect, value: event.target.value })}
             />
@@ -266,24 +269,24 @@ function EffectRow({
         <>
           <input
             className={`${field} w-40`}
-            aria-label="Nom de la ressource"
-            placeholder="Nom : Charges"
+            aria-label={t("Nom de la ressource")}
+            placeholder={t("Nom : Charges")}
             value={effect.name?.fr ?? effect.name?.en ?? ""}
             onChange={(event) =>
               onChange({ ...effect, name: { en: event.target.value, fr: event.target.value } })
             }
           />
           <label className="flex items-center gap-1 text-sm">
-            max
+            {t("max")}
             <input
               className={`${field} w-28`}
-              aria-label="Maximum"
+              aria-label={t("Maximum")}
               value={effect.max}
               onChange={(event) => onChange({ ...effect, max: event.target.value })}
             />
           </label>
           <Select
-            aria-label="Recharge"
+            aria-label={t("Recharge")}
             value={effect.recharge}
             onChange={(recharge) => onChange({ ...effect, recharge })}
             options={Object.entries(RECHARGE_NAMES).map(([value, label]) => ({ value, label }))}
@@ -294,7 +297,7 @@ function EffectRow({
               checked={effect.pool}
               onChange={(event) => onChange({ ...effect, pool: event.target.checked })}
             />
-            réserve de points
+            {t("réserve de points")}
           </label>
           {condition}
         </>
@@ -302,7 +305,11 @@ function EffectRow({
 
     default:
       // Effet qui n'a pas de formulaire (mécanique codée) : conservé tel quel.
-      return <span className="text-sm text-neutral-500">Effet avancé : {effect.type}</span>;
+      return (
+        <span className="text-sm text-neutral-500">
+          {t("Effet avancé :")} {effect.type}
+        </span>
+      );
   }
 }
 
@@ -324,13 +331,13 @@ export function EffectsEditor({
     <div className="flex flex-col gap-2">
       {effects.length === 0 && (
         <p className="text-sm text-neutral-500">
-          Aucun effet : l'élément ne change aucune valeur de la fiche.
+          {t("Aucun effet : l'élément ne change aucune valeur de la fiche.")}
         </p>
       )}
       {effects.map((effect, index) => (
         <div key={index} className="flex flex-wrap items-center gap-2 rounded-md bg-neutral-50 p-2">
           <Select
-            aria-label="Type d'effet"
+            aria-label={t("Type d'effet")}
             value={effect.type}
             onChange={(type) => update(index, blank(type))}
             options={KINDS}
@@ -341,15 +348,18 @@ export function EffectsEditor({
             className="ml-auto"
             onClick={() => onChange(effects.filter((_, position) => position !== index))}
           >
-            Retirer
+            {t("Retirer")}
           </Button>
         </div>
       ))}
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => onChange([...effects, blank("bonus")])}>Ajouter un effet</Button>
+        <Button onClick={() => onChange([...effects, blank("bonus")])}>
+          {t("Ajouter un effet")}
+        </Button>
         <span className="text-xs text-neutral-500">
-          Formules : nombres, + − × /, min, max, et variables comme mod.dex, prof, level,
-          class.bard.level.
+          {t(
+            "Formules : nombres, + − × /, min, max, et variables comme mod.dex, prof, level, class.bard.level.",
+          )}
         </span>
       </div>
     </div>

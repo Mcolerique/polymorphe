@@ -22,9 +22,10 @@ fiche guide sans bloquer : un choix hors des règles est signalé, jamais refus�
   - [Variables d'environnement de l'API](#variables-denvironnement-de-lapi)
 - [Problèmes courants](#problèmes-courants)
 - [Contribuer](#contribuer)
-- [Licence du contenu](#licence-du-contenu)
+- [Licence](#licence)
+  - [Licence du contenu](#licence-du-contenu)
 - Pour aller plus loin : [architecture](docs/ARCHITECTURE.md),
-  [packs de contenu](docs/PACKS.md)
+  [packs de contenu](docs/PACKS.md), [feuille de route](docs/ROADMAP.md)
 
 ## Fonctionnalités
 
@@ -33,11 +34,18 @@ fiche guide sans bloquer : un choix hors des règles est signalé, jamais refus�
   valeur.
 - **Annulation** (Ctrl+Z / Ctrl+Maj+Z) et **sauvegarde automatique**, avec
   détection des modifications faites dans un autre onglet.
+- **Création guidée** : un assistant par système, étape par étape (race,
+  classe, historique, caractéristiques, maîtrises, sorts, équipement… pour
+  D&D 5e), le personnage restant modifiable ensuite sur sa fiche.
 - **Progression assistée** : montée de niveau pas à pas en D&D 5e, achats en
   points d'amélioration pour Cyberpunk RED, évolutions pour Avatar Legends.
 - **Inventaire** : contenants, objets équipés, objets maison créés à la volée
-  depuis la fiche puis publiables.
-- **Workshop** : le contenu partagé du groupe (objets, sorts, races, monstres,
+  depuis la fiche puis publiables, et une zone de texte libre pour les
+  possessions sans effet.
+- **Portrait** : une image par personnage, réduite et rangée dans la fiche.
+- **Français et anglais** : interface et contenu dans les deux langues, au
+  choix en haut à droite.
+- **Workshop** : le contenu partagé du groupe (objets, sorts, races, classes, historiques, dons, monstres,
   armes, cyberimplants, livrets, techniques…), avec versions, archivage et
   détection des doublons.
 - **Packs de contenu** : import en masse de fichiers JSON gardés hors du dépôt,
@@ -230,8 +238,24 @@ versionnez le fichier créé dans `apps/api/drizzle/`.
   `refactor:` ou `test:`.
 - La CI (lint, tests, types et audit, compilation) doit passer avant fusion.
 
-## Licence du contenu
+## Licence
 
-Le contenu D&D 5e livré vient du SRD 5.1 de Wizards of the Coast, sous licence
-Creative Commons Attribution 4.0 : voir
-[packages/content/NOTICE.md](packages/content/NOTICE.md).
+Le code de Polymorphe est distribué sous licence
+[GNU Affero General Public License v3.0](LICENSE) ou toute version ultérieure
+(`AGPL-3.0-or-later`). Copyright (c) 2026 fremond.
+
+Concrètement, vous pouvez utiliser, modifier et redistribuer le code, à
+condition de :
+
+- conserver la mention de copyright et citer le projet d'origine ;
+- distribuer vos modifications sous la même licence ;
+- fournir le code source modifié aux utilisateurs, y compris lorsque
+  l'application est seulement hébergée et utilisée en ligne.
+
+### Licence du contenu
+
+La licence AGPL ne couvre que le code. Le contenu D&D 5e livré vient du SRD 5.1
+de Wizards of the Coast, dans sa version anglaise et dans sa version française
+officielle (DRS 5.1), toutes deux sous licence Creative Commons Attribution
+4.0 : quiconque reprend ce contenu doit conserver cette attribution. Le détail
+est dans [packages/content/NOTICE.md](packages/content/NOTICE.md).

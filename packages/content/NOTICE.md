@@ -20,6 +20,20 @@ le projet), à la révision figée dans `scripts/fetch-srd.ts`.
 
 ## Traduction française
 
-Les textes français viennent du dossier `fr-FR` de 5e-database. Ce projet ne
-précise pas l'origine ni la licence de cette traduction : à vérifier avant toute
-diffusion publique du dépôt.
+Les textes français viennent du Document de Référence du Système 5.1 en
+français (« DRS 5.1 ») de Wizards of the Coast LLC, publié sur la même page
+officielle (https://dnd.wizards.com/resources/systems-reference-document) et
+placé sous la même licence Creative Commons Attribution 4.0 International
+(https://creativecommons.org/licenses/by/4.0/legalcode).
+
+Ils sont récupérés de deux façons :
+
+- par le dossier `fr-FR` de 5e-database (races, classes, sorts, équipement…) ;
+- directement depuis le PDF officiel pour ce que 5e-database ne traduit pas :
+  monstres et objets magiques. `scripts/extract-srd-fr.ts` les extrait vers
+  `sources/srd-5.1-fr.json`, en rattachant chaque texte à son entrée anglaise
+  par ses données chiffrées.
+
+Les descriptions des maîtrises, des augmentations de caractéristiques et de
+l'équipement ordinaire, absentes des sources, sont rédigées par
+`scripts/convert-srd.ts` à partir des données de l'entrée.

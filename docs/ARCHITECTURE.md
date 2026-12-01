@@ -10,8 +10,8 @@ les décisions prises avant le début du développement.
 - Gestion de l'inventaire.
 - Plusieurs systèmes de jeu, faciles à ajouter : D&D 5e (2014) d'abord, puis
   Cyberpunk RED et Avatar Legends.
-- Un workshop pour créer et partager du contenu (objets, races, monstres, sorts ;
-  classes et sous-classes plus tard).
+- Un workshop pour créer et partager du contenu (objets, sorts, races, classes
+  et sous-classes, historiques, dons, monstres).
 
 ## Contexte d'utilisation
 
@@ -136,7 +136,15 @@ draconique) sont enregistrées comme simples choix.
 ### Workshop
 
 - Création guidée par formulaires : objets (divers, armes, armures, boucliers,
-  contenants, avec leurs effets), sorts, races, sous-races et monstres.
+  contenants, avec leurs effets), sorts, races, sous-races, classes,
+  sous-classes, historiques, dons et monstres. Une classe a son dé de vie, sa magie, le niveau du
+  choix de sous-classe, ses prérequis de multiclassage et ses aptitudes par
+  niveau de classe ; les maîtrises de départ et celles du multiclassage sont
+  des aptitudes de niveau 1 réservées (`only`) à la première classe ou au
+  multiclassage, comme dans le SRD. Dans l'éditeur de sous-classe, les
+  aptitudes partent du niveau où la classe parente donne sa sous-classe, et la
+  magie de la classe parente est reprise (le champ ne sert qu'aux sous-classes
+  qui apportent leurs propres sorts, comme le chevalier occulte).
 - Monstres : un bloc de statistiques complet (CA, PV, vitesses, caractéristiques,
   sauvegardes, compétences, résistances, sens, langues, facteur de puissance,
   capacités, actions, réactions, actions légendaires). Le moteur ne les calcule
@@ -197,7 +205,7 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
 |---|---|
 | `GET /systems/:systemId/content` | Contenu visible (officiel, publié, privé de l'utilisateur), filtrable par `type` |
 | `GET /characters` | Liste des personnages, sans les documents |
-| `POST /characters` | Crée un personnage vierge pour un système |
+| `POST /characters` | Crée un personnage pour un système : vierge, ou avec les données de l'assistant |
 | `GET /characters/:id` | Lit un personnage |
 | `PUT /characters/:id` | Sauvegarde ; le corps cite la révision lue |
 | `DELETE /characters/:id` | Supprime |
@@ -220,7 +228,30 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
 
 ## Interface
 
-- Deux pages : la liste des personnages et la fiche (`apps/web/src/sheet/`).
+- Trois pages : la liste des personnages, l'assistant de création
+  (`/characters/new/:systemId`, `apps/web/src/creation/`) et la fiche
+  (`apps/web/src/sheet/`).
+- Création : chaque système fournit un assistant (`creation` dans le
+  registre). Il remplit un brouillon en mémoire avec `useDraftEditor` (même
+  interface que l'éditeur de la fiche, sans sauvegarde), ce qui permet de
+  réutiliser les composants des fiches ; le personnage n'est envoyé qu'à la
+  fin (`POST /characters` avec ses données, validées par le schéma du
+  système), puis sa fiche s'ouvre. Les étapes se suivent mais restent
+  accessibles dans n'importe quel ordre ; ce qui manque est signalé sous
+  chaque étape sans bloquer, et tout reste modifiable sur la fiche.
+  - D&D 5e : race (et sous-race, avec leurs choix hors maîtrises), classe,
+    historique, niveau de départ et caractéristiques (achat de points,
+    répartition standard, saisie libre ou 4d6), capacités de classe
+    (sous-classe, choix de niveau, dons), maîtrises (tous les choix de
+    compétences, outils et langues), sorts connus, équipement (de départ, puis
+    n'importe quel objet) et personnage (nom, alignement, traits, idéaux,
+    liens, défauts, description, histoire). Les niveaux sont reconstruits
+    quand la classe ou le niveau change : maximum du dé au niveau 1, puis la
+    moyenne ; le personnage commence avec tous ses PV.
+  - Cyberpunk RED : rôle (rang 4), CARAC et compétences en mode création avec
+    les points restants, inventaire et cyberimplants, personnage.
+  - Avatar Legends : livret (+1 de création, manœuvres, particularité),
+    entraînement et techniques, personnage.
 - Multi-système : les pages communes ne connaissent aucun système. Le registre
   `apps/web/src/systems/` associe à chaque identifiant sa fiche (chargement et
   composant) et son workshop (types créables, éditeurs, contrôles, affichage
@@ -233,13 +264,35 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   sauvegarde, les messages de conflit, les raccourcis d'annulation et
   l'annonce des nouvelles versions ; `ComputedValue` affiche le détail d'un
   calcul.
+- Valeurs de partie : les PV (et l'Humanité en Cyberpunk RED) se saisissent
+  directement dans leur champ, au-dessus de leur jauge. En D&D, les PV peuvent
+  descendre sous 0 pour les tables qui jouent la mort à un seuil négatif. Une Humanité modifiée
+  enregistre l'écart comme une perte ou un gain hors implants.
+- Une capacité à options et l'option choisie (ascendance draconique, style de
+  combat) s'affichent sur une seule ligne, au nom de l'option.
+- Portrait (`sheet/Portrait.tsx`), commun aux trois fiches : dans le bandeau,
+  et en grand dans l'onglet des notes ou du personnage (changer, retirer,
+  déposer une image). L'image est réduite dans le navigateur (512 pixels de
+  côté au plus, JPEG) et rangée dans la fiche sous forme de « data URL » :
+  pas de fichier à héberger, et la sauvegarde, l'annulation et l'historique
+  la traitent comme le reste. `portraitSchema` (`core`) n'accepte qu'une
+  image JPEG, PNG ou WebP intégrée, d'environ 375 Ko au plus.
+- Inventaire D&D et Cyberpunk RED : une zone « Autres possessions » en texte
+  libre (`inventoryNotes`) pour ce qui ne change aucune valeur et ne mérite
+  pas d'entrée de contenu.
+- Inventaire D&D et Cyberpunk RED : cliquer le nom d'un objet déplie son
+  détail (le même résumé que dans le workshop : statistiques, prix,
+  description) et les notes propres à cet exemplaire (`notes`). Les
+  cyberimplants posés se déplient de la même façon, et le formulaire de pose
+  affiche la description de l'implant choisi.
 - Fiche Cyberpunk RED (`apps/web/src/cpr/`) : valeurs vitales (PS et blessure
   grave, Humanité avec pertes et thérapies, Chance, sauvegarde contre la mort,
   initiative, PA), CARAC et compétences à gauche, onglets Combat,
-  Cyberimplants, Inventaire, Progression et Notes. Deux modes : Création
-  (saisie libre, points comptés face aux 62 et 86 de la « Formule complète »)
-  et Partie (progression payée en PAM). Un personnage qui n'a jamais gagné de
-  PAM s'ouvre en Création.
+  Cyberimplants, Inventaire, Progression et Notes. Deux modes : Partie
+  (progression payée en PAM), dans lequel la fiche s'ouvre, et Édition libre
+  (saisie directe des CARAC, compétences et rôles, pour corriger la fiche). La
+  création elle-même passe par l'assistant, où le MJ peut changer les points à
+  répartir (62 et 86 par défaut, « Formule complète »).
 - Fiche Avatar Legends (`apps/web/src/avatar/`) : en haut ce qui bouge en
   séance (jauge d'équilibre cliquable avec son centre, centrer et décentrer,
   alerte de perte d'équilibre ; fatigue ; états avec leurs malus ; statuts),
@@ -259,12 +312,42 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   Sorts, Inventaire, Capacités, Construction, Notes.
 - Cliquer une valeur calculée ouvre le détail de son calcul et permet de la
   forcer.
-- Montée de niveau : un assistant en trois étapes (classe et points de vie,
-  choix du niveau, récapitulatif) travaille sur un brouillon et applique une
+- Montée de niveau : un assistant (classe et points de vie, choix du niveau,
+  sorts, équipement, récapitulatif) travaille sur un brouillon et applique une
   seule action `levelUp`. Les prérequis de multiclassage et de dons sont
   signalés sans bloquer.
-- L'interface est en français. Les identifiants du moteur et du contenu sont
-  traduits dans `apps/web/src/i18n.ts`.
+  - Sorts : pour une classe de lanceur, le nombre de sorts mineurs et de sorts
+    à apprendre vient des tables de la classe (`cantripsKnown`, `spellsKnown`)
+    moins les sorts déjà rattachés à la classe ; seuls les sorts de sa liste,
+    d'un niveau accessible à ce niveau de classe, sont proposés. Une classe qui
+    prépare ses sorts dans toute sa liste (clerc) n'apprend que ses sorts
+    mineurs. Dépasser le nombre prévu est signalé, pas interdit.
+  - Équipement : au premier niveau du personnage, les lots de la classe et de
+    l'historique (`startingEquipment`), avec les objets à choisir dans une
+    catégorie (« une arme de guerre »). L'onglet Inventaire permet de l'ajouter
+    plus tard (historique choisi après coup).
+- Chaque sort connu a une provenance : une classe, un objet de l'inventaire, ou
+  un texte libre ; elle se change depuis l'onglet Sorts.
+- L'interface existe en français et en anglais ; un sélecteur FR | EN, en haut
+  à droite (barre de navigation et pages de connexion), choisit la langue.
+  - Les textes sont écrits en français dans le code et servent de clé :
+    `t("Créer un personnage")`, `t("Niveau {0}", [level])`
+    (`apps/web/src/translate.ts`). La traduction anglaise est dans
+    `locales/en.ts` ; un texte sans traduction reste en français. Un mot qui
+    change de sens selon le jeu passe par `tc("avatar", "Concentration")`.
+  - La langue est fixée au chargement (choix enregistré dans le navigateur,
+    sinon langue du navigateur) ; en changer recharge la page, ce qui garde
+    les libellés calculés une fois pour toutes cohérents et laisse le
+    navigateur prévenir d'une modification non enregistrée.
+  - Le contenu (SRD, workshop) suit la langue : `localize` prend l'anglais ou
+    le français de chaque texte. Les messages d'erreur de l'API, en français,
+    sont traduits à l'affichage (`SERVER_MESSAGES`).
+  - `translate.test.ts` vérifie que chaque texte du code a sa traduction,
+    qu'aucune traduction n'est orpheline et que les repères `{0}` concordent.
+  - Les identifiants du moteur et du contenu (compétences, langues,
+    ressources…) deviennent du texte dans `apps/web/src/i18n.ts`.
+  - Les distances et les poids restent en mètres et en kilogrammes dans les
+    deux langues.
 
 ## Comptes
 
@@ -305,13 +388,15 @@ celui de l'application (identifiants `uuid`, tables en français dans le code).
 type Ref = { id: string; revision: number };
 
 type Dnd5eCharacter = {
-  identity:   { name; portrait?; description; backstory; notes };
+  identity:   { name; portrait?; description; backstory; notes;  // portrait : image intégrée
+                alignment; traits; ideals; bonds; flaws };
   abilities:  { str; dex; con; int; wis; cha };    // scores de base, avant bonus
   race:       { ref: Ref; choices: Choices };
   background: { ref: Ref; choices: Choices };
   levels:     LevelEntry[];                        // un par niveau, dans l'ordre de prise
   spells:     SpellEntry[];
   inventory:  ItemInstance[];
+  inventoryNotes: string;                          // possessions en texte libre
   currency:   { pp; po; pe; pa; pc };
   state: {
     hp: { current; temp };
@@ -531,5 +616,8 @@ utilisent du contenu inventé (`src/fixtures/academy.ts`).
    morceaux : application multi-système, moteur, fiche, puis éditeurs du
    workshop et import d'un pack local
 7. Avatar Legends, en morceaux : moteur, puis fiche et éditeurs du workshop
-8. Plus tard : classes et sous-classes dans le workshop, traduction française,
-   vue mobile de consultation
+8. Classes et sous-classes, puis historiques et dons dans le workshop
+9. Assistants de création des trois systèmes, puis interface en anglais
+
+La suite est rangée par version de production dans
+[ROADMAP.md](ROADMAP.md).

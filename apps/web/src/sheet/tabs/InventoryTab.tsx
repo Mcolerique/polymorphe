@@ -7,25 +7,28 @@ import { useRevalidator } from "react-router";
 import { api } from "../../api.ts";
 import { invalidateContent } from "../../content.ts";
 import type { Dnd5eCharacter, ItemInstance } from "@polymorphe/dnd5e";
-import { Button, CommitNumber, cx, SectionTitle, Select } from "../../ui.tsx";
+import { Button, CommitNumber, CommitTextArea, cx, SectionTitle, Select } from "../../ui.tsx";
 import { ContentPicker } from "../ContentPicker.tsx";
 import { useSheet } from "../context.ts";
 import { HomebrewItemForm, POUNDS_TO_KG } from "../HomebrewItemForm.tsx";
 import { entryName } from "../labels.ts";
+import { StartingEquipmentPanel } from "../StartingEquipment.tsx";
+import { ItemDetails } from "../../workshop/dnd5eDetails.tsx";
 import { DND5E_ID } from "../../workshop/labels.ts";
+import { t } from "../../translate.ts";
 
 /** Monnaies, de la plus forte à la plus faible. */
 const COINS: { unit: keyof Dnd5eCharacter["currency"]; label: string }[] = [
   { unit: "pp", label: "pp" },
-  { unit: "gp", label: "po" },
-  { unit: "ep", label: "pe" },
-  { unit: "sp", label: "pa" },
-  { unit: "cp", label: "pc" },
+  { unit: "gp", label: t("po") },
+  { unit: "ep", label: t("pe") },
+  { unit: "sp", label: t("pa") },
+  { unit: "cp", label: t("pc") },
 ];
 
 /** Un poids en livres, affiché en kilogrammes. */
 function kg(pounds: number): string {
-  return `${Math.round(pounds * POUNDS_TO_KG * 10) / 10} kg`;
+  return t("{0} kg", [Math.round(pounds * POUNDS_TO_KG * 10) / 10]);
 }
 
 /** Une ligne d'objet, suivie de son contenu si c'est un contenant. */
@@ -41,6 +44,8 @@ function ItemRow({
   onEdit(entryId: string): void;
 }) {
   const { character, sheet, dispatch, find } = useSheet();
+  // Détail de l'objet (statistiques, description, notes), déplié au clic sur son nom.
+  const [open, setOpen] = useState(false);
   const entry = find(instance.ref.id);
   const item = entry?.type === "item" ? entry.data : undefined;
   const homebrew = instance.ref.id.startsWith("item:homebrew-");
@@ -83,18 +88,34 @@ function ItemRow({
         {/* Le nom passe à la ligne plutôt que d'être tronqué quand la ligne est chargée. */}
         <span className="min-w-40 flex-1">
           {depth > 0 && <span className="text-neutral-400">↳ </span>}
-          {name}
+          <button
+            type="button"
+            aria-expanded={open}
+            title={open ? t("Masquer le détail") : t("Voir le détail")}
+            className="text-left hover:underline"
+            onClick={() => setOpen(!open)}
+          >
+            <span aria-hidden className="mr-1 inline-block w-3 text-xs text-neutral-400">
+              {open ? "▾" : "▸"}
+            </span>
+            {name}
+          </button>
+          {instance.notes && !open && (
+            <span className="ml-1 text-xs text-neutral-400" title={instance.notes}>
+              ✎
+            </span>
+          )}
           {homebrew && (
             <span className="ml-1 rounded bg-neutral-100 px-1 text-xs text-neutral-600">
-              maison
+              {t("maison")}
             </span>
           )}
           {load && (
             <span className={cx("ml-2 text-xs", overloaded ? "text-red-700" : "text-neutral-500")}>
-              contenu {kg(load.contents)}
+              {t("contenu")} {kg(load.contents)}
               {load.capacity !== undefined && ` / ${kg(load.capacity)}`}
-              {item?.container?.weightlessContents && " (sans poids)"}
-              {item?.container?.external && " · non porté"}
+              {item?.container?.weightlessContents && t(" (sans poids)")}
+              {item?.container?.external && t(" · non porté")}
             </span>
           )}
         </span>
@@ -105,7 +126,7 @@ function ItemRow({
               checked={instance.equipped}
               onChange={(event) => update({ equipped: event.target.checked })}
             />
-            équipé
+            {t("équipé")}
           </label>
         )}
         {item?.requiresAttunement && (
@@ -115,26 +136,28 @@ function ItemRow({
               checked={instance.attuned}
               onChange={(event) => update({ attuned: event.target.checked })}
             />
-            harmonisé
+            {t("harmonisé")}
           </label>
         )}
         {(destinations.length > 0 || instance.containerId) && (
           <Select
-            aria-label={`Ranger : ${name}`}
+            aria-label={t("Ranger : {0}", [name])}
             className="max-w-40 py-0.5 text-xs"
             value={instance.containerId ?? ""}
             onChange={(containerId) => update({ containerId })}
             options={[
-              { value: "", label: "Sur soi" },
+              { value: "", label: t("Sur soi") },
               ...destinations.map((destination) => ({
                 value: destination.instanceId,
-                label: `Dans : ${destination.customName || entryName(find, destination.ref.id)}`,
+                label: t("Dans : {0}", [
+                  destination.customName || entryName(find, destination.ref.id),
+                ]),
               })),
             ]}
           />
         )}
         <CommitNumber
-          aria-label={`Quantité : ${name}`}
+          aria-label={t("Quantité : {0}", [name])}
           className="w-14 py-0.5"
           min={0}
           value={instance.quantity}
@@ -142,7 +165,7 @@ function ItemRow({
         />
         {homebrew && (
           <Button variant="ghost" onClick={() => onEdit(instance.ref.id)}>
-            Modifier
+            {t("Modifier")}
           </Button>
         )}
         {homebrew && <PublishButton entryId={instance.ref.id} />}
@@ -150,9 +173,31 @@ function ItemRow({
           variant="ghost"
           onClick={() => dispatch({ type: "removeItem", instanceId: instance.instanceId })}
         >
-          Retirer
+          {t("Retirer")}
         </Button>
       </li>
+      {open && (
+        <li
+          className="border-b border-neutral-100 bg-neutral-50 px-3 py-2"
+          style={{ marginLeft: `${depth * 1.25 + 1}rem` }}
+        >
+          {item ? (
+            <ItemDetails data={item} />
+          ) : (
+            <p className="text-sm text-neutral-500">{t("Cet objet n'est plus dans le contenu.")}</p>
+          )}
+          <p className="mt-3 text-xs font-medium text-neutral-500">
+            {t("Notes sur cet exemplaire")}
+          </p>
+          <CommitTextArea
+            aria-label={t("Notes : {0}", [name])}
+            rows={2}
+            placeholder={t("Gravure, provenance, charges restantes…")}
+            value={instance.notes ?? ""}
+            onCommit={(notes) => update({ notes })}
+          />
+        </li>
+      )}
       {contents.map((child) => (
         <ItemRow
           key={child.instanceId}
@@ -179,7 +224,9 @@ function PublishButton({ entryId }: { entryId: string }) {
 
   const publish = async () => {
     const confirmed = window.confirm(
-      `Publier « ${entry.name.fr ?? entry.name.en} » dans le workshop ? Tous les joueurs pourront l'utiliser.`,
+      t("Publier « {0} » dans le workshop ? Tous les joueurs pourront l'utiliser.", [
+        entry.name.fr ?? entry.name.en,
+      ]),
     );
     if (!confirmed) return;
     setState("busy");
@@ -207,12 +254,20 @@ function PublishButton({ entryId }: { entryId: string }) {
 
   return (
     <Button variant="ghost" onClick={publish} disabled={state === "busy"}>
-      {state === "failed" ? "Échec, réessayer" : state === "busy" ? "Publication…" : "Publier"}
+      {state === "failed"
+        ? t("Échec, réessayer")
+        : state === "busy"
+          ? t("Publication…")
+          : t("Publier")}
     </Button>
   );
 }
 
-export function InventoryTab() {
+/**
+ * L'inventaire. `startingOpen` ouvre d'emblée l'équipement de départ (étape
+ * Équipement de l'assistant de création).
+ */
+export function InventoryTab({ startingOpen = false }: { startingOpen?: boolean }) {
   const { character, sheet, dispatch } = useSheet();
   // `null` : formulaire fermé ; `""` : création ; sinon l'objet maison modifié.
   const [editing, setEditing] = useState<string | null>(null);
@@ -229,12 +284,12 @@ export function InventoryTab() {
 
   return (
     <div>
-      <SectionTitle>Monnaie</SectionTitle>
+      <SectionTitle>{t("Monnaie")}</SectionTitle>
       <div className="flex flex-wrap gap-3 text-sm">
         {COINS.map(({ unit, label }) => (
           <label key={unit} className="flex items-center gap-1">
             <CommitNumber
-              aria-label={`Pièces : ${label}`}
+              aria-label={t("Pièces : {0}", [label])}
               min={0}
               value={character.currency[unit]}
               onCommit={(amount) => dispatch({ type: "setCurrency", unit, amount })}
@@ -244,10 +299,12 @@ export function InventoryTab() {
         ))}
       </div>
 
-      <SectionTitle aside={`${kg(sheet.inventory.carried)} portés`}>Objets</SectionTitle>
+      <SectionTitle aside={t("{0} portés", [kg(sheet.inventory.carried)])}>
+        {t("Objets")}
+      </SectionTitle>
       {character.inventory.length === 0 && (
         <p className="text-sm text-neutral-500">
-          Ajoutez vos objets avec la recherche ci-dessous, ou créez-en un.
+          {t("Ajoutez vos objets avec la recherche ci-dessous, ou créez-en un.")}
         </p>
       )}
       <ul className="text-sm">
@@ -262,10 +319,25 @@ export function InventoryTab() {
         ))}
       </ul>
 
-      <SectionTitle>Ajouter un objet</SectionTitle>
+      <SectionTitle>{t("Autres possessions")}</SectionTitle>
+      <CommitTextArea
+        aria-label={t("Autres possessions")}
+        rows={3}
+        placeholder={t("Une lettre de sa sœur, trois dés pipés, une clé rouillée…")}
+        value={character.inventoryNotes}
+        onCommit={(value) => dispatch({ type: "setInventoryNotes", value })}
+      />
+      <p className="mt-1 text-xs text-neutral-500">
+        {t(
+          "En texte libre : ce qui ne change aucune valeur de la fiche n'a pas besoin d'une entrée du workshop.",
+        )}
+      </p>
+
+      <SectionTitle>{t("Ajouter un objet")}</SectionTitle>
+      <StartingEquipmentPanel initiallyOpen={startingOpen} />
       <ContentPicker
         type="item"
-        placeholder="Chercher un objet"
+        placeholder={t("Chercher un objet")}
         onPick={(item) =>
           dispatch({
             type: "addItem",
@@ -276,7 +348,7 @@ export function InventoryTab() {
       />
       {editing === null ? (
         <Button className="mt-2" onClick={() => setEditing("")}>
-          Créer un objet absent de la liste
+          {t("Créer un objet absent de la liste")}
         </Button>
       ) : (
         <HomebrewItemForm

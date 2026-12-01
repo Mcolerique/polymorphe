@@ -20,10 +20,12 @@ import {
 } from "./pages/AuthPages.tsx";
 import { adminLoader, protectedLoader, ProtectedLayout } from "./session.tsx";
 import { characterLoader, CharacterPage } from "./pages/CharacterPage.tsx";
+import { creationLoader, CreationPage } from "./pages/CreationPage.tsx";
 import { editEntryLoader, newEntryLoader, WorkshopEditor } from "./workshop/WorkshopEditor.tsx";
 import { entryLoader, WorkshopEntryPage } from "./workshop/WorkshopEntryPage.tsx";
 import { ImportPage } from "./workshop/ImportPage.tsx";
 import { workshopIndexLoader, workshopLoader, WorkshopPage } from "./workshop/WorkshopPage.tsx";
+import { t } from "./translate.ts";
 
 /**
  * Adresses du workshop d'avant le multi-système (`/workshop/entry/…`) : elles
@@ -37,21 +39,21 @@ function legacyWorkshopLoader({ request }: LoaderFunctionArgs) {
 /** Affiché quand une page ne peut pas se charger : API arrêtée, personnage inconnu… */
 function ErrorPage() {
   const error = useRouteError();
-  let message = "L'application n'a pas pu charger cette page.";
+  let message = t("L'application n'a pas pu charger cette page.");
   if (error instanceof ApiError) message = error.message;
   else if (isRouteErrorResponse(error) && typeof error.data === "string" && error.status !== 404)
     message = error.data;
   else if ((isRouteErrorResponse(error) || error instanceof Response) && error.status === 404)
-    message = "Cette page n'existe pas.";
+    message = t("Cette page n'existe pas.");
   else if (error instanceof TypeError)
-    message = "L'API ne répond pas. Vérifiez qu'elle est lancée.";
+    message = t("L'API ne répond pas. Vérifiez qu'elle est lancée.");
 
   return (
     <main className="mx-auto max-w-md p-10 text-center">
-      <h1 className="text-xl font-bold">Chargement impossible</h1>
+      <h1 className="text-xl font-bold">{t("Chargement impossible")}</h1>
       <p className="mt-2 text-neutral-600">{message}</p>
       <Link to="/" className="mt-4 inline-block text-sm underline">
-        Retour aux personnages
+        {t("Retour aux personnages")}
       </Link>
     </main>
   );
@@ -76,6 +78,12 @@ export const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       { path: "/", element: <HomePage />, loader: homeLoader, errorElement: <ErrorPage /> },
+      {
+        path: "/characters/new/:systemId",
+        element: <CreationPage />,
+        loader: creationLoader,
+        errorElement: <ErrorPage />,
+      },
       {
         path: "/characters/:id",
         element: <CharacterPage />,

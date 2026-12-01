@@ -5,12 +5,14 @@
 import { useState } from "react";
 import { isHomebrewId, type EntryOf } from "@polymorphe/cpr";
 import { localize } from "../i18n.ts";
-import { Button, CommitNumber, cx, Select, SectionTitle } from "../ui.tsx";
+import { Button, CommitNumber, CommitTextArea, cx, Select, SectionTitle } from "../ui.tsx";
 import { useCprSheet } from "./context.ts";
 import { CYBERWARE_CATEGORY_NAMES } from "./labels.ts";
 import { HomebrewForm } from "./HomebrewForm.tsx";
 import { Picker } from "./Picker.tsx";
 import { PublishHomebrew } from "./PublishHomebrew.tsx";
+import { CprEntryDetails } from "../workshop/cpr.tsx";
+import { t } from "../translate.ts";
 
 type CyberwareEntry = EntryOf<"cyberware">;
 
@@ -39,13 +41,18 @@ function Install({ entry, onDone }: { entry: CyberwareEntry; onDone(): void }) {
     <div className="mt-2 rounded-lg border border-neutral-200 p-2 text-sm">
       <p className="font-medium">{localize(entry.name)}</p>
       <p className="text-xs text-neutral-500">
-        {CYBERWARE_CATEGORY_NAMES[entry.data.category]} · perte d'Humanité {lossHint(entry)}
+        {CYBERWARE_CATEGORY_NAMES[entry.data.category]} {t("· perte d'Humanité")} {lossHint(entry)}
       </p>
+      {entry.data.description && (
+        <p className="mt-1 text-xs whitespace-pre-line text-neutral-600">
+          {localize(entry.data.description)}
+        </p>
+      )}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1">
-          Humanité perdue
+          {t("Humanité perdue")}
           <CommitNumber
-            aria-label="Humanité perdue à la pose"
+            aria-label={t("Humanité perdue à la pose")}
             min={0}
             value={loss}
             onCommit={(value) => setLoss(Math.max(0, value))}
@@ -53,8 +60,8 @@ function Install({ entry, onDone }: { entry: CyberwareEntry; onDone(): void }) {
         </label>
         {entry.data.requiresFoundation && (
           <Select
-            aria-label="Implant de base"
-            placeholder="Implant de base…"
+            aria-label={t("Implant de base")}
+            placeholder={t("Implant de base…")}
             value={parentId}
             onChange={setParentId}
             options={parents.map((implant) => ({
@@ -84,22 +91,25 @@ function Install({ entry, onDone }: { entry: CyberwareEntry; onDone(): void }) {
             onDone();
           }}
         >
-          Poser
+          {t("Poser")}
         </Button>
         <Button variant="ghost" onClick={onDone}>
-          Annuler
+          {t("Annuler")}
         </Button>
       </div>
       {entry.data.requiresFoundation && parents.length === 0 && (
         <p className="mt-1 text-xs text-amber-700">
-          Cette option demande un implant de base de sa catégorie : posez-le d'abord.
+          {t("Cette option demande un implant de base de sa catégorie : posez-le d'abord.")}
         </p>
       )}
     </div>
   );
 }
 
-/** Une ligne d'implant, avec ses options en dessous. */
+/**
+ * Une ligne d'implant, avec ses options en dessous. Cliquer le nom déplie le
+ * détail de l'implant (effets, description) et les notes de cette pose.
+ */
 function Implant({
   instanceId,
   depth = 0,
@@ -110,9 +120,11 @@ function Implant({
   /** Ouvre la modification d'un implant maison. */
   onEdit(entryId: string): void;
 }) {
-  const { character, sheet, dispatch } = useCprSheet();
+  const { character, sheet, dispatch, find } = useCprSheet();
+  const [open, setOpen] = useState(false);
   const line = sheet.cyberware.find((candidate) => candidate.instanceId === instanceId);
   if (!line) return null;
+  const entry = find(line.itemId);
   const children = sheet.cyberware.filter((candidate) => candidate.parentId === instanceId);
   const orphan = sheet.warnings.some(
     (warning) => warning.code === "cyberware-parent" && warning.detail === instanceId,
@@ -122,10 +134,26 @@ function Implant({
   return (
     <li className={depth > 0 ? "ml-5" : undefined}>
       <div className="flex items-center gap-2 border-t border-neutral-100 py-1 text-sm">
-        <span className="shrink-0 font-medium">{localize(line.name)}</span>
+        <button
+          type="button"
+          aria-expanded={open}
+          title={open ? t("Masquer le détail") : t("Voir le détail")}
+          className="shrink-0 text-left font-medium hover:underline"
+          onClick={() => setOpen(!open)}
+        >
+          <span aria-hidden className="mr-1 inline-block w-3 text-xs font-normal text-neutral-400">
+            {open ? "▾" : "▸"}
+          </span>
+          {localize(line.name)}
+        </button>
+        {stored?.notes && !open && (
+          <span className="shrink-0 text-xs text-neutral-400" title={stored.notes}>
+            ✎
+          </span>
+        )}
         {isHomebrewId(line.itemId) && (
           <span className="shrink-0 rounded bg-neutral-100 px-1 text-xs text-neutral-600">
-            maison
+            {t("maison")}
           </span>
         )}
         <span className="min-w-0 flex-1 truncate text-xs text-neutral-500">
@@ -134,16 +162,18 @@ function Implant({
         {line.slots && (
           <span
             className={cx("shrink-0 text-xs", crowded ? "text-red-700" : "text-neutral-500")}
-            title="Emplacements d'options occupés"
+            title={t("Emplacements d'options occupés")}
           >
-            {line.slots.used}/{line.slots.max} empl.
+            {line.slots.used}/{line.slots.max} {t("empl.")}
           </span>
         )}
-        {orphan && <span className="shrink-0 text-xs text-amber-700">sans implant de base</span>}
+        {orphan && (
+          <span className="shrink-0 text-xs text-amber-700">{t("sans implant de base")}</span>
+        )}
         <label className="flex shrink-0 items-center gap-1 text-xs text-neutral-500">
-          PH
+          {t("PH")}
           <CommitNumber
-            aria-label={`Humanité perdue pour ${localize(line.name)}`}
+            aria-label={t("Humanité perdue pour {0}", [localize(line.name)])}
             className="w-12 py-0"
             min={0}
             value={stored?.humanityLoss ?? 0}
@@ -155,20 +185,41 @@ function Implant({
         {isHomebrewId(line.itemId) && (
           <>
             <Button variant="ghost" className="shrink-0" onClick={() => onEdit(line.itemId)}>
-              Modifier
+              {t("Modifier")}
             </Button>
             <PublishHomebrew entryId={line.itemId} />
           </>
         )}
         <Button
           variant="ghost"
-          aria-label={`Retirer ${localize(line.name)}`}
-          title={children.length > 0 ? "Retire aussi les options posées dedans" : undefined}
+          aria-label={t("Retirer {0}", [localize(line.name)])}
+          title={children.length > 0 ? t("Retire aussi les options posées dedans") : undefined}
           onClick={() => dispatch({ type: "removeCyberware", instanceId })}
         >
-          Retirer
+          {t("Retirer")}
         </Button>
       </div>
+      {open && (
+        <div className="ml-4 bg-neutral-50 px-3 py-2">
+          {entry ? (
+            <CprEntryDetails entry={entry} />
+          ) : (
+            <p className="text-sm text-neutral-500">
+              {t("Cet implant n'est plus dans le contenu.")}
+            </p>
+          )}
+          <p className="mt-3 text-xs font-medium text-neutral-500">{t("Notes sur cet implant")}</p>
+          <CommitTextArea
+            aria-label={t("Notes : {0}", [localize(line.name)])}
+            rows={2}
+            placeholder={t("Clinique, charcudoc, réglages, problèmes…")}
+            value={stored?.notes ?? ""}
+            onCommit={(notes) =>
+              dispatch({ type: "updateCyberware", instanceId, changes: { notes } })
+            }
+          />
+        </div>
+      )}
       {children.length > 0 && (
         <ul>
           {children.map((child) => (
@@ -198,10 +249,10 @@ export function CyberwareTab() {
 
   return (
     <>
-      <SectionTitle>Implants posés</SectionTitle>
+      <SectionTitle>{t("Implants posés")}</SectionTitle>
       {roots.length === 0 ? (
         <p className="text-sm text-neutral-500">
-          Aucun cyberimplant : de la chair, rien que de la chair.
+          {t("Aucun cyberimplant : de la chair, rien que de la chair.")}
         </p>
       ) : (
         <ul>
@@ -224,27 +275,31 @@ export function CyberwareTab() {
       )}
       {limit.map((warning) => (
         <p key={warning.detail} className="mt-1 text-xs text-amber-700">
-          Plus de 7 implants en{" "}
+          {t("Plus de 7 implants en")}{" "}
           {CYBERWARE_CATEGORY_NAMES[warning.detail as keyof typeof CYBERWARE_CATEGORY_NAMES]}.
         </p>
       ))}
-      <SectionTitle>Poser un implant</SectionTitle>
+      <SectionTitle>{t("Poser un implant")}</SectionTitle>
       {chosen ? (
         <Install key={chosen.id} entry={chosen} onDone={() => setChosen(undefined)} />
       ) : (
         <Picker
           types={["cyberware"]}
-          placeholder="Chercher un cyberimplant"
-          action="Choisir"
+          placeholder={t("Chercher un cyberimplant")}
+          action={t("Choisir")}
           detail={(entry) =>
-            `${CYBERWARE_CATEGORY_NAMES[entry.data.category]} · PH ${lossHint(entry)} · ${entry.data.price} ED`
+            t("{0} · PH {1} · {2} ED", [
+              CYBERWARE_CATEGORY_NAMES[entry.data.category],
+              lossHint(entry),
+              entry.data.price,
+            ])
           }
           onPick={setChosen}
         />
       )}
       {!chosen && editing !== "" && (
         <Button className="mt-2" onClick={() => setEditing("")}>
-          Créer un implant absent de la liste
+          {t("Créer un implant absent de la liste")}
         </Button>
       )}
       {editing === "" && (

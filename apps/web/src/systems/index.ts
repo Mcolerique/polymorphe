@@ -5,14 +5,24 @@
  * pages communes le proposent alors partout (création, workshop).
  */
 import { AvatarSheet, loadAvatarSheet } from "../avatar/AvatarSheet.tsx";
+import { AvatarCreator, loadAvatarCreation } from "../creation/avatar/AvatarCreator.tsx";
+import { CprCreator, loadCprCreation } from "../creation/cpr/CprCreator.tsx";
+import { Dnd5eCreator, loadDnd5eCreation } from "../creation/dnd5e/Dnd5eCreator.tsx";
 import { CprSheet, loadCprSheet } from "../cpr/CprSheet.tsx";
 import { Dnd5eSheet, loadDnd5eSheet } from "../sheet/SheetPage.tsx";
 import { avatarWorkshop } from "../workshop/avatar.tsx";
 import { cprWorkshop } from "../workshop/cpr.tsx";
 import { dnd5eWorkshop } from "../workshop/dnd5e.tsx";
 import type { WebSystem, WorkshopSystem } from "./types.ts";
+import { t } from "../translate.ts";
 
-export type { WebSystem, WorkshopModule, WorkshopSystem, WorkshopType } from "./types.ts";
+export type {
+  CreationModule,
+  WebSystem,
+  WorkshopModule,
+  WorkshopSystem,
+  WorkshopType,
+} from "./types.ts";
 
 /** Les systèmes, dans l'ordre où ils sont proposés. */
 export const SYSTEMS: readonly WebSystem[] = [
@@ -22,20 +32,23 @@ export const SYSTEMS: readonly WebSystem[] = [
     loadSheet: loadDnd5eSheet,
     Sheet: Dnd5eSheet,
     workshop: dnd5eWorkshop,
+    creation: { load: loadDnd5eCreation, Creator: Dnd5eCreator },
   },
   {
     id: "cpr",
-    name: "Cyberpunk RED",
+    name: t("Cyberpunk RED"),
     loadSheet: loadCprSheet,
     Sheet: CprSheet,
     workshop: cprWorkshop,
+    creation: { load: loadCprCreation, Creator: CprCreator },
   },
   {
     id: "avatar",
-    name: "Avatar Legends",
+    name: t("Avatar Legends"),
     loadSheet: loadAvatarSheet,
     Sheet: AvatarSheet,
     workshop: avatarWorkshop,
+    creation: { load: loadAvatarCreation, Creator: AvatarCreator },
   },
 ];
 
@@ -59,7 +72,7 @@ export function systemName(id: string): string {
 /** Le système à workshop désigné par l'adresse (`:systemId`), ou une erreur 404. */
 export function systemFromParams(params: { systemId?: string }): WorkshopSystem {
   const system = findSystem(params.systemId ?? "");
-  if (!system?.workshop) throw new Response("Système inconnu", { status: 404 });
+  if (!system?.workshop) throw new Response(t("Système inconnu"), { status: 404 });
   return system as WorkshopSystem;
 }
 

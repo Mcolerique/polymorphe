@@ -2,9 +2,11 @@
  * Assistant de montée de niveau.
  *
  * Il travaille sur un brouillon : rien ne change sur la fiche avant la
- * validation. Trois étapes : la classe et les points de vie, les choix du
- * nouveau niveau, puis le récapitulatif de ce qui change. La validation
- * applique une seule action `levelUp`, qu'une annulation défait d'un coup.
+ * validation. Les étapes : la classe et les points de vie, les choix du
+ * nouveau niveau, les sorts appris (pour une classe de lanceur), l'équipement
+ * de départ (au premier niveau du personnage), puis le récapitulatif de ce qui
+ * change. La validation applique une seule action `levelUp`, qu'une
+ * annulation défait d'un coup.
  */
 import { useMemo, useState } from "react";
 import type { Ref } from "@polymorphe/core";
@@ -14,22 +16,40 @@ import {
   meetsPrerequisites,
   reduce,
   scoresOf,
+  spellsToLearn,
   type Dnd5eAction,
   type Prerequisites,
 } from "@polymorphe/dnd5e";
 import { ABILITY_NAMES, humanize, localize, RESOURCE_NAMES, signed } from "../i18n.ts";
 import { Button, Card, CommitNumber, cx, Select } from "../ui.tsx";
 import { ChoiceList } from "./choices.tsx";
+import { mergeChosenOptions } from "./featureSummary.ts";
 import { useSheet } from "./context.ts";
 import { entryName, sourceLabel } from "./labels.ts";
+import { classSpellcasting, knownSpellCounts, SpellChoice } from "./SpellChoice.tsx";
+import {
+  resolveEquipment,
+  startingSources,
+  StartingEquipmentForm,
+  type EquipmentSelection,
+} from "./StartingEquipment.tsx";
+import { t } from "../translate.ts";
 
-const STEPS = ["Classe et points de vie", "Choix", "Récapitulatif"] as const;
+/** Les étapes possibles ; « Sorts » et « Équipement » n'apparaissent que si elles servent. */
+type StepId = "class" | "choices" | "spells" | "equipment" | "summary";
+const STEP_NAMES: Record<StepId, string> = {
+  class: t("Classe et points de vie"),
+  choices: t("Choix"),
+  spells: t("Sorts"),
+  equipment: t("Équipement"),
+  summary: t("Récapitulatif"),
+};
 
 /** Les prérequis sous forme lisible : « Force 13 ou Dextérité 13, Sagesse 13 ». */
 function describePrerequisites(prerequisites: Prerequisites): string {
   return prerequisites
     .map((anyOf) =>
-      anyOf.map(({ ability, minimum }) => `${ABILITY_NAMES[ability]} ${minimum}`).join(" ou "),
+      anyOf.map(({ ability, minimum }) => `${ABILITY_NAMES[ability]} ${minimum}`).join(t(" ou ")),
     )
     .join(", ");
 }
@@ -46,6 +66,8 @@ export function LevelUp({ onClose }: { onClose(): void }) {
   const [rolled, setRolled] = useState(1);
   const [subclassId, setSubclassId] = useState("");
   const [choices, setChoices] = useState<Record<string, string[]>>({});
+  const [spellIds, setSpellIds] = useState<string[]>([]);
+  const [equipment, setEquipment] = useState<EquipmentSelection>({});
 
   const classEntry = find(classId);
   const classData = classEntry?.type === "class" ? classEntry.data : undefined;
@@ -63,6 +85,31 @@ export function LevelUp({ onClose }: { onClose(): void }) {
     .filter((entry) => entry.type === "subclass" && entry.data.classId === classId)
     .map((entry) => ({ value: entry.id, label: localize(entry.name) }));
 
+  // Magie de la classe, avec la sous-classe choisie maintenant ou plus tôt.
+  const subclassIds = [
+    ...(needsSubclass && subclassId ? [subclassId] : []),
+    ...character.levels.flatMap((level) =>
+      level.class.id === classId && level.subclass ? [level.subclass.id] : [],
+    ),
+  ];
+  const spellcasting = classId ? classSpellcasting(find, classId, subclassIds) : undefined;
+  const toLearn = spellcasting
+    ? spellsToLearn(spellcasting, classLevel, knownSpellCounts(character, find, classId))
+    : undefined;
+  // L'équipement de départ vient de la première classe et de l'historique.
+  const equipmentSources = firstLevel
+    ? startingSources(classId, character.background?.ref.id, find)
+    : [];
+
+  const steps: StepId[] = [
+    "class",
+    "choices",
+    ...(spellcasting ? (["spells"] as const) : []),
+    ...(firstLevel ? (["equipment"] as const) : []),
+    "summary",
+  ];
+  const stepId = steps[Math.min(step, steps.length - 1)] ?? "class";
+
   /** Référence vers la révision courante d'une entrée. */
   const refOf = (id: string): Ref | undefined => {
     const entry = find(id);
@@ -74,16 +121,46 @@ export function LevelUp({ onClose }: { onClose(): void }) {
     const classRef = refOf(classId);
     if (!classRef || !die) return undefined;
     const subclass = needsSubclass ? refOf(subclassId) : undefined;
+    // Les sorts appris, rattachés à la classe. Un sort mineur est toujours
+    // prêt ; un sort de grimoire attend d'être préparé.
+    const spells = spellIds.flatMap((id) => {
+      const entry = find(id);
+      if (entry?.type !== "spell") return [];
+      return [
+        {
+          spellRef: { id: entry.id, revision: entry.revision },
+          source: { kind: "class" as const, classId },
+          prepared: entry.data.level === 0 || !spellcasting?.preparesSpells,
+        },
+      ];
+    });
+    const picked = firstLevel
+      ? resolveEquipment(equipmentSources, equipment, find).pick
+      : undefined;
     return {
       type: "levelUp",
       class: classRef,
       hp: { mode: firstLevel || hpMode === "average" ? "average" : "rolled", value: hpValue },
       ...(subclass ? { subclass } : {}),
       choices,
+      ...(spells.length > 0 ? { spells } : {}),
+      ...(picked && (picked.items.length > 0 || picked.gold > 0) ? { equipment: picked } : {}),
     };
-    // `refOf` lit le contenu, qui ne change pas pendant la vie de l'assistant.
+    // `refOf` et `find` lisent le contenu, qui ne change pas pendant la vie de
+    // l'assistant ; la magie et les sources d'équipement découlent de la classe.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [classId, die, needsSubclass, subclassId, firstLevel, hpMode, hpValue, choices]);
+  }, [
+    classId,
+    die,
+    needsSubclass,
+    subclassId,
+    firstLevel,
+    hpMode,
+    hpValue,
+    choices,
+    spellIds,
+    equipment,
+  ]);
 
   const preview = useMemo(() => {
     if (!action) return undefined;
@@ -114,7 +191,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
         const prerequisites = entry.data.multiclassPrerequisites;
         return meetsPrerequisites(prerequisites, scores)
           ? []
-          : [`${localize(entry.name)} demande ${describePrerequisites(prerequisites)}`];
+          : [t("{0} demande {1}", [localize(entry.name), describePrerequisites(prerequisites)])];
       })
     : [];
 
@@ -123,13 +200,20 @@ export function LevelUp({ onClose }: { onClose(): void }) {
     .map((entry) => ({
       value: entry.id,
       label: `${localize(entry.name)}${
-        takenClasses.includes(entry.id) ? ` (niveau ${(sheet.classLevels[entry.id] ?? 0) + 1})` : ""
+        takenClasses.includes(entry.id)
+          ? t(" (niveau {0})", [(sheet.classLevels[entry.id] ?? 0) + 1])
+          : ""
       }`,
     }))
     .sort((a, b) => a.label.localeCompare(b.label, "fr"));
 
   const canContinue =
-    step === 0 ? Boolean(action) && (!needsSubclass || Boolean(subclassId)) : true;
+    stepId === "class" ? Boolean(action) && (!needsSubclass || Boolean(subclassId)) : true;
+  const learned = action?.type === "levelUp" ? (action.spells ?? []) : [];
+  const equipmentAdded = action?.type === "levelUp" ? action.equipment : undefined;
+  const equipmentMissing = firstLevel
+    ? resolveEquipment(equipmentSources, equipment, find).missing
+    : 0;
 
   const validate = () => {
     if (!action) return;
@@ -141,33 +225,35 @@ export function LevelUp({ onClose }: { onClose(): void }) {
     <Card className="border-neutral-400">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Monter au niveau {levelIndex + 1}</h2>
+          <h2 className="font-semibold">
+            {t("Monter au niveau")} {levelIndex + 1}
+          </h2>
           <ol className="mt-1 flex gap-3 text-xs">
-            {STEPS.map((label, index) => (
+            {steps.map((id, index) => (
               <li
-                key={label}
+                key={id}
                 className={cx(
-                  index === step ? "font-semibold text-neutral-900" : "text-neutral-400",
+                  id === stepId ? "font-semibold text-neutral-900" : "text-neutral-400",
                 )}
               >
-                {index + 1}. {label}
+                {index + 1}. {STEP_NAMES[id]}
               </li>
             ))}
           </ol>
         </div>
         {/* « Annuler » est déjà le bouton de l'historique : on évite la confusion. */}
         <Button variant="ghost" onClick={onClose}>
-          Fermer sans valider
+          {t("Fermer sans valider")}
         </Button>
       </div>
 
-      {step === 0 && (
+      {stepId === "class" && (
         <div className="flex flex-col gap-4 text-sm">
           <div>
-            <p className="mb-1 font-medium">Classe</p>
+            <p className="mb-1 font-medium">{t("Classe")}</p>
             <Select
-              aria-label="Classe du nouveau niveau"
-              placeholder="Choisir une classe"
+              aria-label={t("Classe du nouveau niveau")}
+              placeholder={t("Choisir une classe")}
               value={classId}
               onChange={(value) => {
                 setClassId(value);
@@ -175,28 +261,31 @@ export function LevelUp({ onClose }: { onClose(): void }) {
                 setChoices({});
                 setSubclassId("");
                 setRolled(1);
+                setSpellIds([]);
+                setEquipment({});
               }}
               options={classOptions}
             />
             {multiclassing && (
               <p className="mt-1 text-xs text-neutral-500">
-                Nouvelle classe : multiclassage. Les maîtrises accordées sont réduites.
+                {t("Nouvelle classe : multiclassage. Les maîtrises accordées sont réduites.")}
               </p>
             )}
             {unmet.map((message) => (
               <p key={message} className="mt-1 text-xs text-amber-800">
-                Prérequis non remplis : {message}. Vous pouvez continuer si votre MJ l'accepte.
+                {t("Prérequis non remplis :")} {message}
+                {t(". Vous pouvez continuer si votre MJ l'accepte.")}
               </p>
             ))}
           </div>
 
           {classData && (
             <div>
-              <p className="mb-1 font-medium">Points de vie gagnés</p>
+              <p className="mb-1 font-medium">{t("Points de vie gagnés")}</p>
               {firstLevel ? (
                 <p className="text-neutral-600">
-                  Premier niveau : le dé de vie compte au maximum, {die} PV{" "}
-                  {signed(sheet.abilities.con.modifier)} de Constitution.
+                  {t("Premier niveau : le dé de vie compte au maximum,")} {die} {t("PV")}{" "}
+                  {signed(sheet.abilities.con.modifier)} {t("de Constitution.")}
                 </p>
               ) : (
                 <div className="flex flex-wrap items-center gap-4">
@@ -207,7 +296,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
                       checked={hpMode === "average"}
                       onChange={() => setHpMode("average")}
                     />
-                    Moyenne : {die / 2 + 1}
+                    {t("Moyenne :")} {die / 2 + 1}
                   </label>
                   <label className="flex items-center gap-1">
                     <input
@@ -216,9 +305,10 @@ export function LevelUp({ onClose }: { onClose(): void }) {
                       checked={hpMode === "rolled"}
                       onChange={() => setHpMode("rolled")}
                     />
-                    Résultat du d{die}
+                    {t("Résultat du d")}
+                    {die}
                     <CommitNumber
-                      aria-label={`Résultat du d${die}`}
+                      aria-label={t("Résultat du d{0}", [die])}
                       min={1}
                       max={die}
                       className="w-14"
@@ -230,7 +320,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
                     />
                   </label>
                   <span className="text-xs text-neutral-500">
-                    plus {signed(sheet.abilities.con.modifier)} de Constitution
+                    {t("plus")} {signed(sheet.abilities.con.modifier)} {t("de Constitution")}
                   </span>
                 </div>
               )}
@@ -239,10 +329,10 @@ export function LevelUp({ onClose }: { onClose(): void }) {
 
           {needsSubclass && (
             <div>
-              <p className="mb-1 font-medium">Sous-classe</p>
+              <p className="mb-1 font-medium">{t("Sous-classe")}</p>
               <Select
-                aria-label="Sous-classe"
-                placeholder="Choisir une sous-classe"
+                aria-label={t("Sous-classe")}
+                placeholder={t("Choisir une sous-classe")}
                 value={subclassId}
                 onChange={(value) => {
                   setSubclassId(value);
@@ -251,17 +341,17 @@ export function LevelUp({ onClose }: { onClose(): void }) {
                 options={subclassOptions}
               />
               <p className="mt-1 text-xs text-neutral-500">
-                {localize(classEntry?.name)} choisit sa voie au niveau {classLevel}.
+                {localize(classEntry?.name)} {t("choisit sa voie au niveau")} {classLevel}.
               </p>
             </div>
           )}
         </div>
       )}
 
-      {step === 1 && (
+      {stepId === "choices" && (
         <div className="text-sm">
           {newChoices.length === 0 ? (
-            <p className="text-neutral-500">Ce niveau n'apporte aucun choix à faire.</p>
+            <p className="text-neutral-500">{t("Ce niveau n'apporte aucun choix à faire.")}</p>
           ) : (
             <ChoiceList
               choices={newChoices}
@@ -273,17 +363,46 @@ export function LevelUp({ onClose }: { onClose(): void }) {
         </div>
       )}
 
-      {step === 2 && changes && (
+      {stepId === "spells" && spellcasting && toLearn && (
+        <div className="text-sm">
+          <SpellChoice
+            classId={classId}
+            toLearn={toLearn}
+            preparesSpells={Boolean(spellcasting.preparesSpells)}
+            chosen={spellIds}
+            onChange={setSpellIds}
+          />
+        </div>
+      )}
+
+      {stepId === "equipment" && (
+        <div className="text-sm">
+          <StartingEquipmentForm
+            sources={equipmentSources}
+            selection={equipment}
+            onChange={setEquipment}
+          />
+          {!character.background && (
+            <p className="mt-3 text-xs text-neutral-500">
+              {t(
+                "Pas encore d'historique : son équipement pourra s'ajouter plus tard depuis l'onglet Inventaire.",
+              )}
+            </p>
+          )}
+        </div>
+      )}
+
+      {stepId === "summary" && changes && (
         <div className="grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
           <ul>
             {changes.hpMax && (
               <li>
-                Points de vie maximum : {changes.hpMax.before} → {changes.hpMax.after}
+                {t("Points de vie maximum :")} {changes.hpMax.before} → {changes.hpMax.after}
               </li>
             )}
             {changes.proficiencyBonus && (
               <li>
-                Bonus de maîtrise : {signed(changes.proficiencyBonus.before)} →{" "}
+                {t("Bonus de maîtrise :")} {signed(changes.proficiencyBonus.before)} →{" "}
                 {signed(changes.proficiencyBonus.after)}
               </li>
             )}
@@ -294,13 +413,13 @@ export function LevelUp({ onClose }: { onClose(): void }) {
             ))}
             {changes.slots.map(({ level, before, after }) => (
               <li key={level}>
-                Emplacements de niveau {level} : {before} → {after}
+                {t("Emplacements de niveau")} {level} : {before} → {after}
               </li>
             ))}
             {changes.pact && (
               <li>
-                Magie de pacte : {changes.pact.after?.count ?? 0} emplacement(s) de niveau{" "}
-                {changes.pact.after?.slotLevel ?? 0}
+                {t("Magie de pacte :")} {changes.pact.after?.count ?? 0}{" "}
+                {t("emplacement(s) de niveau")} {changes.pact.after?.slotLevel ?? 0}
               </li>
             )}
             {changes.resources.map(({ id, name, before, after }) => (
@@ -310,12 +429,12 @@ export function LevelUp({ onClose }: { onClose(): void }) {
             ))}
           </ul>
           <div>
-            <p className="font-medium">Nouvelles capacités</p>
+            <p className="font-medium">{t("Nouvelles capacités")}</p>
             {changes.newFeatures.length === 0 ? (
-              <p className="text-neutral-500">Aucune.</p>
+              <p className="text-neutral-500">{t("Aucune.")}</p>
             ) : (
               <ul>
-                {changes.newFeatures.map((feature) => (
+                {mergeChosenOptions(changes.newFeatures).map((feature) => (
                   <li key={feature.id}>
                     {sourceLabel(find, feature.id) || localize(feature.name)}
                   </li>
@@ -323,10 +442,53 @@ export function LevelUp({ onClose }: { onClose(): void }) {
               </ul>
             )}
           </div>
+          {learned.length > 0 && (
+            <div>
+              <p className="font-medium">{t("Sorts appris")}</p>
+              <ul>
+                {learned.map((spell) => (
+                  <li key={spell.spellRef.id}>{entryName(find, spell.spellRef.id)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {equipmentAdded && (
+            <div>
+              <p className="font-medium">{t("Équipement de départ")}</p>
+              <ul>
+                {equipmentAdded.items.map((item) => (
+                  <li key={item.instanceId}>
+                    {item.quantity > 1 ? `${item.quantity} × ` : ""}
+                    {entryName(find, item.ref.id)}
+                  </li>
+                ))}
+                {equipmentAdded.gold > 0 && (
+                  <li>
+                    {equipmentAdded.gold} {t("po")}
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
+          {equipmentMissing > 0 && (
+            <p className="text-xs text-amber-800 md:col-span-2">
+              {equipmentMissing > 1
+                ? t("{0} choix d'équipement restent sans réponse : ils ne seront pas ajoutés.", [
+                    equipmentMissing,
+                  ])
+                : t("1 choix d'équipement reste sans réponse : il ne sera pas ajouté.")}
+            </p>
+          )}
           {pending.length > 0 && (
             <p className="text-xs text-amber-800 md:col-span-2">
-              {pending.length} choix de ce niveau {pending.length > 1 ? "restent" : "reste"} sans
-              réponse. Vous pourrez y revenir dans l'onglet Construction.
+              {pending.length > 1
+                ? t(
+                    "{0} choix de ce niveau restent sans réponse. Vous pourrez y revenir dans l'onglet Construction.",
+                    [pending.length],
+                  )
+                : t(
+                    "1 choix de ce niveau reste sans réponse. Vous pourrez y revenir dans l'onglet Construction.",
+                  )}
             </p>
           )}
         </div>
@@ -334,15 +496,15 @@ export function LevelUp({ onClose }: { onClose(): void }) {
 
       <div className="mt-4 flex justify-between gap-2">
         <Button onClick={() => setStep(step - 1)} disabled={step === 0}>
-          Précédent
+          {t("Précédent")}
         </Button>
-        {step < STEPS.length - 1 ? (
+        {stepId !== "summary" ? (
           <Button variant="primary" onClick={() => setStep(step + 1)} disabled={!canContinue}>
-            Suivant
+            {t("Suivant")}
           </Button>
         ) : (
           <Button variant="primary" onClick={validate} disabled={!action}>
-            Valider le niveau {levelIndex + 1}
+            {t("Valider le niveau")} {levelIndex + 1}
             {classEntry ? ` (${entryName(find, classEntry.id)} ${classLevel})` : ""}
           </Button>
         )}

@@ -35,7 +35,17 @@ const SYSTEMS: StoredSystem[] = [
     nameOf: (data) => dnd5e.nameOf(dnd5e.schema.parse(data)),
     loadContent: loadDnd5eSrd,
     contentSchema: contentEntrySchema,
-    workshopTypes: ["item", "spell", "race", "subrace", "monster"],
+    workshopTypes: [
+      "item",
+      "spell",
+      "race",
+      "subrace",
+      "class",
+      "subclass",
+      "background",
+      "feat",
+      "monster",
+    ],
   },
   {
     id: cpr.id,

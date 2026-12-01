@@ -1,6 +1,7 @@
 {
   "name": "polymorphe",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "packageManager": "pnpm@12.21.0",
   "description": "Gestionnaire de fiches de personnage de JDR multi-systèmes",

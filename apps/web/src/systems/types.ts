@@ -57,6 +57,18 @@ export type WebSystem = {
   Sheet: ComponentType<{ loaded: unknown }>;
   /** Le workshop du système ; absent tant que ses éditeurs n'existent pas. */
   workshop?: WorkshopModule;
+  /** L'assistant de création du système. */
+  creation: CreationModule;
+};
+
+/**
+ * L'assistant de création d'un système : il remplit un personnage en mémoire,
+ * puis le confie à `onCreate`, qui l'enregistre et ouvre sa fiche.
+ */
+export type CreationModule = {
+  /** Charge ce dont l'assistant a besoin (le contenu du système). */
+  load(): Promise<unknown>;
+  Creator: ComponentType<{ loaded: unknown; onCreate(data: unknown): Promise<void> }>;
 };
 
 /** Un système qui a un workshop. */

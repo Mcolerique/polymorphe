@@ -6,7 +6,7 @@
  * recalculées par `compute`.
  */
 import { z } from "zod";
-import { refSchema } from "@polymorphe/core";
+import { portraitSchema, refSchema } from "@polymorphe/core";
 import { itemEntrySchema } from "./content.ts";
 import { effectSchema } from "./effects.ts";
 import { ABILITIES } from "./rules.ts";
@@ -47,12 +47,17 @@ const itemInstanceSchema = z.object({
 });
 export type ItemInstance = z.infer<typeof itemInstanceSchema>;
 
-/** Un sort connu ou préparé, rattaché à ce qui le donne. */
+/**
+ * Un sort connu ou préparé, rattaché à ce qui le donne : une classe, un objet
+ * (baguette, anneau), un don, une race, ou une provenance libre (« bénédiction
+ * de la déesse »).
+ */
 const spellEntrySchema = z.object({
   spellRef: refSchema,
   source: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("class"), classId: z.string().min(1) }),
     z.object({ kind: z.enum(["item", "feat", "race"]), ref: refSchema }),
+    z.object({ kind: z.literal("other"), label: z.string() }),
   ]),
   prepared: z.boolean(),
 });
@@ -66,10 +71,19 @@ export const characterSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   identity: z.object({
     name: z.string(),
-    portrait: z.string().optional(),
+    /** Image du personnage, intégrée à la fiche (voir `portraitSchema`). */
+    portrait: portraitSchema.optional(),
     description: z.string(),
     backstory: z.string(),
     notes: z.string(),
+    // Personnalité, remplie à la création. Les personnages enregistrés avant
+    // l'arrivée de ces champs n'en ont pas, d'où les valeurs par défaut.
+    alignment: z.string().default(""),
+    /** Traits de personnalité. */
+    traits: z.string().default(""),
+    ideals: z.string().default(""),
+    bonds: z.string().default(""),
+    flaws: z.string().default(""),
   }),
   /** Scores de base, avant tout bonus de race ou de niveau. */
   abilities: z.record(z.enum(ABILITIES), z.number().int().min(1).max(30)),
@@ -81,6 +95,11 @@ export const characterSchema = z.object({
   levels: z.array(levelEntrySchema).max(20),
   spells: z.array(spellEntrySchema),
   inventory: z.array(itemInstanceSchema),
+  /**
+   * Possessions notées en texte libre : ce qui ne change aucune valeur et ne
+   * mérite pas une entrée de contenu (souvenirs, babioles, lettres…).
+   */
+  inventoryNotes: z.string().default(""),
   currency: z.object({
     pp: z.number().int().nonnegative(),
     gp: z.number().int().nonnegative(),
@@ -128,7 +147,17 @@ export type Dnd5eCharacter = z.infer<typeof characterSchema>;
 export function createCharacter(): Dnd5eCharacter {
   return {
     schemaVersion: SCHEMA_VERSION,
-    identity: { name: "", description: "", backstory: "", notes: "" },
+    identity: {
+      name: "",
+      description: "",
+      backstory: "",
+      notes: "",
+      alignment: "",
+      traits: "",
+      ideals: "",
+      bonds: "",
+      flaws: "",
+    },
     abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     race: null,
     subrace: null,
@@ -136,6 +165,7 @@ export function createCharacter(): Dnd5eCharacter {
     levels: [],
     spells: [],
     inventory: [],
+    inventoryNotes: "",
     currency: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 },
     state: {
       hp: { current: 0, temp: 0 },

@@ -12,6 +12,7 @@ import { api, ApiError, type ImportReport, type WorkshopDraft } from "../api.ts"
 import { invalidateContent } from "../content.ts";
 import { systemFromParams } from "../systems/index.ts";
 import { Button, Card, cx, Select } from "../ui.tsx";
+import { t } from "../translate.ts";
 
 type PackEntry = WorkshopDraft & { type: string };
 
@@ -19,10 +20,10 @@ type PackEntry = WorkshopDraft & { type: string };
 type LoadedFile = { name: string; entries: PackEntry[]; error?: string };
 
 const STATUS_NAMES: Record<ImportReport[number]["status"], string> = {
-  created: "À créer",
-  updated: "À mettre à jour",
-  unchanged: "Inchangée",
-  invalid: "Erreur",
+  created: t("À créer"),
+  updated: t("À mettre à jour"),
+  unchanged: t("Inchangée"),
+  invalid: t("Erreur"),
 };
 
 /**
@@ -34,10 +35,14 @@ async function readPack(file: File, systemId: string): Promise<LoadedFile> {
     const parsed: unknown = JSON.parse(await file.text());
     const pack = Array.isArray(parsed) ? { entries: parsed } : (parsed as Record<string, unknown>);
     if (pack.system !== undefined && pack.system !== systemId) {
-      return { name: file.name, entries: [], error: `pack prévu pour « ${String(pack.system)} »` };
+      return {
+        name: file.name,
+        entries: [],
+        error: t("pack prévu pour « {0} »", [String(pack.system)]),
+      };
     }
     if (!Array.isArray(pack.entries)) {
-      return { name: file.name, entries: [], error: "aucune liste d'entrées (« entries »)" };
+      return { name: file.name, entries: [], error: t("aucune liste d'entrées (« entries »)") };
     }
     // Le nom peut s'écrire simplement en texte : il vaut alors en français et en anglais.
     const entries = (pack.entries as Record<string, unknown>[]).map((entry) => ({
@@ -48,7 +53,7 @@ async function readPack(file: File, systemId: string): Promise<LoadedFile> {
     })) as PackEntry[];
     return { name: file.name, entries };
   } catch {
-    return { name: file.name, entries: [], error: "JSON illisible" };
+    return { name: file.name, entries: [], error: t("JSON illisible") };
   }
 }
 
@@ -84,7 +89,7 @@ export function ImportPage() {
       setFailure(
         cause instanceof ApiError
           ? cause.message
-          : "Le serveur ne répond pas. Réessayez plus tard.",
+          : t("Le serveur ne répond pas. Réessayez plus tard."),
       );
     } finally {
       setBusy(false);
@@ -109,16 +114,17 @@ export function ImportPage() {
     <main className="mx-auto max-w-4xl p-6">
       <p className="mb-2 text-sm">
         <Link to={`/workshop/${system.id}`} className="text-neutral-500 hover:text-neutral-900">
-          ← Workshop
+          {t("← Workshop")}
         </Link>
       </p>
       <h1 className="mb-1 text-2xl font-bold">
-        Importer un pack <span className="font-normal text-neutral-500">· {system.name}</span>
+        {t("Importer un pack")}{" "}
+        <span className="font-normal text-neutral-500">· {system.name}</span>
       </h1>
       <p className="mb-4 text-sm text-neutral-600">
-        Un pack est un fichier JSON d'entrées, que vous gardez sur votre ordinateur. Les entrées
-        importées vous appartiennent. Réimporter un pack corrigé met à jour les entrées de même type
-        et de même nom au lieu de les dupliquer.
+        {t(
+          "Un pack est un fichier JSON d'entrées, que vous gardez sur votre ordinateur. Les entrées importées vous appartiennent. Réimporter un pack corrigé met à jour les entrées de même type et de même nom au lieu de les dupliquer.",
+        )}
       </p>
 
       <Card className="flex flex-col gap-3">
@@ -147,16 +153,18 @@ export function ImportPage() {
             ⇪
           </span>
           <span className="font-medium">
-            {dragging ? "Déposez les fichiers ici" : "Cliquez pour choisir les fichiers du pack"}
+            {dragging
+              ? t("Déposez les fichiers ici")
+              : t("Cliquez pour choisir les fichiers du pack")}
           </span>
           <span className="text-sm text-neutral-500">
-            ou glissez-les ici · fichiers .json, plusieurs à la fois si besoin
+            {t("ou glissez-les ici · fichiers .json, plusieurs à la fois si besoin")}
           </span>
           <input
             type="file"
             accept=".json,application/json"
             multiple
-            aria-label="Fichiers du pack"
+            aria-label={t("Fichiers du pack")}
             className="sr-only"
             onChange={(event) => {
               void choose(event.target.files);
@@ -169,37 +177,41 @@ export function ImportPage() {
           <ul className="text-sm">
             {files.map((file) => (
               <li key={file.name} className={cx(file.error && "text-red-700")}>
-                {file.name} :{" "}
-                {file.error ?? `${file.entries.length} entrée${file.entries.length > 1 ? "s" : ""}`}
+                {t("{0} :", [file.name])}{" "}
+                {file.error ??
+                  (file.entries.length > 1
+                    ? t("{0} entrées", [file.entries.length])
+                    : t("{0} entrée", [file.entries.length]))}
               </li>
             ))}
           </ul>
         )}
         <label className="flex items-center gap-2 text-sm">
-          Nouvelles entrées
+          {t("Nouvelles entrées")}
           <Select
-            aria-label="Visibilité des nouvelles entrées"
+            aria-label={t("Visibilité des nouvelles entrées")}
             value={visibility}
             onChange={(value) => setVisibility(value as "published" | "private")}
             options={[
-              { value: "published", label: "publiées (tout le monde les voit)" },
-              { value: "private", label: "privées (vous seul)" },
+              { value: "published", label: t("publiées (tout le monde les voit)") },
+              { value: "private", label: t("privées (vous seul)") },
             ]}
           />
         </label>
         <details className="text-sm">
-          <summary className="cursor-pointer text-neutral-600">Format d'un pack</summary>
+          <summary className="cursor-pointer text-neutral-600">{t("Format d'un pack")}</summary>
           <p className="mt-1 text-neutral-600">
-            Types acceptés : {workshop.types.map((option) => option.type).join(", ")}. Les champs de
-            « data » sont ceux de l'éditeur ; le plus simple est de créer une entrée dans le
-            workshop puis de recopier sa forme. Le nom peut s'écrire en texte simple.
+            {t("Types acceptés :")} {workshop.types.map((option) => option.type).join(", ")}
+            {t(
+              ". Les champs de « data » sont ceux de l'éditeur ; le plus simple est de créer une entrée dans le workshop puis de recopier sa forme. Le nom peut s'écrire en texte simple.",
+            )}
           </p>
           <pre className="mt-1 overflow-x-auto rounded bg-neutral-100 p-2 text-xs">
             {JSON.stringify(
               {
                 system: system.id,
                 entries: [
-                  { type: workshop.types[0]?.type, name: "Exemple", tags: ["pack"], data: {} },
+                  { type: workshop.types[0]?.type, name: t("Exemple"), tags: ["pack"], data: {} },
                 ],
               },
               null,
@@ -214,14 +226,22 @@ export function ImportPage() {
         <Card className="mt-4">
           <p className="mb-2 text-sm">
             {report.ok
-              ? `${count(report.items, "created")} à créer, ${count(report.items, "updated")} à mettre à jour, ${count(report.items, "unchanged")} inchangée(s).`
-              : `${count(report.items, "invalid")} entrée(s) à corriger : rien ne sera importé tant qu'il reste des erreurs.`}
+              ? t("{0} à créer, {1} à mettre à jour, {2} inchangée(s).", [
+                  count(report.items, "created"),
+                  count(report.items, "updated"),
+                  count(report.items, "unchanged"),
+                ])
+              : t("{0} entrée(s) à corriger : rien ne sera importé tant qu'il reste des erreurs.", [
+                  count(report.items, "invalid"),
+                ])}
           </p>
           <ul className="max-h-96 overflow-y-auto text-sm">
             {report.items.map((item) => (
               <li key={item.index} className="border-t border-neutral-100 py-1 first:border-t-0">
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{item.name || `Entrée n° ${item.index + 1}`}</span>
+                  <span className="font-medium">
+                    {item.name || t("Entrée n° {0}", [item.index + 1])}
+                  </span>
                   <span className="text-xs text-neutral-500">
                     {workshop.typeNames[item.type] ?? item.type}
                   </span>
@@ -252,10 +272,10 @@ export function ImportPage() {
           </ul>
           <div className="mt-3 flex gap-2">
             <Button variant="primary" disabled={!pending || busy} onClick={() => void send(false)}>
-              {busy ? "Un instant…" : "Importer"}
+              {busy ? t("Un instant…") : t("Importer")}
             </Button>
             <Button variant="ghost" disabled={busy} onClick={() => void send(true)}>
-              Relancer la vérification
+              {t("Relancer la vérification")}
             </Button>
           </div>
         </Card>
@@ -264,11 +284,12 @@ export function ImportPage() {
       {done && (
         <Card className="mt-4 text-sm">
           <p className="text-green-800">
-            Import terminé : {count(done, "created")} créée(s), {count(done, "updated")} mise(s) à
-            jour, {count(done, "unchanged")} inchangée(s).
+            {t("Import terminé :")} {count(done, "created")} {t("créée(s),")}{" "}
+            {count(done, "updated")} {t("mise(s) à jour,")} {count(done, "unchanged")}{" "}
+            {t("inchangée(s).")}
           </p>
           <Link to={`/workshop/${system.id}?scope=mine`} className="underline">
-            Voir mes créations
+            {t("Voir mes créations")}
           </Link>
         </Card>
       )}

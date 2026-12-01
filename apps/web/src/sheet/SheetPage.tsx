@@ -10,6 +10,7 @@ import { Abilities } from "./Abilities.tsx";
 import { SheetContext, useSheet, type SheetContextValue } from "./context.ts";
 import { entryName } from "./labels.ts";
 import { LevelUp } from "./LevelUp.tsx";
+import { Portrait } from "./Portrait.tsx";
 import { ShortRest } from "./ShortRest.tsx";
 import { BuildTab } from "./tabs/BuildTab.tsx";
 import { CombatTab } from "./tabs/CombatTab.tsx";
@@ -26,6 +27,7 @@ import {
 } from "./common.tsx";
 import { useCharacterEditor } from "./useCharacterEditor.ts";
 import { Vitals } from "./Vitals.tsx";
+import { t } from "../translate.ts";
 
 /**
  * - `entries` : le contenu proposé, à sa révision courante ;
@@ -46,12 +48,12 @@ export async function loadDnd5eSheet(stored: StoredCharacter): Promise<Loaded> {
 }
 
 const TABS = [
-  { id: "combat", label: "Combat", Panel: CombatTab },
-  { id: "spells", label: "Sorts", Panel: SpellsTab },
-  { id: "inventory", label: "Inventaire", Panel: InventoryTab },
-  { id: "features", label: "Capacités", Panel: FeaturesTab },
-  { id: "build", label: "Construction", Panel: BuildTab },
-  { id: "notes", label: "Notes", Panel: NotesTab },
+  { id: "combat", label: t("Combat"), Panel: CombatTab },
+  { id: "spells", label: t("Sorts"), Panel: SpellsTab },
+  { id: "inventory", label: t("Inventaire"), Panel: InventoryTab },
+  { id: "features", label: t("Capacités"), Panel: FeaturesTab },
+  { id: "build", label: t("Construction"), Panel: BuildTab },
+  { id: "notes", label: t("Notes"), Panel: NotesTab },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -78,38 +80,44 @@ function Header({ onShortRest }: { onShortRest(): void }) {
       <Link
         to="/"
         className="text-sm text-neutral-500 hover:text-neutral-900"
-        aria-label="Retour à la liste des personnages"
+        aria-label={t("Retour à la liste des personnages")}
       >
-        ← Personnages
+        {t("← Personnages")}
       </Link>
-      <div className="min-w-0 flex-1">
+      <Portrait
+        value={character.identity.portrait}
+        name={character.identity.name}
+        onChange={(value) => dispatch({ type: "setIdentity", field: "portrait", value })}
+      />
+      {/* Largeur minimale : sur un écran étroit, les boutons passent à la ligne. */}
+      <div className="min-w-48 flex-1">
         <CommitInput
-          aria-label="Nom du personnage"
-          placeholder="Nom du personnage"
+          aria-label={t("Nom du personnage")}
+          placeholder={t("Nom du personnage")}
           className="w-full max-w-sm border-transparent bg-transparent text-xl font-bold hover:border-neutral-300"
           value={character.identity.name}
           onCommit={(value) => dispatch({ type: "setIdentity", field: "name", value })}
         />
         <p className="px-2 text-sm text-neutral-500">
-          {summary.length > 0 ? summary.join(" · ") : "Personnage à construire"}
+          {summary.length > 0 ? summary.join(" · ") : t("Personnage à construire")}
         </p>
       </div>
       <SaveStatusBadge status={status} />
-      <Button onClick={undo} disabled={!canUndo} title="Annuler (Ctrl+Z)">
-        Annuler
+      <Button onClick={undo} disabled={!canUndo} title={t("Annuler (Ctrl+Z)")}>
+        {t("Annuler")}
       </Button>
-      <Button onClick={redo} disabled={!canRedo} title="Rétablir (Ctrl+Maj+Z)">
-        Rétablir
+      <Button onClick={redo} disabled={!canRedo} title={t("Rétablir (Ctrl+Maj+Z)")}>
+        {t("Rétablir")}
       </Button>
-      <Button onClick={onShortRest}>Repos court</Button>
-      <Button onClick={() => dispatch({ type: "longRest" })}>Repos long</Button>
+      <Button onClick={onShortRest}>{t("Repos court")}</Button>
+      <Button onClick={() => dispatch({ type: "longRest" })}>{t("Repos long")}</Button>
       <Button
         variant="primary"
         onClick={openLevelUp}
         disabled={character.levels.length >= 20}
-        title={character.levels.length >= 20 ? "Niveau maximum atteint" : undefined}
+        title={character.levels.length >= 20 ? t("Niveau maximum atteint") : undefined}
       >
-        Monter de niveau
+        {t("Monter de niveau")}
       </Button>
     </header>
   );
@@ -146,14 +154,15 @@ function Notices({ onOpenBuild }: { onOpenBuild(): void }) {
       {pending > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <span>
-            {pending} {pending > 1 ? "choix restent" : "choix reste"} à faire pour ce personnage.
+            {pending} {pending > 1 ? t("choix restent") : t("choix reste")}{" "}
+            {t("à faire pour ce personnage.")}
           </span>
-          <Button onClick={onOpenBuild}>Voir les choix</Button>
+          <Button onClick={onOpenBuild}>{t("Voir les choix")}</Button>
         </div>
       )}
       {sheet.warnings.length > 0 && (
         <div className="rounded-lg bg-neutral-100 px-3 py-2 text-xs text-neutral-600">
-          Certains éléments n'ont pas pu être calculés :{" "}
+          {t("Certains éléments n'ont pas pu être calculés :")}{" "}
           {sheet.warnings.map((warning) => `${warning.code} (${warning.detail})`).join(", ")}
         </div>
       )}

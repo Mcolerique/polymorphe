@@ -28,7 +28,8 @@ Une liste d'entrées, ou un objet qui précise le système :
 
 - `type` : un type que le workshop du système sait créer (Cyberpunk RED :
   `weapon`, `armor`, `cyberware`, `gear` ; Avatar Legends : `playbook`,
-  `technique` ; D&D 5e : `item`, `spell`, `race`, `subrace`, `monster`).
+  `technique` ; D&D 5e : `item`, `spell`, `race`, `subrace`, `class`, `subclass`,
+  `background`, `feat`, `monster`).
 - `name` : un texte, ou `{ "en": "…", "fr": "…" }`.
 - `tags` : facultatif.
 - `data` : les champs de l'éditeur du workshop. Les champs facultatifs ont une
@@ -118,6 +119,79 @@ caractéristiques au choix :
   "effects": [{ "type": "bonus", "target": "ability:$choice", "value": "1" }]
 }
 ```
+
+### Classes (`class`) et sous-classes (`subclass`)
+
+| Champ                     | Rôle                                                                                                                       |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `hitDie`                  | classe : faces du dé de vie (6, 8, 10 ou 12)                                                                               |
+| `spellcasting`            | magie : `{ "ability": "wis", "progression": "full" }` ; progression `full`, `half`, `third` ou `pact` ; voir ci-dessous    |
+| `subclassLevel`           | classe : niveau de classe auquel la sous-classe se choisit                                                                  |
+| `startingEquipment`       | classe : équipement de départ, voir ci-dessous                                                                              |
+| `multiclassPrerequisites` | classe : liste de conditions, chacune remplie par l'une de ses options : `[[{ "ability": "str", "minimum": 13 }, { "ability": "dex", "minimum": 13 }]]` (Force 13 ou Dextérité 13) |
+| `classId`                 | sous-classe : identifiant de la classe parente (`class:fighter`)                                                            |
+| `description`             | sous-classe : texte                                                                                                         |
+| `features`                | aptitudes, au format des traits de race ; `level` est un **niveau de classe**                                               |
+
+Une aptitude de niveau 1 peut porter `"only": "starting"` (seulement si c'est
+la première classe du personnage : maîtrises de départ) ou `"only":
+"multiclass"` (seulement si la classe est prise en multiclassage). Les sorts de
+la classe se rattachent depuis les sorts eux-mêmes, par leur champ `classes`.
+Les aptitudes d'une sous-classe ne s'obtiennent pas avant le `subclassLevel` de
+sa classe, et une sous-classe ne porte `spellcasting` que si sa classe ne lance
+pas de sorts.
+
+`spellcasting` peut aussi porter les tables qui servent au choix des sorts à la
+montée de niveau, chacune de 20 nombres (un par niveau de classe) :
+
+- `cantripsKnown` : sorts mineurs connus ;
+- `spellsKnown` : sorts de niveau 1 ou plus appris (sorts connus du barde, ou
+  sorts inscrits au grimoire du magicien) ; absent pour une classe qui prépare
+  ses sorts dans toute sa liste (clerc, druide, paladin) ;
+- `preparesSpells` : `true` si la classe choisit chaque jour ses sorts préparés.
+
+### Équipement de départ (`startingEquipment`)
+
+Pour une classe (reçu quand c'est la première classe du personnage) ou un
+historique :
+
+```json
+{
+  "items": [{ "item": "item:spellbook", "quantity": 1 }, { "category": "holy-symbol" }],
+  "choices": [
+    {
+      "options": [
+        [{ "item": "item:chain-mail" }],
+        [{ "item": "item:leather-armor" }, { "item": "item:longbow" }, { "item": "item:arrow", "quantity": 20 }]
+      ]
+    }
+  ],
+  "gold": 15
+}
+```
+
+- `items` : objets donnés ; `choices` : alternatives, chacune entre au moins
+  deux lots ; `gold` : pièces d'or.
+- Un élément est un objet (`item`, identifiant d'un objet du contenu) ou un
+  objet à choisir dans une catégorie (`category`) ; `quantity` vaut 1 par
+  défaut, et pour une catégorie c'est le nombre d'objets à choisir.
+- Catégories : `simple-weapon`, `martial-weapon`, `simple-melee-weapon`,
+  `martial-melee-weapon`, `arcane-focus`, `druidic-focus`, `holy-symbol`,
+  `musical-instrument`.
+
+### Historiques (`background`) et dons (`feat`)
+
+| Champ           | Rôle                                                                                   |
+| --------------- | -------------------------------------------------------------------------------------- |
+| `description`   | texte                                                                                  |
+| `prerequisites` | don : conditions de caractéristiques, au format de `multiclassPrerequisites`           |
+| `startingEquipment` | historique : équipement de départ, au format de celui des classes                  |
+| `features`      | capacités, au format des traits de race ; `level` est le niveau total du personnage    |
+
+Les maîtrises d'un historique sont des effets (compétences imposées) ou des
+choix (langues au choix). Un don peut n'avoir aucune capacité : sa description
+s'affiche alors sur la fiche. Ses capacités s'ajoutent quand le personnage le
+prend, par un choix de don (amélioration de caractéristiques, humain variante).
 
 ### Monstres (`monster`)
 

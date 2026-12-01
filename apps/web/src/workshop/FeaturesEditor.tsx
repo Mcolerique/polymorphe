@@ -21,17 +21,18 @@ import { Button, Select } from "../ui.tsx";
 import { frenchText } from "./editors.tsx";
 import { EffectsEditor, effectProblems } from "./EffectsEditor.tsx";
 import { DND5E_ID, TYPE_NAMES } from "./labels.ts";
+import { t } from "../translate.ts";
 
 /** Modèles de choix proposés. */
 type ChoiceKind = "abilities" | "skills" | "languages" | "tools" | "options" | "plain" | "advanced";
 
 const KINDS: { value: ChoiceKind; label: string }[] = [
-  { value: "abilities", label: "Bonus de caractéristique au choix" },
-  { value: "skills", label: "Compétences au choix" },
-  { value: "languages", label: "Langues au choix" },
-  { value: "tools", label: "Outils ou instruments au choix" },
-  { value: "options", label: "Options avec leurs propres effets" },
-  { value: "plain", label: "Choix sans effet calculé" },
+  { value: "abilities", label: t("Bonus de caractéristique au choix") },
+  { value: "skills", label: t("Compétences au choix") },
+  { value: "languages", label: t("Langues au choix") },
+  { value: "tools", label: t("Outils ou instruments au choix") },
+  { value: "options", label: t("Options avec leurs propres effets") },
+  { value: "plain", label: t("Choix sans effet calculé") },
 ];
 
 /** Reconnaît le modèle d'un choix existant. */
@@ -129,30 +130,30 @@ function ChoiceEditor({ choice, onChange }: { choice: Choice; onChange(choice: C
     <div className="flex flex-col gap-2 rounded-md border border-neutral-200 p-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {kind === "advanced" ? (
-          <span className="text-neutral-500">Choix avancé (conservé tel quel)</span>
+          <span className="text-neutral-500">{t("Choix avancé (conservé tel quel)")}</span>
         ) : (
           <Select
-            aria-label="Modèle de choix"
+            aria-label={t("Modèle de choix")}
             value={kind}
             onChange={(next) => onChange(blankChoice(next as ChoiceKind, choice.id, choice.count))}
             options={KINDS}
           />
         )}
         <label className="flex items-center gap-1">
-          réponses
+          {t("réponses")}
           <input
             type="number"
             min={1}
             max={10}
-            aria-label="Nombre de réponses"
+            aria-label={t("Nombre de réponses")}
             className={`${field} w-16 text-right`}
             value={choice.count}
             onChange={(event) => set({ count: Math.max(1, Number(event.target.value) || 1) })}
           />
         </label>
         <input
-          aria-label="Intitulé du choix"
-          placeholder="Intitulé (facultatif)"
+          aria-label={t("Intitulé du choix")}
+          placeholder={t("Intitulé (facultatif)")}
           className={`${field} min-w-40 flex-1`}
           value={localize(choice.name)}
           onChange={(event) =>
@@ -164,9 +165,9 @@ function ChoiceEditor({ choice, onChange }: { choice: Choice; onChange(choice: C
       {kind === "abilities" && effect?.type === "bonus" && (
         <>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            Bonus
+            {t("Bonus")}
             <input
-              aria-label="Valeur du bonus"
+              aria-label={t("Valeur du bonus")}
               className={`${field} w-16`}
               value={effect.value}
               onChange={(event) => set({ effects: [{ ...effect, value: event.target.value }] })}
@@ -177,7 +178,7 @@ function ChoiceEditor({ choice, onChange }: { choice: Choice; onChange(choice: C
                 checked={choice.repeatable}
                 onChange={(event) => set({ repeatable: event.target.checked })}
               />
-              la même caractéristique peut être choisie plusieurs fois
+              {t("la même caractéristique peut être choisie plusieurs fois")}
             </label>
           </div>
           <OptionChecks
@@ -191,14 +192,14 @@ function ChoiceEditor({ choice, onChange }: { choice: Choice; onChange(choice: C
       {kind === "skills" && effect?.type === "proficiency" && (
         <>
           <Select
-            aria-label="Niveau de maîtrise"
+            aria-label={t("Niveau de maîtrise")}
             value={effect.level}
             onChange={(level) =>
               set({ effects: [{ ...effect, level: level as typeof effect.level }] })
             }
             options={[
-              { value: "full", label: "Maîtrise" },
-              { value: "expertise", label: "Expertise" },
+              { value: "full", label: t("Maîtrise") },
+              { value: "expertise", label: t("Expertise") },
             ]}
           />
           <OptionChecks
@@ -219,7 +220,7 @@ function ChoiceEditor({ choice, onChange }: { choice: Choice; onChange(choice: C
                 set({ options: event.target.checked ? undefined : Object.keys(LANGUAGE_NAMES) })
               }
             />
-            N'importe quelle langue (saisie libre)
+            {t("N'importe quelle langue (saisie libre)")}
           </label>
           {choice.options && (
             <OptionChecks
@@ -233,15 +234,15 @@ function ChoiceEditor({ choice, onChange }: { choice: Choice; onChange(choice: C
 
       {kind === "tools" && (
         <p className="text-xs text-neutral-500">
-          Le joueur saisit librement l'outil ou l'instrument.
+          {t("Le joueur saisit librement l'outil ou l'instrument.")}
         </p>
       )}
 
       {kind === "plain" && (
         <input
-          aria-label="Options proposées"
+          aria-label={t("Options proposées")}
           className={field}
-          placeholder="Options séparées par des virgules (vide : saisie libre)"
+          placeholder={t("Options séparées par des virgules (vide : saisie libre)")}
           value={(choice.options ?? []).join(", ")}
           onChange={(event) => {
             const options = event.target.value
@@ -281,8 +282,8 @@ function OptionFeatures({
         <div key={option.id} className="flex flex-col gap-1 border-l-2 border-neutral-200 pl-2">
           <div className="flex gap-2">
             <input
-              aria-label="Nom de l'option"
-              placeholder="Nom de l'option : Dragon rouge"
+              aria-label={t("Nom de l'option")}
+              placeholder={t("Nom de l'option : Dragon rouge")}
               className={`${field} flex-1`}
               value={localize(option.name)}
               onChange={(event) =>
@@ -293,7 +294,7 @@ function OptionFeatures({
               variant="ghost"
               onClick={() => onChange(options.filter((_, position) => position !== index))}
             >
-              Retirer l'option
+              {t("Retirer l'option")}
             </Button>
           </div>
           <EffectsEditor
@@ -318,7 +319,7 @@ function OptionFeatures({
           ])
         }
       >
-        Ajouter une option
+        {t("Ajouter une option")}
       </Button>
     </div>
   );
@@ -337,19 +338,25 @@ function FeatureEditor({
   onChange,
   onRemove,
   levelLabel,
+  forClass,
+  minLevel,
 }: {
   feature: Feature;
   onChange(feature: Feature): void;
   onRemove(): void;
   levelLabel: string;
+  /** Niveau d'obtention le plus bas possible (niveau d'accès à la sous-classe). */
+  minLevel: number;
+  /** Aptitude de classe : au niveau 1, elle peut être réservée à la première classe ou au multiclassage. */
+  forClass: boolean;
 }) {
   const set = (changes: Partial<Feature>) => onChange({ ...feature, ...changes });
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-neutral-300 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <input
-          aria-label="Nom de la capacité"
-          placeholder="Nom : Vision dans le noir"
+          aria-label={t("Nom de la capacité")}
+          placeholder={t("Nom : Vision dans le noir")}
           className={`${field} min-w-48 flex-1 font-medium`}
           value={localize(feature.name)}
           onChange={(event) => set({ name: frenchText(event.target.value) })}
@@ -358,7 +365,7 @@ function FeatureEditor({
           {levelLabel}
           <input
             type="number"
-            min={1}
+            min={minLevel}
             max={20}
             aria-label={levelLabel}
             className={`${field} w-16 text-right`}
@@ -366,26 +373,56 @@ function FeatureEditor({
             onChange={(event) =>
               set({ level: Math.min(Math.max(Number(event.target.value) || 1, 1), 20) })
             }
+            // Le minimum s'applique en quittant le champ : pendant la saisie
+            // de « 12 », le « 1 » ne doit pas sauter au minimum.
+            onBlur={() => {
+              if (feature.level < minLevel) set({ level: minLevel });
+            }}
           />
         </label>
+        {feature.level < minLevel && (
+          <span className="text-xs text-amber-700">
+            {t("La sous-classe n'est acquise qu'au niveau")} {minLevel}.
+          </span>
+        )}
+        {forClass && feature.level === 1 && (
+          <Select
+            aria-label={t("Pour qui")}
+            value={feature.only ?? ""}
+            onChange={(only) => {
+              // « Toujours » retire le champ plutôt que de le laisser vide.
+              const next: Feature = { ...feature };
+              if (only) next.only = only as "starting" | "multiclass";
+              else delete next.only;
+              onChange(next);
+            }}
+            options={[
+              { value: "", label: t("Toujours") },
+              { value: "starting", label: t("Première classe seulement") },
+              { value: "multiclass", label: t("Prise en multiclassage seulement") },
+            ]}
+          />
+        )}
         <Button variant="ghost" onClick={onRemove}>
-          Retirer la capacité
+          {t("Retirer la capacité")}
         </Button>
       </div>
       <textarea
-        aria-label="Description de la capacité"
+        aria-label={t("Description de la capacité")}
         rows={2}
-        placeholder="Texte de règles affiché sur la fiche"
+        placeholder={t("Texte de règles affiché sur la fiche")}
         className={`${field} w-full`}
         value={localize(feature.description)}
         onChange={(event) =>
           set({ description: event.target.value ? frenchText(event.target.value) : undefined })
         }
       />
-      <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">Effets</p>
+      <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+        {t("Effets")}
+      </p>
       <EffectsEditor effects={feature.effects} onChange={(effects) => set({ effects })} />
       <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
-        Choix du joueur
+        {t("Choix du joueur")}
       </p>
       {feature.choices.map((choice, index) => (
         <div key={choice.id} className="flex items-start gap-2">
@@ -407,7 +444,7 @@ function FeatureEditor({
               set({ choices: feature.choices.filter((_, position) => position !== index) })
             }
           >
-            Retirer
+            {t("Retirer")}
           </Button>
         </div>
       ))}
@@ -428,7 +465,7 @@ function FeatureEditor({
           })
         }
       >
-        Ajouter un choix
+        {t("Ajouter un choix")}
       </Button>
     </div>
   );
@@ -516,19 +553,19 @@ function ExistingFeaturePicker({
         <input
           type="search"
           autoFocus
-          aria-label="Chercher une capacité existante"
-          placeholder="Chercher : vision dans le noir, ascendance féerique…"
+          aria-label={t("Chercher une capacité existante")}
+          placeholder={t("Chercher : vision dans le noir, ascendance féerique…")}
           className={`${field} flex-1`}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
         <Button variant="ghost" onClick={onClose}>
-          Fermer
+          {t("Fermer")}
         </Button>
       </div>
-      {!known && <p className="text-sm text-neutral-500">Chargement du contenu…</p>}
+      {!known && <p className="text-sm text-neutral-500">{t("Chargement du contenu…")}</p>}
       {known && words.length > 0 && matches.length === 0 && (
-        <p className="text-sm text-neutral-500">Aucune capacité ne correspond.</p>
+        <p className="text-sm text-neutral-500">{t("Aucune capacité ne correspond.")}</p>
       )}
       <ul className="text-sm">
         {matches.slice(0, MAX_RESULTS).map((item) => (
@@ -545,13 +582,13 @@ function ExistingFeaturePicker({
                 </span>
               )}
             </span>
-            <Button onClick={() => onPick(item.feature)}>Reprendre</Button>
+            <Button onClick={() => onPick(item.feature)}>{t("Reprendre")}</Button>
           </li>
         ))}
       </ul>
       {matches.length > MAX_RESULTS && (
         <p className="text-xs text-neutral-500">
-          {matches.length} résultats : précisez la recherche.
+          {matches.length} {t("résultats : précisez la recherche.")}
         </p>
       )}
     </div>
@@ -562,12 +599,21 @@ function ExistingFeaturePicker({
 export function FeaturesEditor({
   features,
   onChange,
-  levelLabel = "Niveau",
+  levelLabel = t("Niveau"),
+  forClass = false,
+  minLevel = 1,
 }: {
   features: readonly Feature[];
   onChange(features: Feature[]): void;
   /** Ce que signifie le niveau d'obtention : niveau du personnage, de classe… */
   levelLabel?: string;
+  /** Aptitudes d'une classe : réservables à la première classe ou au multiclassage. */
+  forClass?: boolean;
+  /**
+   * Niveau d'obtention le plus bas : pour une sous-classe, le niveau où elle se
+   * choisit. Les capacités ajoutées ou reprises partent de ce niveau.
+   */
+  minLevel?: number;
 }) {
   const [picking, setPicking] = useState(false);
 
@@ -577,20 +623,22 @@ export function FeaturesEditor({
     const taken = features.map((feature) => feature.id);
     // Deux capacités d'une même entrée ne peuvent pas partager un identifiant.
     const id = taken.includes(copy.id) ? uniqueId(copy.id, taken) : copy.id;
-    onChange([...features, { ...copy, id }]);
+    onChange([...features, { ...copy, id, level: Math.max(copy.level, minLevel) }]);
     setPicking(false);
   };
 
   return (
     <div className="flex flex-col gap-3">
       {features.length === 0 && (
-        <p className="text-sm text-neutral-500">Aucune capacité pour l'instant.</p>
+        <p className="text-sm text-neutral-500">{t("Aucune capacité pour l'instant.")}</p>
       )}
       {features.map((feature, index) => (
         <FeatureEditor
           key={feature.id}
           feature={feature}
           levelLabel={levelLabel}
+          forClass={forClass}
+          minLevel={minLevel}
           onChange={(next) =>
             onChange(features.map((current, position) => (position === index ? next : current)))
           }
@@ -608,17 +656,17 @@ export function FeaturesEditor({
                   features.map((feature) => feature.id),
                 ),
                 name: frenchText(""),
-                level: 1,
+                level: minLevel,
                 effects: [],
                 choices: [],
               },
             ])
           }
         >
-          Ajouter une capacité
+          {t("Ajouter une capacité")}
         </Button>
         {!picking && (
-          <Button onClick={() => setPicking(true)}>Reprendre une capacité existante</Button>
+          <Button onClick={() => setPicking(true)}>{t("Reprendre une capacité existante")}</Button>
         )}
       </div>
       {picking && <ExistingFeaturePicker onClose={() => setPicking(false)} onPick={addCopy} />}
@@ -629,9 +677,10 @@ export function FeaturesEditor({
 /** Les problèmes d'une liste de capacités, à afficher avant l'enregistrement. */
 export function featureProblems(features: readonly Feature[]): string[] {
   return features.flatMap((feature, index) => {
-    const label = localize(feature.name) || `Capacité ${index + 1}`;
+    const label = localize(feature.name) || t("Capacité {0}", [index + 1]);
     const problems: string[] = [];
-    if (!localize(feature.name).trim()) problems.push(`Capacité ${index + 1} : donnez-lui un nom.`);
+    if (!localize(feature.name).trim())
+      problems.push(t("Capacité {0} : donnez-lui un nom.", [index + 1]));
     problems.push(...effectProblems(feature.effects).map((problem) => `${label} : ${problem}`));
     for (const choice of feature.choices) {
       const effectsInOptions = (choice.features ?? []).flatMap((option) =>
@@ -642,10 +691,10 @@ export function featureProblems(features: readonly Feature[]): string[] {
         problems.push(`${label} : chaque option doit avoir un nom.`);
       }
       if (choice.options && choice.options.length === 0 && !choice.features) {
-        problems.push(`${label} : un choix n'a aucune option.`);
+        problems.push(t("{0} : un choix n'a aucune option.", [label]));
       }
       if (choice.features && choice.features.length === 0) {
-        problems.push(`${label} : un choix à options n'a aucune option.`);
+        problems.push(t("{0} : un choix à options n'a aucune option.", [label]));
       }
     }
     return problems;

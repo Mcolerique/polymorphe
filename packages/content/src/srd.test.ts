@@ -8,6 +8,8 @@ import {
   contentEntrySchema,
   createCharacter,
   entryAnswer,
+  EQUIPMENT_CATEGORIES,
+  inEquipmentCategory,
   meetsPrerequisites,
   reduce,
   SKILLS,
@@ -113,11 +115,41 @@ describe("contenu du SRD", () => {
     expect(Object.keys(SRD_EFFECTS).filter((id) => !featureIds.has(id))).toEqual([]);
   });
 
-  it("donne un nom français à l'essentiel du contenu traduit", () => {
-    const translated = (type: Dnd5eContentEntry["type"]) =>
-      entries.filter((entry) => entry.type === type && entry.name.fr).length;
-    expect(translated("spell")).toBeGreaterThan(300);
-    expect(translated("race")).toBeGreaterThanOrEqual(8);
+  it("donne un nom français à chaque entrée", () => {
+    const untranslated = entries.filter((entry) => !entry.name.fr).map((entry) => entry.id);
+    expect(untranslated).toEqual([]);
+  });
+
+  it("traduit les monstres et les objets magiques depuis le SRD français", () => {
+    const monsters = entries.filter(
+      (entry): entry is Extract<Dnd5eContentEntry, { type: "monster" }> => entry.type === "monster",
+    );
+    const actions = monsters.flatMap((monster) => [
+      ...monster.data.traits,
+      ...monster.data.actions,
+      ...monster.data.reactions,
+      ...monster.data.legendaryActions,
+    ]);
+    // Quelques sections du PDF ne se découpent pas sûrement : elles restent en anglais.
+    const translated = actions.filter((action) => action.description.fr).length;
+    expect(translated / actions.length).toBeGreaterThan(0.75);
+
+    const magic = entries.filter(
+      (entry): entry is Extract<Dnd5eContentEntry, { type: "item" }> =>
+        entry.type === "item" && (entry.data.category?.startsWith("magic-") ?? false),
+    );
+    expect(magic.every((item) => item.data.description?.fr)).toBe(true);
+  });
+
+  it("décrit chaque capacité, y compris maîtrises et augmentations de caractéristiques", () => {
+    const silent = entries.flatMap((entry) =>
+      "features" in entry.data
+        ? entry.data.features
+            .filter((feature) => !feature.description?.en || !feature.description.fr)
+            .map((feature) => `${entry.id} › ${feature.id}`)
+        : [],
+    );
+    expect(silent).toEqual([]);
   });
 });
 
@@ -525,5 +557,43 @@ describe("inventaire : contenants et objets maison", () => {
     const old: Partial<Dnd5eCharacter> = start();
     delete old.homebrew;
     expect(characterSchema.parse(old).homebrew).toEqual([]);
+  });
+});
+
+describe("équipement de départ et sorts appris", () => {
+  const items = entries.filter((entry) => entry.type === "item");
+
+  it("ne cite que des objets du SRD, et chaque catégorie propose des objets", () => {
+    const withEquipment = entries.flatMap((entry) =>
+      (entry.type === "class" || entry.type === "background") && entry.data.startingEquipment
+        ? [entry.data.startingEquipment]
+        : [],
+    );
+    // Les douze classes et l'acolyte.
+    expect(withEquipment.length).toBe(13);
+    const lots = withEquipment.flatMap((equipment) => [
+      equipment.items,
+      ...equipment.choices.flatMap((choice) => choice.options),
+    ]);
+    for (const item of lots.flat()) {
+      if ("item" in item) expect(ids.has(item.item), item.item).toBe(true);
+    }
+    for (const category of EQUIPMENT_CATEGORIES) {
+      const found = items.filter((item) => inEquipmentCategory(item, category));
+      expect(found.length, category).toBeGreaterThan(0);
+    }
+  });
+
+  it("donne les tables de sorts des lanceurs", () => {
+    const spellcasting = (id: string) => {
+      const entry = entries.find((candidate) => candidate.id === id);
+      return entry?.type === "class" ? entry.data.spellcasting : undefined;
+    };
+    expect(spellcasting("class:bard")?.spellsKnown?.[0]).toBe(4);
+    expect(spellcasting("class:bard")?.cantripsKnown?.[0]).toBe(2);
+    expect(spellcasting("class:wizard")?.spellsKnown?.slice(0, 3)).toEqual([6, 8, 10]);
+    expect(spellcasting("class:wizard")?.preparesSpells).toBe(true);
+    expect(spellcasting("class:cleric")?.spellsKnown).toBeUndefined();
+    expect(spellcasting("class:paladin")?.cantripsKnown).toBeUndefined();
   });
 });

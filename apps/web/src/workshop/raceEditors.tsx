@@ -7,6 +7,7 @@ import { localize } from "../i18n.ts";
 import { Select } from "../ui.tsx";
 import { frenchText } from "./editors.tsx";
 import { FeaturesEditor } from "./FeaturesEditor.tsx";
+import { t } from "../translate.ts";
 
 export type RaceData = EntryOf<"race">["data"];
 export type SubraceData = EntryOf<"subrace">["data"];
@@ -15,10 +16,10 @@ export type SubraceData = EntryOf<"subrace">["data"];
 const METERS_PER_FOOT = 0.3;
 
 export const SIZES = [
-  { value: "tiny", label: "Très petite" },
-  { value: "small", label: "Petite" },
-  { value: "medium", label: "Moyenne" },
-  { value: "large", label: "Grande" },
+  { value: "tiny", label: t("Très petite") },
+  { value: "small", label: t("Petite") },
+  { value: "medium", label: t("Moyenne") },
+  { value: "large", label: t("Grande") },
 ];
 
 const field = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
@@ -31,14 +32,14 @@ export function blankRace(): RaceData {
     features: [
       {
         id: "ability-scores",
-        name: frenchText("Augmentation de caractéristiques"),
+        name: frenchText(t("Augmentation de caractéristiques")),
         level: 1,
         effects: [],
         choices: [],
       },
       {
         id: "languages",
-        name: frenchText("Langues"),
+        name: frenchText(t("Langues")),
         level: 1,
         effects: [{ type: "grant", kind: "language", value: "common" }],
         choices: [],
@@ -53,7 +54,7 @@ export function blankSubrace(): SubraceData {
     features: [
       {
         id: "ability-scores",
-        name: frenchText("Augmentation de caractéristiques"),
+        name: frenchText(t("Augmentation de caractéristiques")),
         level: 1,
         effects: [],
         choices: [],
@@ -72,9 +73,9 @@ function Description({
 }) {
   return (
     <label className="flex flex-col gap-1 text-sm">
-      <span className="text-neutral-600">Description</span>
+      <span className="text-neutral-600">{t("Description")}</span>
       <textarea
-        aria-label="Description"
+        aria-label={t("Description")}
         rows={3}
         className={`${field} w-full`}
         value={localize(value)}
@@ -92,12 +93,12 @@ export function RaceEditor({ data, onChange }: { data: RaceData; onChange(data: 
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-4 text-sm">
         <label className="flex items-center gap-2">
-          <span className="text-neutral-600">Vitesse</span>
+          <span className="text-neutral-600">{t("Vitesse")}</span>
           <input
             type="number"
             step={1.5}
             min={0}
-            aria-label="Vitesse en mètres"
+            aria-label={t("Vitesse en mètres")}
             className={`${field} w-20 text-right`}
             value={Math.round(data.speed * METERS_PER_FOOT * 10) / 10}
             onChange={(event) =>
@@ -107,9 +108,9 @@ export function RaceEditor({ data, onChange }: { data: RaceData; onChange(data: 
           m
         </label>
         <label className="flex items-center gap-2">
-          <span className="text-neutral-600">Taille</span>
+          <span className="text-neutral-600">{t("Taille")}</span>
           <Select
-            aria-label="Taille"
+            aria-label={t("Taille")}
             value={data.size ?? "medium"}
             onChange={(size) => set({ size })}
             options={SIZES}
@@ -117,10 +118,10 @@ export function RaceEditor({ data, onChange }: { data: RaceData; onChange(data: 
         </label>
       </div>
       <Description value={data.description} onChange={(description) => set({ description })} />
-      <p className="text-sm font-medium">Traits</p>
+      <p className="text-sm font-medium">{t("Traits")}</p>
       <FeaturesEditor
         features={data.features}
-        levelLabel="Dès le niveau"
+        levelLabel={t("Dès le niveau")}
         onChange={(features) => set({ features })}
       />
     </div>
@@ -141,20 +142,20 @@ export function SubraceEditor({
   return (
     <div className="flex flex-col gap-3">
       <label className="flex items-center gap-2 text-sm">
-        <span className="text-neutral-600">Race parente</span>
+        <span className="text-neutral-600">{t("Race parente")}</span>
         <Select
-          aria-label="Race parente"
-          placeholder="Choisir une race"
+          aria-label={t("Race parente")}
+          placeholder={t("Choisir une race")}
           value={data.raceId}
           onChange={(raceId) => set({ raceId })}
           options={races}
         />
       </label>
       <Description value={data.description} onChange={(description) => set({ description })} />
-      <p className="text-sm font-medium">Traits propres à la sous-race</p>
+      <p className="text-sm font-medium">{t("Traits propres à la sous-race")}</p>
       <FeaturesEditor
         features={data.features}
-        levelLabel="Dès le niveau"
+        levelLabel={t("Dès le niveau")}
         onChange={(features) => set({ features })}
       />
     </div>

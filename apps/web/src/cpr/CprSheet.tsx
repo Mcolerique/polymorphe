@@ -19,6 +19,7 @@ import {
   SaveStatusBadge,
   useUndoShortcuts,
 } from "../sheet/common.tsx";
+import { Portrait } from "../sheet/Portrait.tsx";
 import { useCharacterEditor } from "../sheet/useCharacterEditor.ts";
 import { Button, Card, CommitInput, cx } from "../ui.tsx";
 import { CombatTab } from "./CombatTab.tsx";
@@ -31,6 +32,7 @@ import { ProgressionTab } from "./ProgressionTab.tsx";
 import { Skills } from "./Skills.tsx";
 import { Stats } from "./Stats.tsx";
 import { Vitals } from "./Vitals.tsx";
+import { t } from "../translate.ts";
 
 type Loaded = {
   stored: StoredCharacter<CprCharacter>;
@@ -50,11 +52,11 @@ export async function loadCprSheet(stored: StoredCharacter): Promise<Loaded> {
 }
 
 const TABS = [
-  { id: "combat", label: "Combat", Panel: CombatTab },
-  { id: "cyberware", label: "Cyberimplants", Panel: CyberwareTab },
-  { id: "inventory", label: "Inventaire", Panel: InventoryTab },
-  { id: "progression", label: "Progression", Panel: ProgressionTab },
-  { id: "notes", label: "Notes", Panel: NotesTab },
+  { id: "combat", label: t("Combat"), Panel: CombatTab },
+  { id: "cyberware", label: t("Cyberimplants"), Panel: CyberwareTab },
+  { id: "inventory", label: t("Inventaire"), Panel: InventoryTab },
+  { id: "progression", label: t("Progression"), Panel: ProgressionTab },
+  { id: "notes", label: t("Notes"), Panel: NotesTab },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -69,33 +71,43 @@ function Header({ onModeChange }: { onModeChange(mode: "creation" | "play"): voi
       <Link
         to="/"
         className="text-sm text-neutral-500 hover:text-neutral-900"
-        aria-label="Retour à la liste des personnages"
+        aria-label={t("Retour à la liste des personnages")}
       >
-        ← Personnages
+        {t("← Personnages")}
       </Link>
-      <div className="min-w-0 flex-1">
+      <Portrait
+        value={character.identity.portrait}
+        name={character.identity.handle || character.identity.name}
+        onChange={(value) => dispatch({ type: "setIdentity", field: "portrait", value })}
+      />
+      {/* Largeur minimale : sur un écran étroit, les boutons passent à la ligne. */}
+      <div className="min-w-48 flex-1">
         <CommitInput
-          aria-label="Pseudo"
-          placeholder="Pseudo"
+          aria-label={t("Pseudo")}
+          placeholder={t("Pseudo")}
           className="w-full max-w-sm border-transparent bg-transparent text-xl font-bold hover:border-neutral-300"
           value={character.identity.handle}
           onCommit={(value) => dispatch({ type: "setIdentity", field: "handle", value })}
         />
         <p className="px-2 text-sm text-neutral-500">
-          {roles.length > 0 ? roles.join(" · ") : "Edgerunner sans rôle"}
+          {roles.length > 0 ? roles.join(" · ") : t("Edgerunner sans rôle")}
           {character.identity.name && ` · ${character.identity.name}`}
         </p>
       </div>
       <SaveStatusBadge status={status} />
       <div
         role="radiogroup"
-        aria-label="Mode de saisie"
+        aria-label={t("Mode de saisie")}
         className="flex rounded-md border border-neutral-300 text-sm"
       >
         {(
           [
-            ["creation", "Création", "Saisie libre des CARAC, compétences et rôles"],
-            ["play", "Partie", "Progression payée en PAM"],
+            [
+              "creation",
+              t("Édition libre"),
+              t("Saisie libre des CARAC, compétences et rôles, pour corriger la fiche"),
+            ],
+            ["play", t("Partie"), t("Progression payée en PAM")],
           ] as const
         ).map(([value, label, title]) => (
           <button
@@ -114,17 +126,17 @@ function Header({ onModeChange }: { onModeChange(mode: "creation" | "play"): voi
           </button>
         ))}
       </div>
-      <Button onClick={undo} disabled={!canUndo} title="Annuler (Ctrl+Z)">
-        Annuler
+      <Button onClick={undo} disabled={!canUndo} title={t("Annuler (Ctrl+Z)")}>
+        {t("Annuler")}
       </Button>
-      <Button onClick={redo} disabled={!canRedo} title="Rétablir (Ctrl+Maj+Z)">
-        Rétablir
+      <Button onClick={redo} disabled={!canRedo} title={t("Rétablir (Ctrl+Maj+Z)")}>
+        {t("Rétablir")}
       </Button>
       <Button
         onClick={() => dispatch({ type: "restoreLuck" })}
-        title="Début de session : la Chance revient au maximum"
+        title={t("Début de session : la Chance revient au maximum")}
       >
-        Nouvelle session
+        {t("Nouvelle session")}
       </Button>
     </header>
   );
@@ -151,7 +163,7 @@ function Notices() {
       />
       {missing.length > 0 && (
         <div className="rounded-lg bg-neutral-100 px-3 py-2 text-xs text-neutral-600">
-          Certains éléments n'ont pas pu être calculés :{" "}
+          {t("Certains éléments n'ont pas pu être calculés :")}{" "}
           {missing.map((warning) => warning.detail).join(", ")}
         </div>
       )}
@@ -171,10 +183,9 @@ function Sheet({ stored, entries, extra }: Loaded) {
     return latest;
   }, [entries, extra]);
   const editor = useCharacterEditor(cpr, stored, content);
-  // Un personnage qui n'a encore jamais gagné de PAM est en cours de création.
-  const [mode, setMode] = useState<"creation" | "play">(
-    stored.data.ip.earned === 0 ? "creation" : "play",
-  );
+  // La création se fait dans l'assistant : la fiche s'ouvre en partie, et
+  // l'édition libre reste disponible pour les corrections.
+  const [mode, setMode] = useState<"creation" | "play">("play");
   const [tab, setTab] = useState<TabId>(stored.data.roles.length === 0 ? "progression" : "combat");
 
   const value = useMemo<CprSheetContextValue>(
