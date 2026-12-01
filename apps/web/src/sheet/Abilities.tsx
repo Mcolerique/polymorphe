@@ -9,6 +9,7 @@ import { ABILITY_NAMES, PROFICIENCY_NAMES, signed, SKILL_NAMES } from "../i18n.t
 import { Card, cx } from "../ui.tsx";
 import { useSheet } from "./context.ts";
 import { Value } from "./Value.tsx";
+import { t } from "../translate.ts";
 
 /** Pastille de maîtrise : vide, à moitié, pleine, ou colorée pour l'expertise. */
 function ProficiencyDot({ level }: { level: ProficiencyLevel }) {
@@ -54,11 +55,11 @@ function AbilityCard({ ability }: { ability: Ability }) {
       <ul className="text-sm">
         <li className="flex items-center gap-2 py-0.5">
           <ProficiencyDot level={save.proficient ? "full" : "none"} />
-          <span className="flex-1">Sauvegarde</span>
+          <span className="flex-1">{t("Sauvegarde")}</span>
           <Value
             computed={save.bonus}
             target={`save:${ability}`}
-            label={`Sauvegarde de ${ABILITY_NAMES[ability]}`}
+            label={t("Sauvegarde de {0}", [ABILITY_NAMES[ability]])}
             format={signed}
           />
         </li>

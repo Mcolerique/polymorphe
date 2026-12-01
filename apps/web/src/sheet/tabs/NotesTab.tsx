@@ -1,35 +1,56 @@
 import { CommitInput, CommitTextArea, SectionTitle } from "../../ui.tsx";
 import { useSheet } from "../context.ts";
 import { Portrait } from "../Portrait.tsx";
+import { t } from "../../translate.ts";
 
 /**
  * Champs de texte libre du personnage, dans l'ordre d'affichage. `rows` donne
  * la hauteur du champ ; absent, le texte tient sur une ligne.
  */
 const IDENTITY_FIELDS = [
-  { field: "alignment", label: "Alignement", placeholder: "Neutre bon, chaotique neutre…" },
+  { field: "alignment", label: t("Alignement"), placeholder: t("Neutre bon, chaotique neutre…") },
   {
     field: "traits",
-    label: "Traits de personnalité",
-    placeholder: "Toujours un mot gentil, ne supporte pas le mensonge…",
+    label: t("Traits de personnalité"),
+    placeholder: t("Toujours un mot gentil, ne supporte pas le mensonge…"),
     rows: 2,
   },
-  { field: "ideals", label: "Idéaux", placeholder: "Ce en quoi le personnage croit", rows: 2 },
+  {
+    field: "ideals",
+    label: t("Idéaux"),
+    placeholder: t("Ce en quoi le personnage croit"),
+    rows: 2,
+  },
   {
     field: "bonds",
-    label: "Liens",
-    placeholder: "Les personnes, lieux ou causes qui comptent",
+    label: t("Liens"),
+    placeholder: t("Les personnes, lieux ou causes qui comptent"),
     rows: 2,
   },
-  { field: "flaws", label: "Défauts", placeholder: "Une faiblesse, un vice, une peur", rows: 2 },
+  {
+    field: "flaws",
+    label: t("Défauts"),
+    placeholder: t("Une faiblesse, un vice, une peur"),
+    rows: 2,
+  },
   {
     field: "description",
-    label: "Description",
-    placeholder: "Âge, taille, cheveux, tenue…",
+    label: t("Description"),
+    placeholder: t("Âge, taille, cheveux, tenue…"),
     rows: 3,
   },
-  { field: "backstory", label: "Histoire", placeholder: "D'où vient ce personnage ?", rows: 6 },
-  { field: "notes", label: "Notes", placeholder: "Noms, lieux, dettes, pistes à suivre", rows: 6 },
+  {
+    field: "backstory",
+    label: t("Histoire"),
+    placeholder: t("D'où vient ce personnage ?"),
+    rows: 6,
+  },
+  {
+    field: "notes",
+    label: t("Notes"),
+    placeholder: t("Noms, lieux, dettes, pistes à suivre"),
+    rows: 6,
+  },
 ] as const;
 
 /** Onglet des textes libres : personnalité, description, histoire, notes de partie. */
@@ -38,7 +59,7 @@ export function NotesTab() {
 
   return (
     <div>
-      <SectionTitle>Portrait</SectionTitle>
+      <SectionTitle>{t("Portrait")}</SectionTitle>
       <Portrait
         size="lg"
         value={character.identity.portrait}

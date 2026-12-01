@@ -16,6 +16,7 @@ import { localize } from "../i18n.ts";
 import type { WorkshopModule } from "../systems/types.ts";
 import { Button, Select } from "../ui.tsx";
 import { field, NumberField, Row, TextArea } from "./editors.tsx";
+import { t } from "../translate.ts";
 
 type WeaponData = EntryOf<"weapon">["data"];
 type ArmorData = EntryOf<"armor">["data"];
@@ -38,9 +39,9 @@ const WEAPON_SKILLS = [
 ] as const;
 
 const QUALITIES = [
-  { value: "poor", label: "Médiocre" },
-  { value: "standard", label: "Standard" },
-  { value: "excellent", label: "Excellente" },
+  { value: "poor", label: t("Médiocre") },
+  { value: "standard", label: t("Standard") },
+  { value: "excellent", label: t("Excellente") },
 ];
 
 /** Champ texte court. */
@@ -100,17 +101,17 @@ function Common<Data extends { price: number; description?: { en: string; fr?: s
 }) {
   return (
     <>
-      <Row label="Prix (ED)">
+      <Row label={t("Prix (ED)")}>
         <NumberField
-          label="Prix en eurodollars"
+          label={t("Prix en eurodollars")}
           value={data.price}
           onChange={(price) => set({ price: price ?? 0 } as Partial<Data>)}
         />
       </Row>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">Description</span>
+        <span className="text-neutral-600">{t("Description")}</span>
         <TextArea
-          label="Description"
+          label={t("Description")}
           value={data.description}
           onChange={(description) => set({ description } as Partial<Data>)}
         />
@@ -126,58 +127,58 @@ function WeaponEditor({ data, onChange }: { data: WeaponData; onChange(data: Wea
   const ranged = data.magazine !== undefined;
   return (
     <div className="flex flex-col gap-3">
-      <Row label="Famille">
+      <Row label={t("Famille")}>
         <TextField
-          label="Famille d'arme"
-          placeholder="pistolet moyen, arme de mêlée lourde…"
+          label={t("Famille d'arme")}
+          placeholder={t("pistolet moyen, arme de mêlée lourde…")}
           className="w-64"
           value={data.weaponType}
           onChange={(weaponType) => set({ weaponType: weaponType || undefined })}
         />
       </Row>
-      <Row label="Compétence">
+      <Row label={t("Compétence")}>
         <Select
-          aria-label="Compétence d'attaque"
+          aria-label={t("Compétence d'attaque")}
           value={data.skill}
           onChange={(skill) => set({ skill: skill as WeaponData["skill"] })}
           options={WEAPON_SKILLS.map((skill) => ({ value: skill, label: SKILL_NAMES[skill] }))}
         />
       </Row>
-      <Row label="Dégâts">
+      <Row label={t("Dégâts")}>
         <TextField
-          label="Dégâts"
+          label={t("Dégâts")}
           placeholder="2d6"
           className="w-24"
           value={data.damage}
           onChange={(damage) => set({ damage: damage.replaceAll(/\s/g, "").toLowerCase() })}
         />
       </Row>
-      <Row label="Cadence de tir (CdT)">
+      <Row label={t("Cadence de tir (CdT)")}>
         <NumberField
-          label="Cadence de tir"
+          label={t("Cadence de tir")}
           min={1}
           value={data.rof}
           onChange={(rof) => set({ rof: Math.min(5, Math.max(1, rof ?? 1)) })}
         />
       </Row>
-      <Row label="Mains">
+      <Row label={t("Mains")}>
         <Select
-          aria-label="Nombre de mains"
+          aria-label={t("Nombre de mains")}
           value={String(data.hands)}
           onChange={(hands) => set({ hands: hands === "2" ? 2 : 1 })}
           options={[
-            { value: "1", label: "Une main" },
-            { value: "2", label: "Deux mains" },
+            { value: "1", label: t("Une main") },
+            { value: "2", label: t("Deux mains") },
           ]}
         />
         <Check
-          label="Dissimulable"
+          label={t("Dissimulable")}
           checked={data.concealable}
           onChange={(concealable) => set({ concealable })}
         />
       </Row>
       <Check
-        label="Arme à distance (chargeur et munitions)"
+        label={t("Arme à distance (chargeur et munitions)")}
         checked={ranged}
         onChange={(checked) =>
           set(checked ? { magazine: 10 } : { magazine: undefined, ammo: undefined })
@@ -185,58 +186,58 @@ function WeaponEditor({ data, onChange }: { data: WeaponData; onChange(data: Wea
       />
       {ranged && (
         <>
-          <Row label="Chargeur standard">
+          <Row label={t("Chargeur standard")}>
             <NumberField
-              label="Chargeur standard"
+              label={t("Chargeur standard")}
               min={1}
               value={data.magazine}
               onChange={(magazine) => set({ magazine: Math.max(1, magazine ?? 1) })}
             />
           </Row>
-          <Row label="Munitions">
+          <Row label={t("Munitions")}>
             <TextField
-              label="Type de munitions"
-              placeholder="pistolet moyen, flèche…"
+              label={t("Type de munitions")}
+              placeholder={t("pistolet moyen, flèche…")}
               value={data.ammo}
               onChange={(ammo) => set({ ammo: ammo || undefined })}
             />
           </Row>
-          <Row label="Tir automatique">
+          <Row label={t("Tir automatique")}>
             <NumberField
-              label="Multiplicateur du tir automatique"
+              label={t("Multiplicateur du tir automatique")}
               min={1}
               value={data.autofire}
               onChange={(autofire) => set({ autofire })}
             />
-            <span className="text-xs text-neutral-500">vide : pas de tir automatique</span>
+            <span className="text-xs text-neutral-500">{t("vide : pas de tir automatique")}</span>
           </Row>
           <Check
-            label="Tir de suppression"
+            label={t("Tir de suppression")}
             checked={data.suppressive}
             onChange={(suppressive) => set({ suppressive })}
           />
         </>
       )}
-      <Row label="Qualité">
+      <Row label={t("Qualité")}>
         <Select
-          aria-label="Qualité"
+          aria-label={t("Qualité")}
           value={data.quality}
           onChange={(quality) => set({ quality: quality as WeaponData["quality"] })}
           options={QUALITIES}
         />
       </Row>
-      <Row label="Bonus d'attaque">
+      <Row label={t("Bonus d'attaque")}>
         <NumberField
-          label="Bonus au jet d'attaque"
+          label={t("Bonus au jet d'attaque")}
           min={-10}
           value={data.attackBonus}
           onChange={(attackBonus) => set({ attackBonus: attackBonus ?? 0 })}
         />
       </Row>
-      <Row label="Particularités">
+      <Row label={t("Particularités")}>
         <TextField
-          label="Particularités, séparées par des virgules"
-          placeholder="explosion, chevrotine"
+          label={t("Particularités, séparées par des virgules")}
+          placeholder={t("explosion, chevrotine")}
           className="w-64"
           value={data.traits.join(", ")}
           onChange={(text) =>
@@ -260,20 +261,20 @@ function ArmorEditor({ data, onChange }: { data: ArmorData; onChange(data: Armor
   const set = (changes: Partial<ArmorData>) => onChange({ ...data, ...changes });
   return (
     <div className="flex flex-col gap-3">
-      <Row label="Emplacement">
+      <Row label={t("Emplacement")}>
         <Select
-          aria-label="Emplacement"
+          aria-label={t("Emplacement")}
           value={data.location}
           onChange={(location) => set({ location: location as ArmorData["location"] })}
           options={Object.entries(ARMOR_LOCATIONS).map(([value, label]) => ({ value, label }))}
         />
       </Row>
-      <Row label={data.location === "shield" ? "Points de santé" : "Pouvoir d'arrêt (PA)"}>
-        <NumberField label="PA" value={data.sp} onChange={(sp) => set({ sp: sp ?? 0 })} />
+      <Row label={data.location === "shield" ? t("Points de santé") : t("Pouvoir d'arrêt (PA)")}>
+        <NumberField label={t("PA")} value={data.sp} onChange={(sp) => set({ sp: sp ?? 0 })} />
       </Row>
-      <Row label="Malus (RÉF, DEX, MOUV)">
+      <Row label={t("Malus (RÉF, DEX, MOUV)")}>
         <NumberField
-          label="Malus d'armure"
+          label={t("Malus d'armure")}
           value={data.penalty}
           onChange={(penalty) => set({ penalty: penalty ?? 0 })}
         />
@@ -287,11 +288,11 @@ function ArmorEditor({ data, onChange }: { data: ArmorData; onChange(data: Armor
 
 /** Cibles proposées pour un bonus d'implant. */
 const BONUS_TARGETS = [
-  { value: "initiative", label: "Initiative" },
-  { value: "hp", label: "PS maximum" },
-  { value: "humanity", label: "Humanité maximum" },
-  { value: "armor:head", label: "PA de la tête" },
-  { value: "armor:body", label: "PA du corps" },
+  { value: "initiative", label: t("Initiative") },
+  { value: "hp", label: t("PS maximum") },
+  { value: "humanity", label: t("Humanité maximum") },
+  { value: "armor:head", label: t("PA de la tête") },
+  { value: "armor:body", label: t("PA du corps") },
   // L'EMP dépend de l'Humanité : un bonus direct n'aurait pas de sens.
   ...STATS.filter((stat) => stat !== "emp").map((stat) => ({
     value: `stat:${stat}`,
@@ -324,7 +325,7 @@ function CyberEffectsEditor({
           // Effet d'une autre forme (pack importé) : affiché, pas modifiable ici.
           return (
             <p key={index} className="text-xs text-neutral-500">
-              Effet {effect.type} non modifiable ici.
+              {t("Effet")} {effect.type} {t("non modifiable ici.")}
             </p>
           );
         }
@@ -332,7 +333,7 @@ function CyberEffectsEditor({
         return (
           <div key={index} className="flex items-center gap-2">
             <Select
-              aria-label="Forme de l'effet"
+              aria-label={t("Forme de l'effet")}
               value={effect.type}
               onChange={(type) =>
                 update(index, {
@@ -342,31 +343,31 @@ function CyberEffectsEditor({
                 })
               }
               options={[
-                { value: "bonus", label: "Bonus" },
-                { value: "base", label: "Puce de compétence" },
+                { value: "bonus", label: t("Bonus") },
+                { value: "base", label: t("Puce de compétence") },
               ]}
             />
             <Select
-              aria-label="Cible de l'effet"
+              aria-label={t("Cible de l'effet")}
               className="w-48"
               value={effect.target}
               onChange={(target) => update(index, { ...effect, target })}
               options={chip ? SKILL_TARGETS : BONUS_TARGETS}
             />
-            <span className="text-neutral-500">{chip ? "niveau" : "+"}</span>
+            <span className="text-neutral-500">{chip ? t("niveau") : "+"}</span>
             <input
               type="number"
-              aria-label={chip ? "Niveau donné par la puce" : "Valeur du bonus"}
+              aria-label={chip ? t("Niveau donné par la puce") : t("Valeur du bonus")}
               className={`${field} w-16 text-right`}
               value={Number(effect.value) || 0}
               onChange={(event) => update(index, { ...effect, value: event.target.value || "0" })}
             />
             <Button
               variant="ghost"
-              aria-label="Retirer cet effet"
+              aria-label={t("Retirer cet effet")}
               onClick={() => onChange(effects.filter((_, at) => at !== index))}
             >
-              Retirer
+              {t("Retirer")}
             </Button>
           </div>
         );
@@ -377,14 +378,14 @@ function CyberEffectsEditor({
             onChange([...effects, { type: "bonus", target: "skill:perception", value: "1" }])
           }
         >
-          Ajouter un bonus
+          {t("Ajouter un bonus")}
         </Button>
         <Button
           onClick={() =>
             onChange([...effects, { type: "base", target: "skill:perception", value: "3" }])
           }
         >
-          Ajouter une puce de compétence
+          {t("Ajouter une puce de compétence")}
         </Button>
       </div>
     </div>
@@ -401,9 +402,9 @@ function CyberwareEditor({
   const set = (changes: Partial<CyberwareData>) => onChange({ ...data, ...changes });
   return (
     <div className="flex flex-col gap-3">
-      <Row label="Catégorie">
+      <Row label={t("Catégorie")}>
         <Select
-          aria-label="Catégorie"
+          aria-label={t("Catégorie")}
           value={data.category}
           onChange={(category) => set({ category: category as CyberwareData["category"] })}
           options={CYBERWARE_CATEGORIES.map((category) => ({
@@ -412,22 +413,22 @@ function CyberwareEditor({
           }))}
         />
       </Row>
-      <Row label="Installation">
+      <Row label={t("Installation")}>
         <Select
-          aria-label="Lieu d'installation"
+          aria-label={t("Lieu d'installation")}
           value={data.install}
           onChange={(install) => set({ install: install as CyberwareData["install"] })}
           options={Object.entries(INSTALL_NAMES).map(([value, label]) => ({ value, label }))}
         />
       </Row>
-      <Row label="Perte d'Humanité">
+      <Row label={t("Perte d'Humanité")}>
         <NumberField
-          label="Perte d'Humanité fixe (création)"
+          label={t("Perte d'Humanité fixe (création)")}
           value={data.humanityLoss.fixed}
           onChange={(fixed) => set({ humanityLoss: { ...data.humanityLoss, fixed: fixed ?? 0 } })}
         />
         <TextField
-          label="Perte d'Humanité en dés"
+          label={t("Perte d'Humanité en dés")}
           placeholder="2d6"
           className="w-24"
           value={data.humanityLoss.dice}
@@ -436,10 +437,10 @@ function CyberwareEditor({
             set({ humanityLoss: { fixed: data.humanityLoss.fixed, ...(dice && { dice }) } });
           }}
         />
-        <span className="text-xs text-neutral-500">valeur fixe, puis les dés</span>
+        <span className="text-xs text-neutral-500">{t("valeur fixe, puis les dés")}</span>
       </Row>
       <Check
-        label="Implant de base : il accueille des options (câblage neural, cyberœil…)"
+        label={t("Implant de base : il accueille des options (câblage neural, cyberœil…)")}
         checked={data.foundation}
         onChange={(foundation) =>
           set({
@@ -450,9 +451,9 @@ function CyberwareEditor({
         }
       />
       {data.foundation && (
-        <Row label="Emplacements d'options">
+        <Row label={t("Emplacements d'options")}>
           <NumberField
-            label="Emplacements d'options"
+            label={t("Emplacements d'options")}
             value={data.slots}
             onChange={(slots) => set({ slots: slots ?? 0 })}
           />
@@ -460,15 +461,15 @@ function CyberwareEditor({
       )}
       {!data.foundation && (
         <Check
-          label="Option : se pose dans un implant de base de la même catégorie"
+          label={t("Option : se pose dans un implant de base de la même catégorie")}
           checked={data.requiresFoundation}
           onChange={(requiresFoundation) => set({ requiresFoundation })}
         />
       )}
       {data.requiresFoundation && (
-        <Row label="Emplacements occupés">
+        <Row label={t("Emplacements occupés")}>
           <NumberField
-            label="Emplacements occupés"
+            label={t("Emplacements occupés")}
             min={1}
             value={data.slotCost}
             onChange={(slotCost) => set({ slotCost: Math.max(1, slotCost ?? 1) })}
@@ -476,12 +477,12 @@ function CyberwareEditor({
         </Row>
       )}
       <Check
-        label="Se pose par paire (deux yeux, deux oreilles…)"
+        label={t("Se pose par paire (deux yeux, deux oreilles…)")}
         checked={data.paired}
         onChange={(paired) => set({ paired })}
       />
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">Effets sur la fiche</span>
+        <span className="text-neutral-600">{t("Effets sur la fiche")}</span>
         <CyberEffectsEditor effects={data.effects} onChange={(effects) => set({ effects })} />
       </div>
       <Common data={data} set={set} />
@@ -516,27 +517,37 @@ function summary(entry: Displayed): string[] {
     const data = entry.data as WeaponData;
     return [
       [data.weaponType, SKILL_NAMES[data.skill]].filter(Boolean).join(" · "),
-      `Dégâts ${data.damage} · CdT ${data.rof} · ${data.hands === 2 ? "deux mains" : "une main"}${data.concealable ? " · dissimulable" : ""}`,
+      t("Dégâts {0} · CdT {1} · {2}{3}", [
+        data.damage,
+        data.rof,
+        data.hands === 2 ? t("deux mains") : t("une main"),
+        data.concealable ? t(" · dissimulable") : "",
+      ]),
       ...(data.magazine !== undefined
         ? [
-            `Chargeur ${data.magazine}${data.ammo ? ` (${data.ammo})` : ""}${data.autofire ? ` · tir automatique (${data.autofire})` : ""}${data.suppressive ? " · tir de suppression" : ""}`,
+            t("Chargeur {0}{1}{2}{3}", [
+              data.magazine,
+              data.ammo ? ` (${data.ammo})` : "",
+              data.autofire ? t(" · tir automatique ({0})", [data.autofire]) : "",
+              data.suppressive ? t(" · tir de suppression") : "",
+            ]),
           ]
         : []),
       ...(data.quality !== "standard"
-        ? [`Qualité ${QUALITIES.find((q) => q.value === data.quality)?.label.toLowerCase()}`]
+        ? [t("Qualité {0}", [QUALITIES.find((q) => q.value === data.quality)?.label.toLowerCase()])]
         : []),
       ...(data.attackBonus
-        ? [`Bonus d'attaque ${data.attackBonus > 0 ? "+" : ""}${data.attackBonus}`]
+        ? [t("Bonus d'attaque {0}{1}", [data.attackBonus > 0 ? "+" : "", data.attackBonus])]
         : []),
-      ...(data.traits.length > 0 ? [`Particularités : ${data.traits.join(", ")}`] : []),
-      `${data.price} ED`,
+      ...(data.traits.length > 0 ? [t("Particularités : {0}", [data.traits.join(", ")])] : []),
+      t("{0} ED", [data.price]),
     ];
   }
   if (entry.type === "armor") {
     const data = entry.data as ArmorData;
     return [
-      `${ARMOR_LOCATIONS[data.location]} · ${data.location === "shield" ? "PS" : "PA"} ${data.sp}${data.penalty ? ` · malus −${data.penalty} à RÉF, DEX et MOUV` : ""}`,
-      `${data.price} ED`,
+      `${ARMOR_LOCATIONS[data.location]} · ${data.location === "shield" ? "PS" : "PA"} ${data.sp}${data.penalty ? t(" · malus −{0} à RÉF, DEX et MOUV", [data.penalty]) : ""}`,
+      t("{0} ED", [data.price]),
     ];
   }
   if (entry.type === "cyberware") {
@@ -545,26 +556,34 @@ function summary(entry: Displayed): string[] {
       ? `${data.humanityLoss.fixed} (${data.humanityLoss.dice})`
       : String(data.humanityLoss.fixed);
     return [
-      `${CYBERWARE_CATEGORY_NAMES[data.category]} · ${INSTALL_NAMES[data.install]} · perte d'Humanité ${loss}`,
-      ...(data.foundation ? [`Implant de base, ${data.slots} emplacements d'options`] : []),
+      t("{0} · {1} · perte d'Humanité {2}", [
+        CYBERWARE_CATEGORY_NAMES[data.category],
+        INSTALL_NAMES[data.install],
+        loss,
+      ]),
+      ...(data.foundation ? [t("Implant de base, {0} emplacements d'options", [data.slots])] : []),
       ...(data.requiresFoundation
-        ? [`Option : ${data.slotCost} emplacement${data.slotCost > 1 ? "s" : ""}`]
+        ? [t("Option : {0} emplacement{1}", [data.slotCost, data.slotCost > 1 ? "s" : ""])]
         : []),
-      ...(data.paired ? ["Se pose par paire"] : []),
+      ...(data.paired ? [t("Se pose par paire")] : []),
       ...data.effects.flatMap((effect) =>
         effect.type === "bonus"
           ? [
-              `Bonus ${Number(effect.value) >= 0 ? "+" : ""}${effect.value} : ${targetLabel(effect.target)}`,
+              t("Bonus {0}{1} : {2}", [
+                Number(effect.value) >= 0 ? "+" : "",
+                effect.value,
+                targetLabel(effect.target),
+              ]),
             ]
           : effect.type === "base"
-            ? [`Puce : ${targetLabel(effect.target)} au niveau ${effect.value}`]
+            ? [t("Puce : {0} au niveau {1}", [targetLabel(effect.target), effect.value])]
             : [],
       ),
-      `${data.price} ED`,
+      t("{0} ED", [data.price]),
     ];
   }
   const data = entry.data as GearData;
-  return [`${data.price} ED`];
+  return [t("{0} ED", [data.price])];
 }
 
 /** Résumé et description d'une entrée ; sert aussi à l'inventaire de la fiche. */
@@ -606,28 +625,38 @@ function Editor({
 
 export const cprWorkshop: WorkshopModule = {
   types: [
-    { type: "weapon", plural: "Armes", createLabel: "Créer une arme", newTitle: "Nouvelle arme" },
+    {
+      type: "weapon",
+      plural: t("Armes"),
+      createLabel: t("Créer une arme"),
+      newTitle: t("Nouvelle arme"),
+    },
     {
       type: "armor",
-      plural: "Armures",
-      createLabel: "Créer une armure",
-      newTitle: "Nouvelle armure",
+      plural: t("Armures"),
+      createLabel: t("Créer une armure"),
+      newTitle: t("Nouvelle armure"),
     },
     {
       type: "cyberware",
-      plural: "Cyberimplants",
-      createLabel: "Créer un cyberimplant",
-      newTitle: "Nouveau cyberimplant",
+      plural: t("Cyberimplants"),
+      createLabel: t("Créer un cyberimplant"),
+      newTitle: t("Nouveau cyberimplant"),
     },
     {
       type: "gear",
-      plural: "Équipement",
-      createLabel: "Créer de l'équipement",
-      newTitle: "Nouvel équipement",
+      plural: t("Équipement"),
+      createLabel: t("Créer de l'équipement"),
+      newTitle: t("Nouvel équipement"),
     },
   ],
-  typeNames: { weapon: "Arme", armor: "Armure", cyberware: "Cyberimplant", gear: "Équipement" },
-  officialLabel: "Contenu officiel",
+  typeNames: {
+    weapon: t("Arme"),
+    armor: t("Armure"),
+    cyberware: t("Cyberimplant"),
+    gear: t("Équipement"),
+  },
+  officialLabel: t("Contenu officiel"),
 
   blank(type): WeaponData | ArmorData | CyberwareData | GearData {
     if (type === "weapon") {
@@ -674,12 +703,12 @@ export const cprWorkshop: WorkshopModule = {
     if (type === "weapon") {
       return DICE.test((data as WeaponData).damage)
         ? []
-        : ["Les dégâts s'écrivent en dés, par exemple 2d6 ou 1d6+2."];
+        : [t("Les dégâts s'écrivent en dés, par exemple 2d6 ou 1d6+2.")];
     }
     if (type === "cyberware") {
       const dice = (data as CyberwareData).humanityLoss.dice;
       return dice && !DICE.test(dice)
-        ? ["La perte d'Humanité en dés s'écrit par exemple 2d6 ou 1d6+2."]
+        ? [t("La perte d'Humanité en dés s'écrit par exemple 2d6 ou 1d6+2.")]
         : [];
     }
     return [];

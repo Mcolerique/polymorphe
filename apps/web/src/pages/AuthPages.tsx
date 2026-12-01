@@ -10,9 +10,11 @@ import {
 } from "react-router";
 import { api } from "../api.ts";
 import { AccountForm, Field } from "./forms.tsx";
+import { LanguageSwitch } from "../LanguageSwitch.tsx";
+import { t } from "../translate.ts";
 
 /** Indication commune aux champs de mot de passe. */
-const PASSWORD_HINT = "Au moins 10 caractères.";
+const PASSWORD_HINT = t("Au moins 10 caractères.");
 
 /** Le premier lancement n'a de sens que tant qu'aucun compte n'est configuré. */
 export async function setupLoader() {
@@ -25,18 +27,20 @@ export function SetupPage() {
   const navigate = useNavigate();
   return (
     <AccountForm
-      title="Bienvenue"
-      intro="Créez le compte administrateur. Les personnages déjà créés lui appartiendront, et c'est lui qui invitera les autres joueurs."
-      submitLabel="Créer le compte"
+      title={t("Bienvenue")}
+      intro={t(
+        "Créez le compte administrateur. Les personnages déjà créés lui appartiendront, et c'est lui qui invitera les autres joueurs.",
+      )}
+      submitLabel={t("Créer le compte")}
       onSubmit={async ({ name = "", email = "", password = "" }) => {
         await api.setup({ name, email, password });
         await navigate("/");
       }}
     >
-      <Field label="Nom affiché" name="name" autoComplete="nickname" />
-      <Field label="E-mail" name="email" type="email" autoComplete="email" />
+      <Field label={t("Nom affiché")} name="name" autoComplete="nickname" />
+      <Field label={t("E-mail")} name="email" type="email" autoComplete="email" />
       <Field
-        label="Mot de passe"
+        label={t("Mot de passe")}
         name="password"
         type="password"
         autoComplete="new-password"
@@ -62,15 +66,20 @@ export function LoginPage() {
   const target = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
   return (
     <AccountForm
-      title="Connexion"
-      submitLabel="Se connecter"
+      title={t("Connexion")}
+      submitLabel={t("Se connecter")}
       onSubmit={async ({ email = "", password = "" }) => {
         await api.login({ email, password });
         await navigate(target);
       }}
     >
-      <Field label="E-mail" name="email" type="email" autoComplete="email" />
-      <Field label="Mot de passe" name="password" type="password" autoComplete="current-password" />
+      <Field label={t("E-mail")} name="email" type="email" autoComplete="email" />
+      <Field
+        label={t("Mot de passe")}
+        name="password"
+        type="password"
+        autoComplete="current-password"
+      />
     </AccountForm>
   );
 }
@@ -92,28 +101,30 @@ export function InvitePage() {
   if (!valid) {
     return (
       <main className="mx-auto max-w-sm p-6 pt-16 text-center">
-        <h1 className="text-xl font-bold">Invitation expirée</h1>
+        <LanguageSwitch className="fixed top-3 right-4" />
+        <h1 className="text-xl font-bold">{t("Invitation expirée")}</h1>
         <p className="mt-2 text-sm text-neutral-600">
-          Ce lien a déjà servi ou n'est plus valable. Demandez-en un nouveau à la personne qui vous
-          l'a envoyé.
+          {t(
+            "Ce lien a déjà servi ou n'est plus valable. Demandez-en un nouveau à la personne qui vous l'a envoyé.",
+          )}
         </p>
       </main>
     );
   }
   return (
     <AccountForm
-      title="Rejoindre Polymorphe"
-      intro="Vous avez été invité. Créez votre compte pour gérer vos personnages."
-      submitLabel="Créer mon compte"
+      title={t("Rejoindre Polymorphe")}
+      intro={t("Vous avez été invité. Créez votre compte pour gérer vos personnages.")}
+      submitLabel={t("Créer mon compte")}
       onSubmit={async ({ name = "", email = "", password = "" }) => {
         await api.register({ token, name, email, password });
         await navigate("/");
       }}
     >
-      <Field label="Nom affiché" name="name" autoComplete="nickname" />
-      <Field label="E-mail" name="email" type="email" autoComplete="email" />
+      <Field label={t("Nom affiché")} name="name" autoComplete="nickname" />
+      <Field label={t("E-mail")} name="email" type="email" autoComplete="email" />
       <Field
-        label="Mot de passe"
+        label={t("Mot de passe")}
         name="password"
         type="password"
         autoComplete="new-password"

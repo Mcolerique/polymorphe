@@ -22,6 +22,7 @@ import {
   StartingEquipmentSummary,
   type ItemOption,
 } from "./StartingEquipmentEditor.tsx";
+import { t } from "../translate.ts";
 
 export type ClassData = EntryOf<"class">["data"];
 /** Ce qu'une sous-classe hérite de sa classe parente. */
@@ -31,10 +32,10 @@ type Spellcasting = NonNullable<ClassData["spellcasting"]>;
 type Prerequisites = ClassData["multiclassPrerequisites"];
 
 export const PROGRESSION_NAMES: Record<CasterProgression, string> = {
-  full: "Lanceur complet (barde, clerc, magicien…)",
-  half: "Demi-lanceur (paladin, rôdeur)",
-  third: "Tiers de lanceur (chevalier occulte, escroc arcanique)",
-  pact: "Magie de pacte (occultiste)",
+  full: t("Lanceur complet (barde, clerc, magicien…)"),
+  half: t("Demi-lanceur (paladin, rôdeur)"),
+  third: t("Tiers de lanceur (chevalier occulte, escroc arcanique)"),
+  pact: t("Magie de pacte (occultiste)"),
 };
 
 const HIT_DICE = [6, 8, 10, 12];
@@ -48,9 +49,9 @@ export function blankClass(): ClassData {
     features: [
       {
         id: "starting-proficiencies",
-        name: frenchText("Maîtrises"),
+        name: frenchText(t("Maîtrises")),
         description: frenchText(
-          "Maîtrises de départ : armures, armes, outils, jets de sauvegarde et compétences.",
+          t("Maîtrises de départ : armures, armes, outils, jets de sauvegarde et compétences."),
         ),
         level: 1,
         only: "starting",
@@ -60,7 +61,7 @@ export function blankClass(): ClassData {
       {
         id: "multiclass-proficiencies",
         // L'affichage précise déjà « (multiclassage) ».
-        name: frenchText("Maîtrises"),
+        name: frenchText(t("Maîtrises")),
         level: 1,
         only: "multiclass",
         effects: [],
@@ -106,7 +107,7 @@ function PerLevelField({
               <input
                 type="number"
                 min={0}
-                aria-label={`${label}, niveau ${index + 1}`}
+                aria-label={t("{0}, niveau {1}", [label, index + 1])}
                 className={`${field} w-11 px-1 text-right`}
                 value={count}
                 onChange={(event) =>
@@ -157,18 +158,20 @@ function SpellTables({
           checked={Boolean(value.preparesSpells)}
           onChange={(event) => setField("preparesSpells", event.target.checked || undefined)}
         />
-        <span className="text-neutral-600">Prépare ses sorts chaque jour</span>
-        <span className="text-xs text-neutral-500">(clerc, druide, magicien, paladin)</span>
+        <span className="text-neutral-600">{t("Prépare ses sorts chaque jour")}</span>
+        <span className="text-xs text-neutral-500">{t("(clerc, druide, magicien, paladin)")}</span>
       </label>
       <PerLevelField
-        label="Sorts mineurs connus"
-        hint="par niveau de classe"
+        label={t("Sorts mineurs connus")}
+        hint={t("par niveau de classe")}
         value={value.cantripsKnown}
         onChange={(table) => setField("cantripsKnown", table)}
       />
       <PerLevelField
-        label="Sorts appris"
-        hint="sorts connus, ou inscrits au grimoire ; sans table, la classe prépare dans toute sa liste"
+        label={t("Sorts appris")}
+        hint={t(
+          "sorts connus, ou inscrits au grimoire ; sans table, la classe prépare dans toute sa liste",
+        )}
         value={value.spellsKnown}
         onChange={(table) => setField("spellsKnown", table)}
       />
@@ -185,10 +188,10 @@ function SpellcastingField({
   onChange(value: Spellcasting | undefined): void;
 }) {
   return (
-    <Row label="Magie">
+    <Row label={t("Magie")}>
       <Select
-        aria-label="Progression de lanceur de sorts"
-        placeholder="Pas de sorts"
+        aria-label={t("Progression de lanceur de sorts")}
+        placeholder={t("Pas de sorts")}
         value={value?.progression ?? ""}
         onChange={(progression) =>
           onChange(
@@ -209,7 +212,7 @@ function SpellcastingField({
       />
       {value && (
         <Select
-          aria-label="Caractéristique d'incantation"
+          aria-label={t("Caractéristique d'incantation")}
           value={value.ability}
           onChange={(ability) => onChange({ ...value, ability: ability as Ability })}
           options={ABILITIES.map((ability) => ({ value: ability, label: ABILITY_NAMES[ability] }))}
@@ -243,7 +246,7 @@ function MagicFields({
 export function PrerequisitesField({
   value,
   onChange,
-  label = "Prérequis de multiclassage",
+  label = t("Prérequis de multiclassage"),
 }: {
   value: Prerequisites;
   onChange(value: Prerequisites): void;
@@ -258,15 +261,15 @@ export function PrerequisitesField({
   return (
     <div className="flex flex-col gap-1 text-sm">
       <span className="text-neutral-600">{label}</span>
-      {value.length === 0 && <span className="text-xs text-neutral-500">Aucun.</span>}
+      {value.length === 0 && <span className="text-xs text-neutral-500">{t("Aucun.")}</span>}
       {value.map((group, index) => (
         <div key={index} className="flex flex-wrap items-center gap-2">
-          {index > 0 && <span className="text-neutral-500">et</span>}
+          {index > 0 && <span className="text-neutral-500">{t("et")}</span>}
           {group.map((condition, at) => (
             <span key={at} className="flex items-center gap-1">
-              {at > 0 && <span className="text-neutral-500">ou</span>}
+              {at > 0 && <span className="text-neutral-500">{t("ou")}</span>}
               <Select
-                aria-label="Caractéristique requise"
+                aria-label={t("Caractéristique requise")}
                 value={condition.ability}
                 onChange={(ability) =>
                   setGroup(
@@ -281,7 +284,7 @@ export function PrerequisitesField({
               />
               <input
                 type="number"
-                aria-label="Score minimum"
+                aria-label={t("Score minimum")}
                 className={`${field} w-16 text-right`}
                 value={condition.minimum}
                 onChange={(event) =>
@@ -296,7 +299,7 @@ export function PrerequisitesField({
               <Button
                 variant="ghost"
                 className="px-1 py-0 text-xs"
-                aria-label="Retirer cette condition"
+                aria-label={t("Retirer cette condition")}
                 onClick={() =>
                   setGroup(
                     index,
@@ -313,7 +316,7 @@ export function PrerequisitesField({
             className="py-0 text-xs"
             onClick={() => setGroup(index, [...group, { ability: "dex", minimum: 13 }])}
           >
-            + ou
+            {t("+ ou")}
           </Button>
         </div>
       ))}
@@ -321,7 +324,7 @@ export function PrerequisitesField({
         className="self-start"
         onClick={() => onChange([...value, [{ ability: "str", minimum: 13 }]])}
       >
-        Ajouter un prérequis
+        {t("Ajouter un prérequis")}
       </Button>
     </div>
   );
@@ -340,21 +343,21 @@ export function ClassEditor({
   const set = (changes: Partial<ClassData>) => onChange({ ...data, ...changes });
   return (
     <div className="flex flex-col gap-3">
-      <Row label="Dé de vie">
+      <Row label={t("Dé de vie")}>
         <Select
-          aria-label="Dé de vie"
+          aria-label={t("Dé de vie")}
           value={String(data.hitDie)}
           onChange={(hitDie) => set({ hitDie: Number(hitDie) })}
           options={HIT_DICE.map((faces) => ({ value: String(faces), label: `d${faces}` }))}
         />
       </Row>
       <MagicFields value={data.spellcasting} onChange={(spellcasting) => set({ spellcasting })} />
-      <Row label="Sous-classe choisie au niveau">
+      <Row label={t("Sous-classe choisie au niveau")}>
         <input
           type="number"
           min={1}
           max={20}
-          aria-label="Niveau du choix de sous-classe"
+          aria-label={t("Niveau du choix de sous-classe")}
           placeholder="aucune"
           className={`${field} w-20 text-right`}
           value={data.subclassLevel ?? ""}
@@ -371,24 +374,24 @@ export function ClassEditor({
         value={data.multiclassPrerequisites}
         onChange={(multiclassPrerequisites) => set({ multiclassPrerequisites })}
       />
-      <p className="text-sm font-medium">Équipement de départ</p>
+      <p className="text-sm font-medium">{t("Équipement de départ")}</p>
       <p className="-mt-2 text-xs text-neutral-500">
-        Reçu quand c'est la première classe du personnage, à son premier niveau.
+        {t("Reçu quand c'est la première classe du personnage, à son premier niveau.")}
       </p>
       <StartingEquipmentEditor
         value={data.startingEquipment}
         onChange={(startingEquipment) => set({ startingEquipment })}
         items={items}
       />
-      <p className="text-sm font-medium">Aptitudes de classe</p>
+      <p className="text-sm font-medium">{t("Aptitudes de classe")}</p>
       <p className="text-xs text-neutral-500">
-        Le niveau est celui de la classe. Au niveau 1, une aptitude peut être réservée à la première
-        classe du personnage (maîtrises de départ) ou au multiclassage. Les sorts se rattachent à la
-        classe depuis l'éditeur de sorts.
+        {t(
+          "Le niveau est celui de la classe. Au niveau 1, une aptitude peut être réservée à la première classe du personnage (maîtrises de départ) ou au multiclassage. Les sorts se rattachent à la classe depuis l'éditeur de sorts.",
+        )}
       </p>
       <FeaturesEditor
         features={data.features}
-        levelLabel="Niveau de classe"
+        levelLabel={t("Niveau de classe")}
         forClass
         onChange={(features) => set({ features })}
       />
@@ -432,33 +435,33 @@ export function SubclassEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      <Row label="Classe parente">
+      <Row label={t("Classe parente")}>
         <Select
-          aria-label="Classe parente"
-          placeholder="Choisir une classe"
+          aria-label={t("Classe parente")}
+          placeholder={t("Choisir une classe")}
           value={data.classId}
           onChange={setParent}
           options={classes}
         />
         {parent?.subclassLevel && (
           <span className="text-xs text-neutral-500">
-            sous-classe choisie au niveau {parent.subclassLevel}
+            {t("sous-classe choisie au niveau")} {parent.subclassLevel}
           </span>
         )}
       </Row>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">Description</span>
+        <span className="text-neutral-600">{t("Description")}</span>
         <TextArea
-          label="Description"
+          label={t("Description")}
           value={data.description}
           onChange={(description) => set({ description })}
         />
       </div>
       {parent?.spellcasting ? (
-        <Row label="Magie">
+        <Row label={t("Magie")}>
           <span className="text-sm text-neutral-600">
-            Celle de la classe parente : {PROGRESSION_NAMES[parent.spellcasting.progression]},{" "}
-            {ABILITY_NAMES[parent.spellcasting.ability]}.
+            {t("Celle de la classe parente :")} {PROGRESSION_NAMES[parent.spellcasting.progression]}
+            , {ABILITY_NAMES[parent.spellcasting.ability]}.
           </span>
         </Row>
       ) : (
@@ -469,16 +472,17 @@ export function SubclassEditor({
           />
           {data.classId && (
             <p className="-mt-2 text-xs text-neutral-500">
-              La classe parente ne lance pas de sorts : à remplir seulement si la sous-classe en
-              donne (comme le chevalier occulte).
+              {t(
+                "La classe parente ne lance pas de sorts : à remplir seulement si la sous-classe en donne (comme le chevalier occulte).",
+              )}
             </p>
           )}
         </>
       )}
-      <p className="text-sm font-medium">Aptitudes de la sous-classe</p>
+      <p className="text-sm font-medium">{t("Aptitudes de la sous-classe")}</p>
       <FeaturesEditor
         features={data.features}
-        levelLabel="Niveau de classe"
+        levelLabel={t("Niveau de classe")}
         minLevel={minLevel}
         onChange={(features) => set({ features })}
       />
@@ -488,7 +492,7 @@ export function SubclassEditor({
 
 /** Ce qui manque à une classe ou une sous-classe avant l'envoi. */
 export function subclassProblems(data: SubclassData): string[] {
-  return data.classId ? [] : ["Choisissez la classe parente."];
+  return data.classId ? [] : [t("Choisissez la classe parente.")];
 }
 
 /** Prérequis lisibles : « Force 13 ou Dextérité 13, et Sagesse 13 ». */
@@ -497,9 +501,9 @@ export function prerequisitesText(prerequisites: Prerequisites): string {
     .map((group) =>
       group
         .map((condition) => `${ABILITY_NAMES[condition.ability]} ${condition.minimum}`)
-        .join(" ou "),
+        .join(t(" ou ")),
     )
-    .join(", et ");
+    .join(t(", et "));
 }
 
 /** Liste lisible des aptitudes, par niveau. */
@@ -509,12 +513,14 @@ function FeatureList({ features }: { features: ClassData["features"] }) {
     <ul className="mt-2 flex flex-col gap-2 text-sm">
       {sorted.map((feature) => (
         <li key={feature.id}>
-          <span className="text-xs text-neutral-500">Niveau {feature.level} · </span>
+          <span className="text-xs text-neutral-500">
+            {t("Niveau")} {feature.level} ·{" "}
+          </span>
           <span className="font-medium">{localize(feature.name)}</span>
           {feature.only && (
             <span className="text-xs text-neutral-500">
               {" "}
-              ({feature.only === "starting" ? "première classe" : "multiclassage"})
+              ({feature.only === "starting" ? t("première classe") : "multiclassage"})
             </span>
           )}
           {feature.description && (
@@ -530,18 +536,19 @@ export function ClassDetails({ data }: { data: ClassData }) {
   return (
     <>
       <p className="text-sm text-neutral-600">
-        Dé de vie d{data.hitDie}
+        {t("Dé de vie d")}
+        {data.hitDie}
         {data.spellcasting &&
           ` · ${PROGRESSION_NAMES[data.spellcasting.progression]}, ${ABILITY_NAMES[data.spellcasting.ability]}`}
-        {data.subclassLevel && ` · sous-classe au niveau ${data.subclassLevel}`}
+        {data.subclassLevel && t(" · sous-classe au niveau {0}", [data.subclassLevel])}
       </p>
       {data.multiclassPrerequisites.length > 0 && (
         <p className="text-sm text-neutral-600">
-          Multiclassage : {prerequisitesText(data.multiclassPrerequisites)}
+          {t("Multiclassage :")} {prerequisitesText(data.multiclassPrerequisites)}
         </p>
       )}
       {data.spellcasting?.preparesSpells && (
-        <p className="text-sm text-neutral-600">Prépare ses sorts chaque jour.</p>
+        <p className="text-sm text-neutral-600">{t("Prépare ses sorts chaque jour.")}</p>
       )}
       <StartingEquipmentSummary value={data.startingEquipment} />
       <FeatureList features={data.features} />
@@ -553,7 +560,7 @@ export function SubclassDetails({ data, className }: { data: SubclassData; class
   return (
     <>
       <p className="text-sm text-neutral-600">
-        Sous-classe de : {className}
+        {t("Sous-classe de :")} {className}
         {data.spellcasting &&
           ` · ${PROGRESSION_NAMES[data.spellcasting.progression]}, ${ABILITY_NAMES[data.spellcasting.ability]}`}
       </p>

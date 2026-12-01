@@ -7,6 +7,7 @@ import { Card, CommitNumber, cx, SectionTitle } from "../ui.tsx";
 import { useCprSheet } from "./context.ts";
 import { STAT_NAMES } from "./labels.ts";
 import { Value } from "./Value.tsx";
+import { t } from "../translate.ts";
 
 export function Stats() {
   const { character, sheet, dispatch, mode } = useCprSheet();
@@ -17,12 +18,12 @@ export function Stats() {
         aside={
           mode === "creation" && (
             <span className={cx(points !== CREATION.statPoints && "text-amber-700")}>
-              {points} / {CREATION.statPoints} points
+              {points} / {CREATION.statPoints} {t("points")}
             </span>
           )
         }
       >
-        Caractéristiques
+        {t("Caractéristiques")}
       </SectionTitle>
       <div className="grid grid-cols-5 gap-2">
         {STATS.map((stat) => {
@@ -50,7 +51,7 @@ export function Stats() {
               {mode === "creation" && (
                 <CommitNumber
                   live
-                  aria-label={`${name.long} de base`}
+                  aria-label={t("{0} de base", [name.long])}
                   className={cx("w-12 py-0 text-xs", outOfRange && "border-amber-500")}
                   min={1}
                   max={10}

@@ -9,6 +9,7 @@
 import { useRef, useState } from "react";
 import { PORTRAIT_MAX_LENGTH } from "@polymorphe/core";
 import { cx } from "../ui.tsx";
+import { t } from "../translate.ts";
 
 /** Plus grand côté de l'image enregistrée, en pixels. */
 const MAX_SIZE = 512;
@@ -85,8 +86,8 @@ export function Portrait({
     <div className="flex items-center gap-2">
       <button
         type="button"
-        title={value ? "Changer le portrait" : "Ajouter un portrait"}
-        aria-label={value ? "Changer le portrait" : "Ajouter un portrait"}
+        title={value ? t("Changer le portrait") : t("Ajouter un portrait")}
+        aria-label={value ? t("Changer le portrait") : t("Ajouter un portrait")}
         onClick={() => input.current?.click()}
         onDragOver={(event) => {
           event.preventDefault();
@@ -108,7 +109,7 @@ export function Portrait({
         {value ? (
           <img
             src={value}
-            alt={name ? `Portrait de ${name}` : "Portrait"}
+            alt={name ? t("Portrait de {0}", [name]) : t("Portrait")}
             className="h-full w-full object-cover"
           />
         ) : (
@@ -133,7 +134,7 @@ export function Portrait({
             className="underline hover:text-neutral-900"
             onClick={() => input.current?.click()}
           >
-            {value ? "Changer l'image" : "Choisir une image"}
+            {value ? t("Changer l'image") : t("Choisir une image")}
           </button>
           {value && (
             <button
@@ -141,15 +142,15 @@ export function Portrait({
               className="text-neutral-500 underline hover:text-neutral-900"
               onClick={() => onChange("")}
             >
-              Retirer
+              {t("Retirer")}
             </button>
           )}
-          <span className="text-xs text-neutral-500">ou déposez-la sur le cadre</span>
+          <span className="text-xs text-neutral-500">{t("ou déposez-la sur le cadre")}</span>
         </div>
       )}
-      {state === "busy" && <span className="text-xs text-neutral-500">Chargement…</span>}
+      {state === "busy" && <span className="text-xs text-neutral-500">{t("Chargement…")}</span>}
       {state === "failed" && (
-        <span className="text-xs text-red-700">Image illisible ou trop lourde.</span>
+        <span className="text-xs text-red-700">{t("Image illisible ou trop lourde.")}</span>
       )}
     </div>
   );

@@ -13,6 +13,8 @@ import {
 } from "react-router";
 import { api, type SessionUser } from "./api.ts";
 import { Button } from "./ui.tsx";
+import { LanguageSwitch } from "./LanguageSwitch.tsx";
+import { t } from "./translate.ts";
 
 const SessionContext = createContext<SessionUser | null>(null);
 
@@ -58,26 +60,27 @@ export function ProtectedLayout() {
     <SessionContext.Provider value={user}>
       <nav className="flex items-center gap-4 border-b border-neutral-200 bg-white px-4 py-2 text-sm">
         <Link to="/" className="font-bold">
-          Polymorphe
+          {t("Polymorphe")}
         </Link>
         <Link to="/" className="text-neutral-600 hover:text-neutral-900">
-          Personnages
+          {t("Personnages")}
         </Link>
         <Link to="/workshop" className="text-neutral-600 hover:text-neutral-900">
-          Workshop
+          {t("Workshop")}
         </Link>
         {user.role === "admin" && (
           <Link to="/admin" className="text-neutral-600 hover:text-neutral-900">
-            Administration
+            {t("Administration")}
           </Link>
         )}
         <span className="ml-auto text-neutral-500">{user.name}</span>
         <Link to="/account" className="text-neutral-600 hover:text-neutral-900">
-          Mon compte
+          {t("Mon compte")}
         </Link>
         <Button variant="ghost" onClick={logout}>
-          Se déconnecter
+          {t("Se déconnecter")}
         </Button>
+        <LanguageSwitch />
       </nav>
       <Outlet />
     </SessionContext.Provider>

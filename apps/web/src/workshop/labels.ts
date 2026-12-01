@@ -1,19 +1,20 @@
 /** Libellés propres au workshop. */
 import type { WorkshopSummary } from "../api.ts";
+import { t } from "../translate.ts";
 
 /** Identifiant du système D&D 5e, pour les écrans qui lui sont propres. */
 export const DND5E_ID = "dnd5e";
 
 export const TYPE_NAMES: Record<string, string> = {
-  item: "Objet",
-  spell: "Sort",
-  race: "Race",
-  subrace: "Sous-race",
-  class: "Classe",
-  subclass: "Sous-classe",
-  background: "Historique",
-  feat: "Don",
-  monster: "Monstre",
+  item: t("Objet"),
+  spell: t("Sort"),
+  race: t("Race"),
+  subrace: t("Sous-race"),
+  class: t("Classe"),
+  subclass: t("Sous-classe"),
+  background: t("Historique"),
+  feat: t("Don"),
+  monster: t("Monstre"),
 };
 
 /**
@@ -22,15 +23,15 @@ export const TYPE_NAMES: Record<string, string> = {
  */
 export function authorLabel(
   entry: Pick<WorkshopSummary, "visibility" | "ownerName" | "mine">,
-  officialLabel = "Contenu officiel",
+  officialLabel = t("Contenu officiel"),
 ): string {
   if (entry.visibility === "system") return officialLabel;
-  if (entry.mine) return "Vous";
-  return entry.ownerName ?? "Auteur supprimé";
+  if (entry.mine) return t("Vous");
+  return entry.ownerName ?? t("Auteur supprimé");
 }
 
 export const VISIBILITY_NAMES: Record<WorkshopSummary["visibility"], string> = {
-  system: "Officiel",
-  published: "Publié",
-  private: "Privé",
+  system: t("Officiel"),
+  published: t("Publié"),
+  private: t("Privé"),
 };

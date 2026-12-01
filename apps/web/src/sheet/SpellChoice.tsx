@@ -16,6 +16,7 @@ import type {
 } from "@polymorphe/dnd5e";
 import { localize } from "../i18n.ts";
 import { useSheet } from "./context.ts";
+import { t } from "../translate.ts";
 
 type Find = (id: string) => Dnd5eContentEntry | undefined;
 type SpellEntry = EntryOf<"spell">;
@@ -88,16 +89,18 @@ function SpellList({
       <p className="mb-1 flex items-baseline justify-between gap-2">
         <span className="font-medium">{title}</span>
         <span className={count > expected ? "text-amber-800" : "text-neutral-500"}>
-          {count} / {expected} choisi{expected > 1 ? "s" : ""}
-          {count > expected && " : plus que ce que la classe prévoit"}
+          {expected > 1
+            ? t("{0} / {1} choisis", [count, expected])
+            : t("{0} / {1} choisi", [count, expected])}
+          {count > expected && t(" : plus que ce que la classe prévoit")}
         </span>
       </p>
       <input
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Chercher un sort"
-        aria-label={`Chercher : ${title}`}
+        placeholder={t("Chercher un sort")}
+        aria-label={t("Chercher : {0}", [title])}
         className="mb-1 w-full rounded-md border border-neutral-300 px-2 py-1 text-sm focus:border-neutral-500 focus:outline-none"
       />
       <ul className="max-h-64 overflow-y-auto rounded-md border border-neutral-200">
@@ -111,13 +114,15 @@ function SpellList({
               />
               <span className="flex-1">{localize(spell.name)}</span>
               {spell.data.level > 0 && (
-                <span className="text-xs text-neutral-500">niveau {spell.data.level}</span>
+                <span className="text-xs text-neutral-500">
+                  {t("niveau")} {spell.data.level}
+                </span>
               )}
             </label>
           </li>
         ))}
         {shown.length === 0 && (
-          <li className="px-2 py-1 text-neutral-500">Aucun sort ne correspond.</li>
+          <li className="px-2 py-1 text-neutral-500">{t("Aucun sort ne correspond.")}</li>
         )}
       </ul>
     </div>
@@ -163,8 +168,10 @@ export function SpellChoice({
     return (
       <p className="text-neutral-500">
         {preparesSpells
-          ? "Aucun sort à apprendre à ce niveau. Les sorts préparés se choisissent dans l'onglet Sorts."
-          : "Aucun sort à apprendre à ce niveau."}
+          ? t(
+              "Aucun sort à apprendre à ce niveau. Les sorts préparés se choisissent dans l'onglet Sorts.",
+            )
+          : t("Aucun sort à apprendre à ce niveau.")}
       </p>
     );
   }
@@ -172,7 +179,7 @@ export function SpellChoice({
     <div className="flex flex-col gap-4">
       {toLearn.cantrips > 0 && (
         <SpellList
-          title="Sorts mineurs"
+          title={t("Sorts mineurs")}
           expected={toLearn.cantrips}
           spells={candidates.filter((spell) => spell.data.level === 0)}
           chosen={chosen}
@@ -181,7 +188,7 @@ export function SpellChoice({
       )}
       {toLearn.spells > 0 && (
         <SpellList
-          title={preparesSpells ? "Sorts inscrits au grimoire" : "Sorts connus"}
+          title={preparesSpells ? t("Sorts inscrits au grimoire") : t("Sorts connus")}
           expected={toLearn.spells}
           spells={candidates.filter(
             (spell) => spell.data.level > 0 && spell.data.level <= toLearn.maxLevel,
@@ -192,7 +199,9 @@ export function SpellChoice({
       )}
       {preparesSpells && toLearn.spells > 0 && (
         <p className="text-xs text-neutral-500">
-          Les sorts appris s'ajoutent sans être préparés : cochez ceux du jour dans l'onglet Sorts.
+          {t(
+            "Les sorts appris s'ajoutent sans être préparés : cochez ceux du jour dans l'onglet Sorts.",
+          )}
         </p>
       )}
     </div>

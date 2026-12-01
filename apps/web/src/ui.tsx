@@ -2,6 +2,7 @@
  * Petits composants d'interface partagés par les pages.
  */
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { t } from "./translate.ts";
 
 /** Assemble des classes CSS en ignorant les valeurs vides. */
 export function cx(...classes: (string | false | null | undefined)[]): string {
@@ -243,7 +244,12 @@ export function Pips({
           <button
             key={index}
             type="button"
-            aria-label={`${label} ${index + 1} sur ${max} : ${spent ? "dépensé, cliquer pour rendre" : "disponible, cliquer pour dépenser"}`}
+            aria-label={t("{0} {1} sur {2} : {3}", [
+              label,
+              index + 1,
+              max,
+              spent ? t("dépensé, cliquer pour rendre") : t("disponible, cliquer pour dépenser"),
+            ])}
             onClick={spent ? onRestore : onSpend}
             className={cx(
               "h-4 w-4 rounded border transition-colors",

@@ -14,6 +14,7 @@ import { avatarWorkshop } from "../workshop/avatar.tsx";
 import { cprWorkshop } from "../workshop/cpr.tsx";
 import { dnd5eWorkshop } from "../workshop/dnd5e.tsx";
 import type { WebSystem, WorkshopSystem } from "./types.ts";
+import { t } from "../translate.ts";
 
 export type {
   CreationModule,
@@ -35,7 +36,7 @@ export const SYSTEMS: readonly WebSystem[] = [
   },
   {
     id: "cpr",
-    name: "Cyberpunk RED",
+    name: t("Cyberpunk RED"),
     loadSheet: loadCprSheet,
     Sheet: CprSheet,
     workshop: cprWorkshop,
@@ -43,7 +44,7 @@ export const SYSTEMS: readonly WebSystem[] = [
   },
   {
     id: "avatar",
-    name: "Avatar Legends",
+    name: t("Avatar Legends"),
     loadSheet: loadAvatarSheet,
     Sheet: AvatarSheet,
     workshop: avatarWorkshop,
@@ -71,7 +72,7 @@ export function systemName(id: string): string {
 /** Le système à workshop désigné par l'adresse (`:systemId`), ou une erreur 404. */
 export function systemFromParams(params: { systemId?: string }): WorkshopSystem {
   const system = findSystem(params.systemId ?? "");
-  if (!system?.workshop) throw new Response("Système inconnu", { status: 404 });
+  if (!system?.workshop) throw new Response(t("Système inconnu"), { status: 404 });
   return system as WorkshopSystem;
 }
 

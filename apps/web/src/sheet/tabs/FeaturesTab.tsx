@@ -9,6 +9,7 @@ import {
 import { SectionTitle } from "../../ui.tsx";
 import { useSheet } from "../context.ts";
 import { entryName } from "../labels.ts";
+import { t } from "../../translate.ts";
 
 /** Maîtrises d'armures, d'armes et d'outils, langues et autres octrois. */
 export function ProficiencySummary() {
@@ -31,9 +32,9 @@ export function ProficiencySummary() {
       return CATEGORY_NAMES[value] ?? humanize(value);
     });
   const proficiencies = [
-    { label: "Armures", values: named("item", sheet.proficiencies.armor) },
-    { label: "Armes", values: named("item", sheet.proficiencies.weapons) },
-    { label: "Outils", values: named("item", sheet.proficiencies.tools) },
+    { label: t("Armures"), values: named("item", sheet.proficiencies.armor) },
+    { label: t("Armes"), values: named("item", sheet.proficiencies.weapons) },
+    { label: t("Outils"), values: named("item", sheet.proficiencies.tools) },
     ...[...grants].map(([kind, values]) => ({
       label: GRANT_KINDS[kind] ?? humanize(kind),
       values,
@@ -42,9 +43,9 @@ export function ProficiencySummary() {
 
   return (
     <>
-      <SectionTitle>Maîtrises et langues</SectionTitle>
+      <SectionTitle>{t("Maîtrises et langues")}</SectionTitle>
       {proficiencies.length === 0 && (
-        <p className="text-sm text-neutral-500">Aucune pour l'instant.</p>
+        <p className="text-sm text-neutral-500">{t("Aucune pour l'instant.")}</p>
       )}
       <dl className="text-sm">
         {proficiencies.map((group) => (
@@ -66,10 +67,10 @@ export function FeaturesTab() {
     <div>
       <ProficiencySummary />
 
-      <SectionTitle>Capacités et traits</SectionTitle>
+      <SectionTitle>{t("Capacités et traits")}</SectionTitle>
       {sheet.features.length === 0 && (
         <p className="text-sm text-neutral-500">
-          Les capacités apparaîtront ici une fois la race et la classe choisies.
+          {t("Les capacités apparaîtront ici une fois la race et la classe choisies.")}
         </p>
       )}
       <ul className="text-sm">

@@ -8,6 +8,7 @@ import { localize } from "../i18n.ts";
 import { Card, cx, Select } from "../ui.tsx";
 import { findWorkshopSystem, systemFromParams, WORKSHOP_SYSTEMS } from "../systems/index.ts";
 import { authorLabel, VISIBILITY_NAMES } from "./labels.ts";
+import { t } from "../translate.ts";
 
 /** Clé du navigateur qui retient le dernier système ouvert dans le workshop. */
 const LAST_SYSTEM_KEY = "polymorphe.workshop.system";
@@ -36,10 +37,10 @@ export function workshopLoader({ params }: { params: { systemId?: string } }) {
 }
 
 const SCOPES = [
-  { value: "community", label: "Communauté" },
-  { value: "mine", label: "Mes créations" },
-  { value: "archived", label: "Archives" },
-  { value: "all", label: "Tout, contenu officiel compris" },
+  { value: "community", label: t("Communauté") },
+  { value: "mine", label: t("Mes créations") },
+  { value: "archived", label: t("Archives") },
+  { value: "all", label: t("Tout, contenu officiel compris") },
 ] as const;
 
 export function WorkshopPage() {
@@ -84,10 +85,12 @@ export function WorkshopPage() {
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">
-            Workshop <span className="font-normal text-neutral-500">· {system.name}</span>
+            {t("Workshop")} <span className="font-normal text-neutral-500">· {system.name}</span>
           </h1>
           <p className="text-sm text-neutral-500">
-            Le contenu créé par les joueurs, utilisable dans toutes les fiches une fois publié.
+            {t(
+              "Le contenu créé par les joueurs, utilisable dans toutes les fiches une fois publié.",
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -95,7 +98,7 @@ export function WorkshopPage() {
             to={`/workshop/${system.id}/import`}
             className="rounded-md border border-neutral-300 bg-white px-3 py-1 text-sm hover:bg-neutral-100"
           >
-            Importer un pack
+            {t("Importer un pack")}
           </Link>
           {workshop.types.map(({ type, createLabel: label }) => (
             <Link
@@ -110,7 +113,10 @@ export function WorkshopPage() {
       </header>
 
       {WORKSHOP_SYSTEMS.length > 1 && (
-        <nav aria-label="Système de jeu" className="mb-3 flex gap-1 border-b border-neutral-200">
+        <nav
+          aria-label={t("Système de jeu")}
+          className="mb-3 flex gap-1 border-b border-neutral-200"
+        >
           {WORKSHOP_SYSTEMS.map((candidate) => (
             <Link
               key={candidate.id}
@@ -148,16 +154,16 @@ export function WorkshopPage() {
           ))}
         </div>
         <Select
-          aria-label="Type de contenu"
-          placeholder="Tous les types"
+          aria-label={t("Type de contenu")}
+          placeholder={t("Tous les types")}
           value={type}
           onChange={(value) => setParam("type", value)}
           options={workshop.types.map(({ type, plural }) => ({ value: type, label: plural }))}
         />
         <input
           type="search"
-          aria-label="Rechercher dans le workshop"
-          placeholder="Rechercher par nom ou mot-clé"
+          aria-label={t("Rechercher dans le workshop")}
+          placeholder={t("Rechercher par nom ou mot-clé")}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -168,17 +174,19 @@ export function WorkshopPage() {
       </div>
 
       {failed && (
-        <p className="text-sm text-red-700">Le workshop ne répond pas. Réessayez plus tard.</p>
+        <p className="text-sm text-red-700">
+          {t("Le workshop ne répond pas. Réessayez plus tard.")}
+        </p>
       )}
       {result && result.entries.length === 0 && (
         <Card className="text-center text-sm text-neutral-500">
           {scope === "mine"
-            ? "Vous n'avez encore rien créé."
+            ? t("Vous n'avez encore rien créé.")
             : scope === "archived"
-              ? "Aucune de vos créations n'est archivée."
+              ? t("Aucune de vos créations n'est archivée.")
               : query.trim()
-                ? "Rien ne correspond à cette recherche."
-                : "Personne n'a encore rien publié. Soyez le premier !"}
+                ? t("Rien ne correspond à cette recherche.")
+                : t("Personne n'a encore rien publié. Soyez le premier !")}
         </Card>
       )}
       {result && result.entries.length > 0 && (
@@ -214,7 +222,7 @@ export function WorkshopPage() {
           </ul>
           {result.total > result.entries.length && (
             <p className="px-3 py-2 text-xs text-neutral-500">
-              {result.total} résultats : précisez la recherche pour voir les autres.
+              {result.total} {t("résultats : précisez la recherche pour voir les autres.")}
             </p>
           )}
         </Card>

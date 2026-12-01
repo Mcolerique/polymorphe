@@ -10,6 +10,7 @@ import { isValidFormula } from "@polymorphe/core";
 import { ABILITIES, type EntryOf, type Effect } from "@polymorphe/dnd5e";
 import { ABILITY_NAMES, localize } from "../i18n.ts";
 import { Button, Card, Select } from "../ui.tsx";
+import { t } from "../translate.ts";
 
 type ItemEntry = EntryOf<"item">;
 
@@ -18,21 +19,21 @@ export const POUNDS_TO_KG = 0.5;
 
 /** Cibles proposées pour le bonus d'un objet maison. */
 const BONUS_TARGETS = [
-  { value: "ac", label: "Classe d'armure" },
-  { value: "attack", label: "Attaque des armes" },
-  { value: "damage", label: "Dégâts des armes" },
-  { value: "spell-dc", label: "DD des sorts" },
-  { value: "spell-attack", label: "Attaque des sorts" },
-  { value: "initiative", label: "Initiative" },
-  { value: "speed", label: "Vitesse (en pieds)" },
+  { value: "ac", label: t("Classe d'armure") },
+  { value: "attack", label: t("Attaque des armes") },
+  { value: "damage", label: t("Dégâts des armes") },
+  { value: "spell-dc", label: t("DD des sorts") },
+  { value: "spell-attack", label: t("Attaque des sorts") },
+  { value: "initiative", label: t("Initiative") },
+  { value: "speed", label: t("Vitesse (en pieds)") },
   ...ABILITIES.map((ability) => ({
     value: `save:${ability}`,
-    label: `Sauvegarde de ${ABILITY_NAMES[ability]}`,
+    label: t("Sauvegarde de {0}", [ABILITY_NAMES[ability]]),
   })),
-  { value: "saves", label: "Toutes les sauvegardes" },
+  { value: "saves", label: t("Toutes les sauvegardes") },
   ...ABILITIES.map((ability) => ({
     value: `ability:${ability}`,
-    label: `Score de ${ABILITY_NAMES[ability]}`,
+    label: t("Score de {0}", [ABILITY_NAMES[ability]]),
   })),
 ];
 
@@ -102,15 +103,15 @@ export function HomebrewItemForm({
 
   const submit = () => {
     const name = draft.name.trim();
-    if (!name) return setError("Donnez un nom à l'objet.");
+    if (!name) return setError(t("Donnez un nom à l'objet."));
     const weight = parseKg(draft.weightKg);
-    if (weight === undefined) return setError("Le poids doit être un nombre positif, en kg.");
+    if (weight === undefined) return setError(t("Le poids doit être un nombre positif, en kg."));
     const capacity = draft.capacityKg.trim() ? parseKg(draft.capacityKg) : undefined;
     if (draft.capacityKg.trim() && capacity === undefined) {
-      return setError("La capacité doit être un nombre positif, en kg.");
+      return setError(t("La capacité doit être un nombre positif, en kg."));
     }
     if (draft.bonusTarget && !isValidFormula(draft.bonusValue)) {
-      return setError("Le bonus doit être un nombre ou une formule, par exemple 1 ou mod.cha.");
+      return setError(t("Le bonus doit être un nombre ou une formule, par exemple 1 ou mod.cha."));
     }
 
     const targets =
@@ -156,41 +157,41 @@ export function HomebrewItemForm({
   const field = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
   return (
     <Card className="mt-2 border-neutral-400 text-sm">
-      <p className="mb-2 font-semibold">{entry ? "Modifier l'objet" : "Créer un objet"}</p>
+      <p className="mb-2 font-semibold">{entry ? t("Modifier l'objet") : t("Créer un objet")}</p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
         <input
           className={field}
-          aria-label="Nom de l'objet"
-          placeholder="Nom : Médaillon de la sœur"
+          aria-label={t("Nom de l'objet")}
+          placeholder={t("Nom : Médaillon de la sœur")}
           value={draft.name}
           onChange={(event) => set("name", event.target.value)}
         />
         <label className="flex items-center gap-1">
-          Poids
+          {t("Poids")}
           <input
             className={`${field} w-20 text-right`}
-            aria-label="Poids en kilogrammes"
+            aria-label={t("Poids en kilogrammes")}
             inputMode="decimal"
             value={draft.weightKg}
             onChange={(event) => set("weightKg", event.target.value)}
           />
-          kg
+          {t("kg")}
         </label>
       </div>
       <textarea
         className={`${field} mt-2 w-full`}
         rows={3}
-        aria-label="Description de l'objet"
-        placeholder="Ce que fait l'objet, d'où il vient"
+        aria-label={t("Description de l'objet")}
+        placeholder={t("Ce que fait l'objet, d'où il vient")}
         value={draft.description}
         onChange={(event) => set("description", event.target.value)}
       />
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span>Bonus quand équipé</span>
+        <span>{t("Bonus quand équipé")}</span>
         <Select
-          aria-label="Cible du bonus"
-          placeholder="Aucun"
+          aria-label={t("Cible du bonus")}
+          placeholder={t("Aucun")}
           value={draft.bonusTarget}
           onChange={(value) => set("bonusTarget", value)}
           options={BONUS_TARGETS}
@@ -198,7 +199,7 @@ export function HomebrewItemForm({
         {draft.bonusTarget && (
           <input
             className={`${field} w-24`}
-            aria-label="Valeur du bonus"
+            aria-label={t("Valeur du bonus")}
             value={draft.bonusValue}
             onChange={(event) => set("bonusValue", event.target.value)}
           />
@@ -209,7 +210,7 @@ export function HomebrewItemForm({
             checked={draft.requiresAttunement}
             onChange={(event) => set("requiresAttunement", event.target.checked)}
           />
-          Demande une harmonisation
+          {t("Demande une harmonisation")}
         </label>
       </div>
 
@@ -220,21 +221,21 @@ export function HomebrewItemForm({
             checked={draft.container}
             onChange={(event) => set("container", event.target.checked)}
           />
-          Peut contenir d'autres objets
+          {t("Peut contenir d'autres objets")}
         </label>
         {draft.container && (
           <>
             <label className="flex items-center gap-1">
-              Capacité
+              {t("Capacité")}
               <input
                 className={`${field} w-20 text-right`}
-                aria-label="Capacité en kilogrammes"
+                aria-label={t("Capacité en kilogrammes")}
                 inputMode="decimal"
                 placeholder="—"
                 value={draft.capacityKg}
                 onChange={(event) => set("capacityKg", event.target.value)}
               />
-              kg
+              {t("kg")}
             </label>
             <label className="flex items-center gap-1">
               <input
@@ -242,7 +243,7 @@ export function HomebrewItemForm({
                 checked={draft.weightlessContents}
                 onChange={(event) => set("weightlessContents", event.target.checked)}
               />
-              Le contenu ne pèse rien
+              {t("Le contenu ne pèse rien")}
             </label>
             <label className="flex items-center gap-1">
               <input
@@ -250,7 +251,7 @@ export function HomebrewItemForm({
                 checked={draft.external}
                 onChange={(event) => set("external", event.target.checked)}
               />
-              Pas porté par le personnage (monture, chariot…)
+              {t("Pas porté par le personnage (monture, chariot…)")}
             </label>
           </>
         )}
@@ -259,10 +260,10 @@ export function HomebrewItemForm({
       {error && <p className="mt-2 text-xs text-red-700">{error}</p>}
       <div className="mt-3 flex gap-2">
         <Button variant="primary" onClick={submit}>
-          {entry ? "Enregistrer" : "Créer et ajouter"}
+          {entry ? t("Enregistrer") : t("Créer et ajouter")}
         </Button>
         <Button variant="ghost" onClick={onCancel}>
-          Fermer sans enregistrer
+          {t("Fermer sans enregistrer")}
         </Button>
       </div>
     </Card>

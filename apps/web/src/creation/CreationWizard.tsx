@@ -10,6 +10,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useUndoShortcuts } from "../sheet/common.tsx";
 import { Button, Card, cx } from "../ui.tsx";
+import { t } from "../translate.ts";
 
 export type WizardStep = {
   id: string;
@@ -76,27 +77,28 @@ export function CreationWizard({
           to="/"
           className="text-sm text-neutral-500 hover:text-neutral-900"
           onClick={(event) => {
-            if (!window.confirm("Quitter la création ? Le personnage ne sera pas créé.")) {
+            if (!window.confirm(t("Quitter la création ? Le personnage ne sera pas créé."))) {
               event.preventDefault();
             }
           }}
         >
-          ← Personnages
+          {t("← Personnages")}
         </Link>
         <h1 className="flex-1 text-xl font-bold">
-          Nouveau personnage <span className="font-normal text-neutral-500">· {systemName}</span>
+          {t("Nouveau personnage")}{" "}
+          <span className="font-normal text-neutral-500">· {systemName}</span>
         </h1>
-        <Button onClick={undo} disabled={!canUndo} title="Annuler (Ctrl+Z)">
-          Annuler
+        <Button onClick={undo} disabled={!canUndo} title={t("Annuler (Ctrl+Z)")}>
+          {t("Annuler")}
         </Button>
-        <Button onClick={redo} disabled={!canRedo} title="Rétablir (Ctrl+Maj+Z)">
-          Rétablir
+        <Button onClick={redo} disabled={!canRedo} title={t("Rétablir (Ctrl+Maj+Z)")}>
+          {t("Rétablir")}
         </Button>
       </header>
 
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[14rem_1fr]">
         {/* La liste des étapes reste visible quand l'étape en cours est longue. */}
-        <nav aria-label="Étapes de la création" className="md:sticky md:top-4">
+        <nav aria-label={t("Étapes de la création")} className="md:sticky md:top-4">
           <ol className="flex flex-wrap gap-1 md:flex-col">
             {steps.map((candidate, position) => (
               <li key={candidate.id}>
@@ -116,7 +118,7 @@ export function CreationWizard({
                   {candidate.notes && candidate.notes.length > 0 && position !== index && (
                     <span
                       className="h-2 w-2 rounded-full bg-amber-500"
-                      title="Des éléments restent à compléter"
+                      title={t("Des éléments restent à compléter")}
                     />
                   )}
                 </button>
@@ -139,20 +141,22 @@ export function CreationWizard({
           )}
           <div className="mt-6 flex items-center justify-between gap-2">
             <Button onClick={() => go(index - 1)} disabled={index === 0}>
-              Précédent
+              {t("Précédent")}
             </Button>
             {last ? (
               <div className="flex items-center gap-3">
                 {state === "failed" && (
-                  <span className="text-sm text-red-700">La création a échoué. Réessayez.</span>
+                  <span className="text-sm text-red-700">
+                    {t("La création a échoué. Réessayez.")}
+                  </span>
                 )}
                 <Button variant="primary" onClick={finish} disabled={state === "busy"}>
-                  {state === "busy" ? "Création…" : "Créer le personnage"}
+                  {state === "busy" ? t("Création…") : t("Créer le personnage")}
                 </Button>
               </div>
             ) : (
               <Button variant="primary" onClick={() => go(index + 1)}>
-                Suivant : {steps[index + 1]?.title}
+                {t("Suivant :")} {steps[index + 1]?.title}
               </Button>
             )}
           </div>

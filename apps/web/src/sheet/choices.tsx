@@ -18,6 +18,7 @@ import { LANGUAGE_NAMES, localize, optionLabel } from "../i18n.ts";
 import { CommitInput, cx, Select } from "../ui.tsx";
 import { useSheet } from "./context.ts";
 import { entryName, sourceLabel } from "./labels.ts";
+import { t } from "../translate.ts";
 
 /**
  * Précise sur quoi porte un choix quand son nom ne le dit pas : une même
@@ -30,14 +31,14 @@ function choiceHint(offered: OfferedChoice): string {
   const [effect] = choice.effects;
   if (effect?.type === "grant" && effect.kind === "language") return "langues";
   if (choice.group && choice.options?.every((option) => !option.includes(":"))) {
-    return "caractéristiques";
+    return t("caractéristiques");
   }
   const families = new Set((choice.options ?? []).map((option) => option.split(":")[0]));
   if (families.size !== 1) return "";
   if (families.has("skill")) {
-    return effect?.type === "proficiency" && effect.level === "expertise" ? "" : "compétences";
+    return effect?.type === "proficiency" && effect.level === "expertise" ? "" : t("compétences");
   }
-  if (families.has("tool")) return "outils ou instruments";
+  if (families.has("tool")) return t("outils ou instruments");
   return "";
 }
 
@@ -72,7 +73,7 @@ function useOptions(offered: OfferedChoice): { value: string; label: string }[] 
         const unmet = !meetsPrerequisites(prerequisites, scores);
         return {
           value: entryAnswer(entry),
-          label: `${localize(entry.name)}${unmet ? " (prérequis non remplis)" : ""}`,
+          label: `${localize(entry.name)}${unmet ? t(" (prérequis non remplis)") : ""}`,
         };
       });
   }
@@ -140,7 +141,7 @@ export function ChoiceEditor({
           )}
           {values.length < choice.count && (
             <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">
-              {choice.count - values.length} à choisir
+              {choice.count - values.length} {t("à choisir")}
             </span>
           )}
         </p>
@@ -158,8 +159,8 @@ export function ChoiceEditor({
             return (
               <CommitInput
                 key={slot}
-                aria-label={`Réponse ${slot + 1}`}
-                placeholder="Saisie libre"
+                aria-label={t("Réponse {0}", [slot + 1])}
+                placeholder={t("Saisie libre")}
                 value={current}
                 onCommit={(value) => setSlot(slot, value.trim())}
               />
@@ -173,8 +174,8 @@ export function ChoiceEditor({
           return (
             <Select
               key={slot}
-              aria-label={`Réponse ${slot + 1}`}
-              placeholder="À choisir"
+              aria-label={t("Réponse {0}", [slot + 1])}
+              placeholder={t("À choisir")}
               value={current}
               onChange={(value) => setSlot(slot, value)}
               options={available}
@@ -188,7 +189,9 @@ export function ChoiceEditor({
         </p>
       ))}
       {choice.entryType && options.length === 0 && (
-        <p className="mt-1 text-xs text-neutral-500">Aucun don n'est disponible dans le contenu.</p>
+        <p className="mt-1 text-xs text-neutral-500">
+          {t("Aucun don n'est disponible dans le contenu.")}
+        </p>
       )}
     </div>
   );
@@ -197,8 +200,8 @@ export function ChoiceEditor({
 /** Libellé d'une alternative dans un groupe. */
 function alternativeLabel(offered: OfferedChoice): string {
   if (offered.choice.name) return localize(offered.choice.name);
-  if (offered.choice.entryType === "feat") return "Prendre un don";
-  if (offered.choice.group) return "Améliorer les caractéristiques";
+  if (offered.choice.entryType === "feat") return t("Prendre un don");
+  if (offered.choice.group) return t("Améliorer les caractéristiques");
   return offered.key;
 }
 
@@ -227,7 +230,7 @@ function ChoiceGroup({
         {sourceLabel(find, first.source)}
         {!complete && (
           <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">
-            à choisir
+            {t("à choisir")}
           </span>
         )}
       </p>

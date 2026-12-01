@@ -8,6 +8,7 @@ import { Card, cx, SectionTitle, Select } from "../ui.tsx";
 import { useAvatarSheet } from "./context.ts";
 import { APPROACH_NAMES, BASIC_MOVE_NAMES, CONDITION_NAMES, STAT_NAMES } from "./labels.ts";
 import { Value } from "./Value.tsx";
+import { t } from "../translate.ts";
 
 /** Une valeur signée : +2, 0, −1. */
 const signed = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : "0");
@@ -22,17 +23,17 @@ function Build() {
   return (
     <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
       <label className="flex items-center gap-2">
-        Livret
+        {t("Livret")}
         <Select
-          aria-label="Livret"
-          placeholder={playbooks.length === 0 ? "Aucun livret dans le workshop" : "Choisir…"}
+          aria-label={t("Livret")}
+          placeholder={playbooks.length === 0 ? t("Aucun livret dans le workshop") : t("Choisir…")}
           value={character.playbook?.id ?? ""}
           onChange={(id) => {
             const entry = entries.find((candidate) => candidate.id === id);
             if (
               character.playbook &&
               character.moves.some((move) => move.playbook.id === character.playbook?.id) &&
-              !window.confirm("Changer de livret retire les manœuvres de l'ancien. Continuer ?")
+              !window.confirm(t("Changer de livret retire les manœuvres de l'ancien. Continuer ?"))
             ) {
               return;
             }
@@ -45,10 +46,10 @@ function Build() {
         />
       </label>
       <label className="flex items-center gap-2">
-        +1 de création
+        {t("+1 de création")}
         <Select
-          aria-label="Caractéristique augmentée à la création"
-          placeholder="Choisir…"
+          aria-label={t("Caractéristique augmentée à la création")}
+          placeholder={t("Choisir…")}
           value={character.statBoost ?? ""}
           onChange={(stat) =>
             dispatch({ type: "setStatBoost", stat: (stat || null) as Stat | null })
@@ -64,7 +65,7 @@ export function Stats() {
   const { sheet } = useAvatarSheet();
   return (
     <Card>
-      <SectionTitle>Caractéristiques</SectionTitle>
+      <SectionTitle>{t("Caractéristiques")}</SectionTitle>
       <Build />
       <div className="grid grid-cols-4 gap-2">
         {STATS.map((stat) => (
@@ -83,7 +84,7 @@ export function Stats() {
         ))}
       </div>
 
-      <SectionTitle>Manœuvres de base</SectionTitle>
+      <SectionTitle>{t("Manœuvres de base")}</SectionTitle>
       <ul className="text-sm">
         {sheet.basicMoves.map((line) => (
           <li
@@ -100,7 +101,7 @@ export function Stats() {
               )}
             </span>
             <span className="w-28 text-right text-xs text-neutral-500">
-              {line.stat ? STAT_NAMES[line.stat] : "principe"}
+              {line.stat ? STAT_NAMES[line.stat] : t("principe")}
             </span>
             <span
               className={cx(
@@ -118,17 +119,18 @@ export function Stats() {
         ))}
       </ul>
       <p className="mt-1 text-xs text-neutral-500">
-        Les manœuvres d'équilibre se jouent avec la valeur d'un principe ; le nombre indique alors
-        le malus des états.
+        {t(
+          "Les manœuvres d'équilibre se jouent avec la valeur d'un principe ; le nombre indique alors le malus des états.",
+        )}
       </p>
 
-      <SectionTitle>Approches de combat</SectionTitle>
+      <SectionTitle>{t("Approches de combat")}</SectionTitle>
       <ul className="text-sm">
         {sheet.approaches.map(({ approach, stats, bonus }) => (
           <li key={approach} className="flex items-center gap-2 py-0.5">
             <span className="flex-1">{APPROACH_NAMES[approach]}</span>
             <span className="text-xs text-neutral-500">
-              {stats.map((stat) => STAT_NAMES[stat]).join(" ou ")}
+              {stats.map((stat) => STAT_NAMES[stat]).join(t(" ou "))}
             </span>
             <span className="w-8 text-right font-semibold tabular-nums">{signed(bonus.total)}</span>
           </li>
