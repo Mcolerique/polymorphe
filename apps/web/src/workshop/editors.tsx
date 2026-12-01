@@ -26,13 +26,13 @@ export function frenchText(text: string): LocalizedText {
   return { en: text, fr: text };
 }
 
-export const field = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
+export const field = "rounded-field border border-line-strong px-2 py-1 text-sm";
 
 /** Un champ libellé, sur une ligne de formulaire. */
 export function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="w-40 shrink-0 text-neutral-600">{label}</span>
+      <span className="w-40 shrink-0 text-ink-soft">{label}</span>
       {children}
     </label>
   );
@@ -254,7 +254,7 @@ export function ItemEditor({ data, onChange }: { data: ItemData; onChange(data: 
               onChange={(type) => set({ damage: { dice: data.damage?.dice ?? "1d6", type } })}
               options={Object.entries(DAMAGE_TYPES).map(([value, label]) => ({ value, label }))}
             />
-            <span className="text-neutral-600">{t("à deux mains")}</span>
+            <span className="text-ink-soft">{t("à deux mains")}</span>
             <input
               aria-label={t("Dés à deux mains")}
               className={`${field} w-20`}
@@ -277,7 +277,7 @@ export function ItemEditor({ data, onChange }: { data: ItemData; onChange(data: 
                 })
               }
             />
-            <span className="text-neutral-600">{t("longue")}</span>
+            <span className="text-ink-soft">{t("longue")}</span>
             <NumberField
               label={t("Portée longue en mètres")}
               step={1.5}
@@ -345,7 +345,7 @@ export function ItemEditor({ data, onChange }: { data: ItemData; onChange(data: 
               value={data.ac}
               onChange={(ac) => set({ ac: ac ?? 10 })}
             />
-            <span className="text-neutral-600">{t("Dextérité")}</span>
+            <span className="text-ink-soft">{t("Dextérité")}</span>
             <Select
               aria-label={t("Bonus de Dextérité")}
               value={data.dexCap === undefined ? "" : String(data.dexCap)}
@@ -358,7 +358,7 @@ export function ItemEditor({ data, onChange }: { data: ItemData; onChange(data: 
             />
           </Row>
           <Row label={t("Contraintes")}>
-            <span className="text-neutral-600">{t("Force minimale")}</span>
+            <span className="text-ink-soft">{t("Force minimale")}</span>
             <NumberField
               label={t("Force minimale")}
               value={data.strMinimum}
@@ -404,7 +404,7 @@ export function ItemEditor({ data, onChange }: { data: ItemData; onChange(data: 
         </label>
         {data.container && (
           <>
-            <span className="text-neutral-600">{t("capacité (kg)")}</span>
+            <span className="text-ink-soft">{t("capacité (kg)")}</span>
             <NumberField
               label={t("Capacité en kilogrammes")}
               value={
@@ -448,7 +448,7 @@ export function ItemEditor({ data, onChange }: { data: ItemData; onChange(data: 
       </Row>
 
       <div>
-        <p className="mb-1 text-sm text-neutral-600">{t("Description")}</p>
+        <p className="mb-1 text-sm text-ink-soft">{t("Description")}</p>
         <TextArea
           label={t("Description de l'objet")}
           value={data.description}
@@ -456,7 +456,7 @@ export function ItemEditor({ data, onChange }: { data: ItemData; onChange(data: 
         />
       </div>
       <div>
-        <p className="mb-1 text-sm text-neutral-600">
+        <p className="mb-1 text-sm text-ink-soft">
           {t("Effets quand l'objet est équipé")}
           {data.requiresAttunement && t(" (pensez à la condition « Si harmonisé »)")}
         </p>
@@ -587,7 +587,7 @@ export function SpellEditor({
         </label>
       </Row>
       <div>
-        <p className="mb-1 text-sm text-neutral-600">{t("Classes qui peuvent l'apprendre")}</p>
+        <p className="mb-1 text-sm text-ink-soft">{t("Classes qui peuvent l'apprendre")}</p>
         <div className="flex flex-wrap gap-3 text-sm">
           {classes.map((option) => (
             <label key={option.value} className="flex items-center gap-1">
@@ -608,7 +608,7 @@ export function SpellEditor({
         </div>
       </div>
       <div>
-        <p className="mb-1 text-sm text-neutral-600">{t("Description")}</p>
+        <p className="mb-1 text-sm text-ink-soft">{t("Description")}</p>
         <TextArea
           label={t("Description du sort")}
           rows={6}
@@ -617,7 +617,7 @@ export function SpellEditor({
         />
       </div>
       <div>
-        <p className="mb-1 text-sm text-neutral-600">{t("Aux niveaux supérieurs")}</p>
+        <p className="mb-1 text-sm text-ink-soft">{t("Aux niveaux supérieurs")}</p>
         <TextArea
           label={t("Effet aux niveaux supérieurs")}
           rows={2}

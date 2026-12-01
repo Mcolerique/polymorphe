@@ -17,7 +17,7 @@ export function AccountPage() {
             {t("Connecté en tant que")} {user.name} ({user.email}).
           </p>
           {done && (
-            <p className="mt-2 text-green-700" role="status">
+            <p className="mt-2 text-good" role="status">
               {t("Mot de passe changé. Vos autres sessions ont été fermées.")}
             </p>
           )}

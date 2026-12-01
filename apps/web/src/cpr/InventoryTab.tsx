@@ -31,7 +31,7 @@ function ItemLine({ instance, onEdit }: { instance: ItemInstance; onEdit(entryId
     dispatch({ type: "updateItem", instanceId: instance.instanceId, changes });
   return (
     <>
-      <li className="flex flex-wrap items-center gap-2 border-t border-neutral-100 py-1 first:border-t-0">
+      <li className="flex flex-wrap items-center gap-2 border-t border-line py-1 first:border-t-0">
         <span className="min-w-0 flex-1">
           <span className="block">
             <button
@@ -41,24 +41,24 @@ function ItemLine({ instance, onEdit }: { instance: ItemInstance; onEdit(entryId
               className="text-left hover:underline"
               onClick={() => setOpen(!open)}
             >
-              <span aria-hidden className="mr-1 inline-block w-3 text-xs text-neutral-400">
+              <span aria-hidden className="mr-1 inline-block w-3 text-xs text-faint">
                 {open ? "▾" : "▸"}
               </span>
               {name}
             </button>
             {homebrew && (
-              <span className="ml-1 rounded bg-neutral-100 px-1 text-xs text-neutral-600">
+              <span className="ml-1 rounded bg-surface-2 px-1 text-xs text-ink-soft">
                 {t("maison")}
               </span>
             )}
             {instance.notes && !open && (
-              <span className="ml-1 text-xs text-neutral-400" title={instance.notes}>
+              <span className="ml-1 text-xs text-faint" title={instance.notes}>
                 ✎
               </span>
             )}
           </span>
           {entry && entry.type !== "cyberware" && (
-            <span className="block pl-4 text-xs text-neutral-500">
+            <span className="block pl-4 text-xs text-muted">
               {KIND_NAMES[entry.type]}
               {entry.type === "weapon" && ` · ${SKILL_NAMES[entry.data.skill]}`}
               {entry.type === "armor" && ` · ${ARMOR_LOCATIONS[entry.data.location]}`}
@@ -87,15 +87,13 @@ function ItemLine({ instance, onEdit }: { instance: ItemInstance; onEdit(entryId
         </Button>
       </li>
       {open && (
-        <li className="ml-4 bg-neutral-50 px-3 py-2">
+        <li className="ml-4 bg-surface-2 px-3 py-2">
           {entry ? (
             <CprEntryDetails entry={entry} />
           ) : (
-            <p className="text-sm text-neutral-500">{t("Cet objet n'est plus dans le contenu.")}</p>
+            <p className="text-sm text-muted">{t("Cet objet n'est plus dans le contenu.")}</p>
           )}
-          <p className="mt-3 text-xs font-medium text-neutral-500">
-            {t("Notes sur cet exemplaire")}
-          </p>
+          <p className="mt-3 text-xs font-medium text-muted">{t("Notes sur cet exemplaire")}</p>
           <CommitTextArea
             aria-label={t("Notes : {0}", [name])}
             rows={2}
@@ -133,7 +131,7 @@ export function InventoryTab() {
         {t("Possessions")}
       </SectionTitle>
       {character.inventory.length === 0 ? (
-        <p className="text-sm text-neutral-500">{t("Les poches sont vides.")}</p>
+        <p className="text-sm text-muted">{t("Les poches sont vides.")}</p>
       ) : (
         <ul className="text-sm">
           {character.inventory.map((instance) => (
@@ -149,7 +147,7 @@ export function InventoryTab() {
         value={character.inventoryNotes}
         onCommit={(value) => dispatch({ type: "setInventoryNotes", value })}
       />
-      <p className="mt-1 text-xs text-neutral-500">
+      <p className="mt-1 text-xs text-muted">
         {t(
           "En texte libre : ce qui ne change aucune valeur de la fiche n'a pas besoin d'une entrée du workshop.",
         )}

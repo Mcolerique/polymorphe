@@ -62,7 +62,7 @@ function Description({
 }) {
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <span className="text-neutral-600">{t("Description")}</span>
+      <span className="text-ink-soft">{t("Description")}</span>
       <TextArea label={t("Description")} value={value} onChange={onChange} />
     </div>
   );
@@ -79,7 +79,7 @@ export function FeatEditor({ data, onChange }: { data: FeatData; onChange(data: 
         onChange={(prerequisites) => set({ prerequisites })}
       />
       <p className="text-sm font-medium">{t("Capacités du don")}</p>
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-muted">
         {t(
           "Ce que le don change sur la fiche (caractéristique augmentée, maîtrise, ressource…). Un don purement descriptif peut n'en avoir aucun : sa description s'affiche sur la fiche.",
         )}
@@ -114,7 +114,7 @@ export function BackgroundEditor({
         items={items}
       />
       <p className="text-sm font-medium">{t("Capacités de l'historique")}</p>
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-muted">
         {t(
           "Les maîtrises se donnent par des effets (compétences imposées) ou par des choix (langues au choix) ; l'aptitude propre à l'historique n'a souvent qu'une description.",
         )}
@@ -138,13 +138,13 @@ export function featProblems(data: FeatData): string[] {
 /** Description, si elle existe. */
 function DescriptionText({ value }: { value: FeatData["description"] }) {
   if (!value) return null;
-  return <p className="mt-2 text-sm whitespace-pre-line text-neutral-700">{localize(value)}</p>;
+  return <p className="mt-2 text-sm whitespace-pre-line text-ink-soft">{localize(value)}</p>;
 }
 
 export function FeatDetails({ data }: { data: FeatData }) {
   return (
     <>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-ink-soft">
         {data.prerequisites.length > 0
           ? t("Prérequis : {0}", [prerequisitesText(data.prerequisites)])
           : t("Sans prérequis")}

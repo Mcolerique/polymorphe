@@ -40,7 +40,7 @@ export function ShortRest({ onClose }: { onClose(): void }) {
   if (state.pactSlotsUsed > 0) recharged.push(t("Emplacements de magie de pacte"));
 
   return (
-    <Card className="border-neutral-400">
+    <Card className="border-line-strong">
       <div className="flex items-start justify-between gap-3">
         <h2 className="font-semibold">{t("Repos court")}</h2>
         <Button variant="ghost" onClick={onClose} aria-label={t("Fermer le repos court")}>
@@ -50,10 +50,10 @@ export function ShortRest({ onClose }: { onClose(): void }) {
 
       <div className="grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
         <div>
-          <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+          <p className="text-xs font-semibold tracking-wide text-muted uppercase">
             {t("Dés de vie")}
           </p>
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-muted">
             {t("Chaque dé dépensé rend son résultat plus votre modificateur de Constitution (")}
             {signed(con)}
             {t("). Il vous manque")} {missing} {t("PV.")}
@@ -65,7 +65,7 @@ export function ShortRest({ onClose }: { onClose(): void }) {
                 <li key={die} className="flex items-center justify-between py-0.5">
                   <span>
                     {die}{" "}
-                    <span className="text-xs text-neutral-500">
+                    <span className="text-xs text-muted">
                       {remaining} {t("sur")} {total} {t("disponibles")}
                     </span>
                   </span>
@@ -77,12 +77,10 @@ export function ShortRest({ onClose }: { onClose(): void }) {
               );
             })}
             {Object.keys(sheet.hitDice).length === 0 && (
-              <li className="text-neutral-500">
-                {t("Ce personnage n'a pas encore de dés de vie.")}
-              </li>
+              <li className="text-muted">{t("Ce personnage n'a pas encore de dés de vie.")}</li>
             )}
           </ul>
-          <ul className="mt-1 text-xs text-neutral-600" aria-live="polite">
+          <ul className="mt-1 text-xs text-ink-soft" aria-live="polite">
             {rolls.map((roll, index) => (
               <li key={index}>{roll}</li>
             ))}
@@ -90,7 +88,7 @@ export function ShortRest({ onClose }: { onClose(): void }) {
         </div>
 
         <div>
-          <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+          <p className="text-xs font-semibold tracking-wide text-muted uppercase">
             {t("Rechargé à la fin du repos")}
           </p>
           {recharged.length > 0 ? (
@@ -100,7 +98,7 @@ export function ShortRest({ onClose }: { onClose(): void }) {
               ))}
             </ul>
           ) : (
-            <p className="mt-1 text-neutral-500">
+            <p className="mt-1 text-muted">
               {t("Rien à recharger : aucune ressource de repos court n'est entamée.")}
             </p>
           )}

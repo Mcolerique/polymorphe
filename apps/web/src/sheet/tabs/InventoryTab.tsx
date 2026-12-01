@@ -82,12 +82,12 @@ function ItemRow({
   return (
     <>
       <li
-        className="flex flex-wrap items-center gap-2 border-b border-neutral-100 py-1"
+        className="flex flex-wrap items-center gap-2 border-b border-line py-1"
         style={{ paddingLeft: `${depth * 1.25}rem` }}
       >
         {/* Le nom passe à la ligne plutôt que d'être tronqué quand la ligne est chargée. */}
         <span className="min-w-40 flex-1">
-          {depth > 0 && <span className="text-neutral-400">↳ </span>}
+          {depth > 0 && <span className="text-faint">↳ </span>}
           <button
             type="button"
             aria-expanded={open}
@@ -95,23 +95,23 @@ function ItemRow({
             className="text-left hover:underline"
             onClick={() => setOpen(!open)}
           >
-            <span aria-hidden className="mr-1 inline-block w-3 text-xs text-neutral-400">
+            <span aria-hidden className="mr-1 inline-block w-3 text-xs text-faint">
               {open ? "▾" : "▸"}
             </span>
             {name}
           </button>
           {instance.notes && !open && (
-            <span className="ml-1 text-xs text-neutral-400" title={instance.notes}>
+            <span className="ml-1 text-xs text-faint" title={instance.notes}>
               ✎
             </span>
           )}
           {homebrew && (
-            <span className="ml-1 rounded bg-neutral-100 px-1 text-xs text-neutral-600">
+            <span className="ml-1 rounded bg-surface-2 px-1 text-xs text-ink-soft">
               {t("maison")}
             </span>
           )}
           {load && (
-            <span className={cx("ml-2 text-xs", overloaded ? "text-red-700" : "text-neutral-500")}>
+            <span className={cx("ml-2 text-xs", overloaded ? "text-danger" : "text-muted")}>
               {t("contenu")} {kg(load.contents)}
               {load.capacity !== undefined && ` / ${kg(load.capacity)}`}
               {item?.container?.weightlessContents && t(" (sans poids)")}
@@ -178,17 +178,15 @@ function ItemRow({
       </li>
       {open && (
         <li
-          className="border-b border-neutral-100 bg-neutral-50 px-3 py-2"
+          className="border-b border-line bg-surface-2 px-3 py-2"
           style={{ marginLeft: `${depth * 1.25 + 1}rem` }}
         >
           {item ? (
             <ItemDetails data={item} />
           ) : (
-            <p className="text-sm text-neutral-500">{t("Cet objet n'est plus dans le contenu.")}</p>
+            <p className="text-sm text-muted">{t("Cet objet n'est plus dans le contenu.")}</p>
           )}
-          <p className="mt-3 text-xs font-medium text-neutral-500">
-            {t("Notes sur cet exemplaire")}
-          </p>
+          <p className="mt-3 text-xs font-medium text-muted">{t("Notes sur cet exemplaire")}</p>
           <CommitTextArea
             aria-label={t("Notes : {0}", [name])}
             rows={2}
@@ -303,7 +301,7 @@ export function InventoryTab({ startingOpen = false }: { startingOpen?: boolean 
         {t("Objets")}
       </SectionTitle>
       {character.inventory.length === 0 && (
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-muted">
           {t("Ajoutez vos objets avec la recherche ci-dessous, ou créez-en un.")}
         </p>
       )}
@@ -327,7 +325,7 @@ export function InventoryTab({ startingOpen = false }: { startingOpen?: boolean 
         value={character.inventoryNotes}
         onCommit={(value) => dispatch({ type: "setInventoryNotes", value })}
       />
-      <p className="mt-1 text-xs text-neutral-500">
+      <p className="mt-1 text-xs text-muted">
         {t(
           "En texte libre : ce qui ne change aucune valeur de la fiche n'a pas besoin d'une entrée du workshop.",
         )}

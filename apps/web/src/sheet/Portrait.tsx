@@ -100,9 +100,9 @@ export function Portrait({
           void load(event.dataTransfer.files[0]);
         }}
         className={cx(
-          "flex shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-neutral-100 font-semibold text-neutral-400",
-          dragging ? "border-neutral-900 ring-2 ring-neutral-900" : "border-neutral-300",
-          "hover:border-neutral-500",
+          "flex shrink-0 items-center justify-center overflow-hidden rounded-card border bg-surface-2 font-semibold text-faint",
+          dragging ? "border-accent ring-2 ring-accent" : "border-line-strong",
+          "hover:border-focus",
           frame,
         )}
       >
@@ -131,7 +131,7 @@ export function Portrait({
         <div className="flex flex-col items-start gap-1 text-sm">
           <button
             type="button"
-            className="underline hover:text-neutral-900"
+            className="underline hover:text-ink"
             onClick={() => input.current?.click()}
           >
             {value ? t("Changer l'image") : t("Choisir une image")}
@@ -139,18 +139,18 @@ export function Portrait({
           {value && (
             <button
               type="button"
-              className="text-neutral-500 underline hover:text-neutral-900"
+              className="text-muted underline hover:text-ink"
               onClick={() => onChange("")}
             >
               {t("Retirer")}
             </button>
           )}
-          <span className="text-xs text-neutral-500">{t("ou déposez-la sur le cadre")}</span>
+          <span className="text-xs text-muted">{t("ou déposez-la sur le cadre")}</span>
         </div>
       )}
-      {state === "busy" && <span className="text-xs text-neutral-500">{t("Chargement…")}</span>}
+      {state === "busy" && <span className="text-xs text-muted">{t("Chargement…")}</span>}
       {state === "failed" && (
-        <span className="text-xs text-red-700">{t("Image illisible ou trop lourde.")}</span>
+        <span className="text-xs text-danger">{t("Image illisible ou trop lourde.")}</span>
       )}
     </div>
   );

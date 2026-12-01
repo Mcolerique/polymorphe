@@ -218,7 +218,7 @@ export function StartingEquipmentForm({
   const { find } = useSheet();
   if (sources.length === 0) {
     return (
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-muted">
         {t("Ni la classe ni l'historique ne proposent d'équipement de départ.")}
       </p>
     );
@@ -243,8 +243,8 @@ export function StartingEquipmentForm({
             const key = choiceKey(source.key, index);
             const chosen = selection[key];
             return (
-              <fieldset key={index} className="mt-2 rounded-md border border-neutral-200 p-2">
-                <legend className="px-1 text-xs text-neutral-500">{t("Au choix")}</legend>
+              <fieldset key={index} className="mt-2 rounded-field border border-line p-2">
+                <legend className="px-1 text-xs text-muted">{t("Au choix")}</legend>
                 {choice.options.map((option, at) => (
                   <div key={at}>
                     <label className="flex items-start gap-2">
@@ -312,7 +312,7 @@ export function StartingEquipmentPanel({ initiallyOpen = false }: { initiallyOpe
     );
   }
   return (
-    <div className="mt-2 rounded-md border border-neutral-300 p-3">
+    <div className="mt-2 rounded-field border border-line-strong p-3">
       <p className="mb-2 flex flex-wrap gap-4 text-sm">
         {all.map((source) => (
           <label key={source.key} className="flex items-center gap-1">
@@ -333,7 +333,7 @@ export function StartingEquipmentPanel({ initiallyOpen = false }: { initiallyOpe
       </p>
       <StartingEquipmentForm sources={sources} selection={selection} onChange={setSelection} />
       {missing > 0 && (
-        <p className="mt-2 text-xs text-amber-800">
+        <p className="mt-2 text-xs text-warn">
           {missing > 1
             ? t("{0} choix restent sans réponse : ils ne seront pas ajoutés.", [missing])
             : t("1 choix reste sans réponse : il ne sera pas ajouté.")}

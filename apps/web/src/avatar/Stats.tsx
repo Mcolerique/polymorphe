@@ -71,14 +71,14 @@ export function Stats() {
         {STATS.map((stat) => (
           <div
             key={stat}
-            className="flex flex-col items-center rounded-lg border border-neutral-200 py-1"
+            className="flex flex-col items-center rounded-card border border-line py-1"
           >
-            <span className="text-xs font-semibold text-neutral-500">{STAT_NAMES[stat]}</span>
+            <span className="text-xs font-semibold text-muted">{STAT_NAMES[stat]}</span>
             <Value
               computed={sheet.stats[stat]}
               target={`stat:${stat}`}
               label={STAT_NAMES[stat]}
-              className="text-xl font-semibold"
+              className="font-numeric text-xl font-semibold"
             />
           </div>
         ))}
@@ -89,24 +89,24 @@ export function Stats() {
         {sheet.basicMoves.map((line) => (
           <li
             key={line.move}
-            className="flex items-center gap-2 border-t border-neutral-100 py-0.5 first:border-t-0"
+            className="flex items-center gap-2 border-t border-line py-0.5 first:border-t-0"
           >
             <span className="min-w-0 flex-1">
               {BASIC_MOVE_NAMES[line.move]}
               {line.penalizedBy.length > 0 && (
-                <span className="text-xs text-red-700">
+                <span className="text-xs text-danger">
                   {" "}
                   · {line.penalizedBy.map((condition) => CONDITION_NAMES[condition]).join(", ")}
                 </span>
               )}
             </span>
-            <span className="w-28 text-right text-xs text-neutral-500">
+            <span className="w-28 text-right text-xs text-muted">
               {line.stat ? STAT_NAMES[line.stat] : t("principe")}
             </span>
             <span
               className={cx(
                 "w-8 text-right font-semibold tabular-nums",
-                line.penalizedBy.length > 0 && "text-red-700",
+                line.penalizedBy.length > 0 && "text-danger",
               )}
             >
               {line.bonus
@@ -118,7 +118,7 @@ export function Stats() {
           </li>
         ))}
       </ul>
-      <p className="mt-1 text-xs text-neutral-500">
+      <p className="mt-1 text-xs text-muted">
         {t(
           "Les manœuvres d'équilibre se jouent avec la valeur d'un principe ; le nombre indique alors le malus des états.",
         )}
@@ -129,7 +129,7 @@ export function Stats() {
         {sheet.approaches.map(({ approach, stats, bonus }) => (
           <li key={approach} className="flex items-center gap-2 py-0.5">
             <span className="flex-1">{APPROACH_NAMES[approach]}</span>
-            <span className="text-xs text-neutral-500">
+            <span className="text-xs text-muted">
               {stats.map((stat) => STAT_NAMES[stat]).join(t(" ou "))}
             </span>
             <span className="w-8 text-right font-semibold tabular-nums">{signed(bonus.total)}</span>

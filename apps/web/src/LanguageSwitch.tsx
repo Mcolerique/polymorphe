@@ -17,7 +17,10 @@ export function LanguageSwitch({ className }: { className?: string }) {
     <div
       role="radiogroup"
       aria-label={t("Langue de l'interface")}
-      className={cx("flex overflow-hidden rounded-md border border-neutral-300 text-xs", className)}
+      className={cx(
+        "flex overflow-hidden rounded-control border border-line-strong text-xs",
+        className,
+      )}
     >
       {LANGUAGES.map((code) => (
         <button
@@ -30,7 +33,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
           onClick={() => setLanguage(code)}
           className={cx(
             "px-2 py-0.5",
-            code === language ? "bg-neutral-900 text-white" : "bg-white hover:bg-neutral-100",
+            code === language ? "bg-accent text-on-accent" : "bg-surface hover:bg-surface-2",
           )}
         >
           {NAMES[code].short}

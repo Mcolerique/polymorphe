@@ -54,7 +54,7 @@ export function Picker<Type extends CprContentEntry["type"]>({
 
   if (candidates.length === 0) {
     return (
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-muted">
         {t("Rien de disponible pour l'instant : ce contenu se crée dans le workshop.")}
       </p>
     );
@@ -67,18 +67,18 @@ export function Picker<Type extends CprContentEntry["type"]>({
         onChange={(event) => setQuery(event.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="w-full rounded-md border border-neutral-300 px-2 py-1 text-sm focus:border-neutral-500 focus:outline-none"
+        className="w-full rounded-field border border-line-strong px-2 py-1 text-sm focus:border-focus focus:outline-none"
       />
       {shown.length > 0 && (
-        <ul className="mt-1 max-h-64 overflow-y-auto rounded-md border border-neutral-200">
+        <ul className="mt-1 max-h-64 overflow-y-auto rounded-field border border-line">
           {shown.slice(0, MAX_RESULTS).map(({ entry }) => (
             <li
               key={entry.id}
-              className="flex items-center justify-between gap-2 border-b border-neutral-100 px-2 py-1 text-sm last:border-b-0"
+              className="flex items-center justify-between gap-2 border-b border-line px-2 py-1 text-sm last:border-b-0"
             >
               <span className="min-w-0">
                 <span className="block truncate">{localize(entry.name)}</span>
-                {detail && <span className="block text-xs text-neutral-500">{detail(entry)}</span>}
+                {detail && <span className="block text-xs text-muted">{detail(entry)}</span>}
               </span>
               <Button onClick={() => onPick(entry)}>{action}</Button>
             </li>
@@ -86,12 +86,10 @@ export function Picker<Type extends CprContentEntry["type"]>({
         </ul>
       )}
       {words.length > 0 && matches.length === 0 && (
-        <p className="mt-1 text-xs text-neutral-500">{t("Rien ne correspond.")}</p>
+        <p className="mt-1 text-xs text-muted">{t("Rien ne correspond.")}</p>
       )}
       {shown.length > MAX_RESULTS && (
-        <p className="mt-1 text-xs text-neutral-500">
-          {t("Précisez la recherche pour voir la suite.")}
-        </p>
+        <p className="mt-1 text-xs text-muted">{t("Précisez la recherche pour voir la suite.")}</p>
       )}
     </div>
   );

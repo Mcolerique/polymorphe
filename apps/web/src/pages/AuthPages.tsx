@@ -11,6 +11,7 @@ import {
 import { api } from "../api.ts";
 import { AccountForm, Field } from "./forms.tsx";
 import { LanguageSwitch } from "../LanguageSwitch.tsx";
+import { ThemeSwitch } from "../theme/ThemeSwitch.tsx";
 import { t } from "../translate.ts";
 
 /** Indication commune aux champs de mot de passe. */
@@ -101,9 +102,12 @@ export function InvitePage() {
   if (!valid) {
     return (
       <main className="mx-auto max-w-sm p-6 pt-16 text-center">
-        <LanguageSwitch className="fixed top-3 right-4" />
+        <div className="fixed top-3 right-4 flex gap-2">
+          <ThemeSwitch />
+          <LanguageSwitch />
+        </div>
         <h1 className="text-xl font-bold">{t("Invitation expirée")}</h1>
-        <p className="mt-2 text-sm text-neutral-600">
+        <p className="mt-2 text-sm text-ink-soft">
           {t(
             "Ce lien a déjà servi ou n'est plus valable. Demandez-en un nouveau à la personne qui vous l'a envoyé.",
           )}

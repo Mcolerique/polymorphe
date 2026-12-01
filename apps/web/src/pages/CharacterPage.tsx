@@ -5,6 +5,7 @@
 import { data, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { api } from "../api.ts";
 import { findSystem } from "../systems/index.ts";
+import { useSystemTheme } from "../theme/theme.ts";
 import { t } from "../translate.ts";
 
 export async function characterLoader({ params }: LoaderFunctionArgs) {
@@ -20,6 +21,8 @@ export async function characterLoader({ params }: LoaderFunctionArgs) {
 
 export function CharacterPage() {
   const { id, systemId, loaded } = useLoaderData<typeof characterLoader>();
+  // La fiche prend l'ambiance de son jeu.
+  useSystemTheme(systemId);
   // Le système est connu : le chargement aurait échoué sinon.
   const { Sheet } = findSystem(systemId)!;
   // La clé recrée la fiche quand on passe d'un personnage à un autre.

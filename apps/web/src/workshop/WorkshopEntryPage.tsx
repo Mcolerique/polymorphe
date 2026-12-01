@@ -48,7 +48,7 @@ export function WorkshopEntryPage() {
   return (
     <main className="mx-auto max-w-3xl p-6">
       <p className="mb-2 text-sm">
-        <Link to={base} className="text-neutral-500 hover:text-neutral-900">
+        <Link to={base} className="text-muted hover:text-ink">
           {t("← Workshop")}
         </Link>
       </p>
@@ -56,7 +56,7 @@ export function WorkshopEntryPage() {
         <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">{localize(entry.name)}</h1>
-            <p className="text-sm text-neutral-500">
+            <p className="text-sm text-muted">
               {workshop.typeNames[entry.type] ?? entry.type} ·{" "}
               {authorLabel(entry, workshop.officialLabel)} · {VISIBILITY_NAMES[entry.visibility]}
               {entry.archived && t(" · archivé")}
@@ -66,7 +66,7 @@ export function WorkshopEntryPage() {
                 {entry.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-600"
+                    className="rounded bg-surface-2 px-1.5 py-0.5 text-xs text-ink-soft"
                   >
                     {tag}
                   </span>
@@ -93,7 +93,7 @@ export function WorkshopEntryPage() {
 
         <workshop.Details entry={entry} />
 
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-neutral-200 pt-3">
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">
           {entry.mine && editable && (
             <Button variant="primary" onClick={() => navigate(`${entryPath}/edit`)}>
               {t("Modifier")}
@@ -135,7 +135,7 @@ export function WorkshopEntryPage() {
           )}
         </div>
         {entry.visibility === "published" && entry.mine && (
-          <p className="mt-2 text-xs text-neutral-500">
+          <p className="mt-2 text-xs text-muted">
             {t("Repasser en privé n'enlève rien aux fiches qui l'utilisent déjà.")}
           </p>
         )}

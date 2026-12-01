@@ -38,13 +38,13 @@ function Install({ entry, onDone }: { entry: CyberwareEntry; onDone(): void }) {
   const [parentId, setParentId] = useState(parents[0]?.instanceId ?? "");
 
   return (
-    <div className="mt-2 rounded-lg border border-neutral-200 p-2 text-sm">
+    <div className="mt-2 rounded-card border border-line p-2 text-sm">
       <p className="font-medium">{localize(entry.name)}</p>
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-muted">
         {CYBERWARE_CATEGORY_NAMES[entry.data.category]} {t("· perte d'Humanité")} {lossHint(entry)}
       </p>
       {entry.data.description && (
-        <p className="mt-1 text-xs whitespace-pre-line text-neutral-600">
+        <p className="mt-1 text-xs whitespace-pre-line text-ink-soft">
           {localize(entry.data.description)}
         </p>
       )}
@@ -98,7 +98,7 @@ function Install({ entry, onDone }: { entry: CyberwareEntry; onDone(): void }) {
         </Button>
       </div>
       {entry.data.requiresFoundation && parents.length === 0 && (
-        <p className="mt-1 text-xs text-amber-700">
+        <p className="mt-1 text-xs text-warn">
           {t("Cette option demande un implant de base de sa catégorie : posez-le d'abord.")}
         </p>
       )}
@@ -133,7 +133,7 @@ function Implant({
   const stored = character.cyberware.find((implant) => implant.instanceId === instanceId);
   return (
     <li className={depth > 0 ? "ml-5" : undefined}>
-      <div className="flex items-center gap-2 border-t border-neutral-100 py-1 text-sm">
+      <div className="flex items-center gap-2 border-t border-line py-1 text-sm">
         <button
           type="button"
           aria-expanded={open}
@@ -141,36 +141,34 @@ function Implant({
           className="shrink-0 text-left font-medium hover:underline"
           onClick={() => setOpen(!open)}
         >
-          <span aria-hidden className="mr-1 inline-block w-3 text-xs font-normal text-neutral-400">
+          <span aria-hidden className="mr-1 inline-block w-3 text-xs font-normal text-faint">
             {open ? "▾" : "▸"}
           </span>
           {localize(line.name)}
         </button>
         {stored?.notes && !open && (
-          <span className="shrink-0 text-xs text-neutral-400" title={stored.notes}>
+          <span className="shrink-0 text-xs text-faint" title={stored.notes}>
             ✎
           </span>
         )}
         {isHomebrewId(line.itemId) && (
-          <span className="shrink-0 rounded bg-neutral-100 px-1 text-xs text-neutral-600">
+          <span className="shrink-0 rounded bg-surface-2 px-1 text-xs text-ink-soft">
             {t("maison")}
           </span>
         )}
-        <span className="min-w-0 flex-1 truncate text-xs text-neutral-500">
+        <span className="min-w-0 flex-1 truncate text-xs text-muted">
           {CYBERWARE_CATEGORY_NAMES[line.category]}
         </span>
         {line.slots && (
           <span
-            className={cx("shrink-0 text-xs", crowded ? "text-red-700" : "text-neutral-500")}
+            className={cx("shrink-0 text-xs", crowded ? "text-danger" : "text-muted")}
             title={t("Emplacements d'options occupés")}
           >
             {line.slots.used}/{line.slots.max} {t("empl.")}
           </span>
         )}
-        {orphan && (
-          <span className="shrink-0 text-xs text-amber-700">{t("sans implant de base")}</span>
-        )}
-        <label className="flex shrink-0 items-center gap-1 text-xs text-neutral-500">
+        {orphan && <span className="shrink-0 text-xs text-warn">{t("sans implant de base")}</span>}
+        <label className="flex shrink-0 items-center gap-1 text-xs text-muted">
           {t("PH")}
           <CommitNumber
             aria-label={t("Humanité perdue pour {0}", [localize(line.name)])}
@@ -200,15 +198,13 @@ function Implant({
         </Button>
       </div>
       {open && (
-        <div className="ml-4 bg-neutral-50 px-3 py-2">
+        <div className="ml-4 bg-surface-2 px-3 py-2">
           {entry ? (
             <CprEntryDetails entry={entry} />
           ) : (
-            <p className="text-sm text-neutral-500">
-              {t("Cet implant n'est plus dans le contenu.")}
-            </p>
+            <p className="text-sm text-muted">{t("Cet implant n'est plus dans le contenu.")}</p>
           )}
-          <p className="mt-3 text-xs font-medium text-neutral-500">{t("Notes sur cet implant")}</p>
+          <p className="mt-3 text-xs font-medium text-muted">{t("Notes sur cet implant")}</p>
           <CommitTextArea
             aria-label={t("Notes : {0}", [localize(line.name)])}
             rows={2}
@@ -251,7 +247,7 @@ export function CyberwareTab() {
     <>
       <SectionTitle>{t("Implants posés")}</SectionTitle>
       {roots.length === 0 ? (
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-muted">
           {t("Aucun cyberimplant : de la chair, rien que de la chair.")}
         </p>
       ) : (
@@ -274,7 +270,7 @@ export function CyberwareTab() {
         />
       )}
       {limit.map((warning) => (
-        <p key={warning.detail} className="mt-1 text-xs text-amber-700">
+        <p key={warning.detail} className="mt-1 text-xs text-warn">
           {t("Plus de 7 implants en")}{" "}
           {CYBERWARE_CATEGORY_NAMES[warning.detail as keyof typeof CYBERWARE_CATEGORY_NAMES]}.
         </p>

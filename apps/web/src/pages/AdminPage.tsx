@@ -66,7 +66,7 @@ export function AdminPage() {
 
       <Card>
         <SectionTitle>{t("Inviter quelqu'un")}</SectionTitle>
-        <p className="mb-2 text-sm text-neutral-600">
+        <p className="mb-2 text-sm text-ink-soft">
           {t(
             "Le lien permet de créer un seul compte et reste valable 7 jours. Il n'est affiché qu'une fois : copiez-le et envoyez-le vous-même.",
           )}
@@ -77,15 +77,15 @@ export function AdminPage() {
             placeholder={t("Note : pour Camille")}
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            className="min-w-48 flex-1 rounded-md border border-neutral-300 px-2 py-1 text-sm"
+            className="min-w-48 flex-1 rounded-field border border-line-strong px-2 py-1 text-sm"
           />
           <Button variant="primary" onClick={create}>
             {t("Créer un lien d'invitation")}
           </Button>
         </div>
-        {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+        {error && <p className="mt-2 text-sm text-danger">{error}</p>}
         {link && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md bg-neutral-100 p-2 text-sm">
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-field bg-surface-2 p-2 text-sm">
             <code className="min-w-0 flex-1 break-all">{link}</code>
             <Button onClick={copy}>{copied ? t("Copié") : t("Copier")}</Button>
           </div>
@@ -93,17 +93,14 @@ export function AdminPage() {
 
         <SectionTitle>{t("Invitations")}</SectionTitle>
         {invites.length === 0 ? (
-          <p className="text-sm text-neutral-500">{t("Aucune invitation pour l'instant.")}</p>
+          <p className="text-sm text-muted">{t("Aucune invitation pour l'instant.")}</p>
         ) : (
           <ul className="text-sm">
             {invites.map((invite) => (
-              <li
-                key={invite.id}
-                className="flex items-center gap-2 border-b border-neutral-100 py-1"
-              >
+              <li key={invite.id} className="flex items-center gap-2 border-b border-line py-1">
                 <span className="flex-1">
                   {invite.note || t("Sans note")}{" "}
-                  <span className="text-xs text-neutral-500">· {inviteState(invite)}</span>
+                  <span className="text-xs text-muted">· {inviteState(invite)}</span>
                 </span>
                 {!invite.usedAt && (
                   <Button variant="ghost" onClick={() => revoke(invite.id)}>
@@ -120,11 +117,11 @@ export function AdminPage() {
         <SectionTitle>{t("Comptes")}</SectionTitle>
         <ul className="text-sm">
           {users.map((user) => (
-            <li key={user.id} className="flex items-center gap-2 border-b border-neutral-100 py-1">
+            <li key={user.id} className="flex items-center gap-2 border-b border-line py-1">
               <span className="flex-1">
-                {user.name} <span className="text-xs text-neutral-500">{user.email}</span>
+                {user.name} <span className="text-xs text-muted">{user.email}</span>
               </span>
-              <span className="text-xs text-neutral-500">
+              <span className="text-xs text-muted">
                 {user.role === "admin" ? t("Admin") : t("Joueur")} {t("· depuis le")}{" "}
                 {date(user.createdAt)}
               </span>

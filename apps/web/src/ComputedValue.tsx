@@ -47,7 +47,7 @@ export function ComputedValue({
         aria-expanded={open}
         aria-label={t("{0} : {1}. Voir le détail du calcul", [label, format(computed.total)])}
         className={cx(
-          "rounded px-1 tabular-nums hover:bg-neutral-200/70",
+          "rounded px-1 tabular-nums hover:bg-surface-2",
           computed.overridden && "underline decoration-dotted underline-offset-4",
           className,
         )}
@@ -63,13 +63,13 @@ export function ComputedValue({
             className="fixed inset-0 z-10 cursor-default"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute top-full right-0 z-20 mt-1 w-64 rounded-lg border border-neutral-300 bg-white p-3 text-left text-sm font-normal shadow-lg">
+          <div className="absolute top-full right-0 z-20 mt-1 w-64 rounded-card border border-line-strong bg-surface p-3 text-left text-sm font-normal shadow-lg">
             <p className="mb-1 font-semibold">
               {label} {format(computed.total)}
             </p>
             <ul>
               {computed.parts.map((part, index) => (
-                <li key={index} className="flex justify-between gap-2 text-neutral-600">
+                <li key={index} className="flex justify-between gap-2 text-ink-soft">
                   <span>{describe(part.source)}</span>
                   {/* La première ligne est la base du calcul, les suivantes s'y ajoutent. */}
                   <span className="tabular-nums">
@@ -77,13 +77,11 @@ export function ComputedValue({
                   </span>
                 </li>
               ))}
-              {computed.parts.length === 0 && (
-                <li className="text-neutral-500">{t("Aucun bonus")}</li>
-              )}
+              {computed.parts.length === 0 && <li className="text-muted">{t("Aucun bonus")}</li>}
             </ul>
             {onOverride && (
-              <div className="mt-2 flex items-center justify-between gap-2 border-t border-neutral-200 pt-2">
-                <span className="text-xs text-neutral-500">
+              <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2">
+                <span className="text-xs text-muted">
                   {computed.overridden ? t("Valeur forcée") : t("Forcer la valeur")}
                 </span>
                 <span className="flex items-center gap-1">

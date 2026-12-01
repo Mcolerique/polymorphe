@@ -22,7 +22,7 @@ export const SIZES = [
   { value: "large", label: t("Grande") },
 ];
 
-const field = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
+const field = "rounded-field border border-line-strong px-2 py-1 text-sm";
 
 /** Données d'une race neuve : les capacités que presque toutes les races ont. */
 export function blankRace(): RaceData {
@@ -73,7 +73,7 @@ function Description({
 }) {
   return (
     <label className="flex flex-col gap-1 text-sm">
-      <span className="text-neutral-600">{t("Description")}</span>
+      <span className="text-ink-soft">{t("Description")}</span>
       <textarea
         aria-label={t("Description")}
         rows={3}
@@ -93,7 +93,7 @@ export function RaceEditor({ data, onChange }: { data: RaceData; onChange(data: 
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-4 text-sm">
         <label className="flex items-center gap-2">
-          <span className="text-neutral-600">{t("Vitesse")}</span>
+          <span className="text-ink-soft">{t("Vitesse")}</span>
           <input
             type="number"
             step={1.5}
@@ -108,7 +108,7 @@ export function RaceEditor({ data, onChange }: { data: RaceData; onChange(data: 
           m
         </label>
         <label className="flex items-center gap-2">
-          <span className="text-neutral-600">{t("Taille")}</span>
+          <span className="text-ink-soft">{t("Taille")}</span>
           <Select
             aria-label={t("Taille")}
             value={data.size ?? "medium"}
@@ -142,7 +142,7 @@ export function SubraceEditor({
   return (
     <div className="flex flex-col gap-3">
       <label className="flex items-center gap-2 text-sm">
-        <span className="text-neutral-600">{t("Race parente")}</span>
+        <span className="text-ink-soft">{t("Race parente")}</span>
         <Select
           aria-label={t("Race parente")}
           placeholder={t("Choisir une race")}

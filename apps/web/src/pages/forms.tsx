@@ -6,6 +6,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "../api.ts";
 import { Button, Card } from "../ui.tsx";
 import { LanguageSwitch } from "../LanguageSwitch.tsx";
+import { ThemeSwitch } from "../theme/ThemeSwitch.tsx";
 import { t } from "../translate.ts";
 
 export function Field({
@@ -29,9 +30,9 @@ export function Field({
         type={type}
         autoComplete={autoComplete}
         required
-        className="rounded-md border border-neutral-300 px-2 py-1.5 focus:border-neutral-500 focus:outline-none"
+        className="rounded-field border border-line-strong px-2 py-1.5 focus:border-focus focus:outline-none"
       />
-      {hint && <span className="text-xs text-neutral-500">{hint}</span>}
+      {hint && <span className="text-xs text-muted">{hint}</span>}
     </label>
   );
 }
@@ -79,14 +80,17 @@ export function AccountForm({
   return (
     <main className="mx-auto max-w-sm p-6 pt-16">
       {/* Les pages publiques n'ont pas de barre de navigation : la langue se choisit ici. */}
-      <LanguageSwitch className="fixed top-3 right-4" />
+      <div className="fixed top-3 right-4 flex gap-2">
+        <ThemeSwitch />
+        <LanguageSwitch />
+      </div>
       <Card className="p-5">
         <h1 className="mb-1 text-xl font-bold">{title}</h1>
-        {intro && <div className="mb-4 text-sm text-neutral-600">{intro}</div>}
+        {intro && <div className="mb-4 text-sm text-ink-soft">{intro}</div>}
         <form onSubmit={submit} className="flex flex-col gap-3">
           {children}
           {error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-danger">
               {error}
             </p>
           )}

@@ -176,12 +176,12 @@ export function WorkshopEditor() {
     }
   };
 
-  const fieldClass = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
+  const fieldClass = "rounded-field border border-line-strong px-2 py-1 text-sm";
 
   return (
     <main className="mx-auto max-w-4xl p-6">
       <p className="mb-2 text-sm">
-        <Link to={base} className="text-neutral-500 hover:text-neutral-900">
+        <Link to={base} className="text-muted hover:text-ink">
           {t("← Workshop")}
         </Link>
       </p>
@@ -213,14 +213,14 @@ export function WorkshopEditor() {
               onChange={(event) => setTags(event.target.value)}
             />
           </label>
-          <hr className="border-neutral-200" />
+          <hr className="border-line" />
           <workshop.Editor
             type={loaded.type}
             data={data}
             onChange={setData}
             options={loaded.options}
           />
-          <hr className="border-neutral-200" />
+          <hr className="border-line" />
           {loaded.mode === "create" && (
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -232,14 +232,14 @@ export function WorkshopEditor() {
             </label>
           )}
           {loaded.mode === "edit" && (
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-muted">
               {t(
                 "L'enregistrement crée une nouvelle version. Les fiches qui utilisent l'ancienne la gardent, et proposent la mise à jour.",
               )}
             </p>
           )}
           {errors.length > 0 && (
-            <ul role="alert" className="text-sm text-red-700">
+            <ul role="alert" className="text-sm text-danger">
               {errors.map((message) => (
                 <li key={message}>{message}</li>
               ))}
@@ -259,13 +259,13 @@ export function WorkshopEditor() {
           <Card>
             <p className="mb-1 text-sm font-medium">{t("Existe peut-être déjà")}</p>
             {similar.length === 0 ? (
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-muted">
                 {t("Les contenus aux noms proches apparaîtront ici pendant la saisie du nom.")}
               </p>
             ) : (
               <ul className="text-sm">
                 {similar.map((entry) => (
-                  <li key={entry.id} className="border-b border-neutral-100 py-1 last:border-b-0">
+                  <li key={entry.id} className="border-b border-line py-1 last:border-b-0">
                     <Link
                       to={`${base}/entry/${encodeURIComponent(entry.id)}`}
                       target="_blank"
@@ -273,13 +273,13 @@ export function WorkshopEditor() {
                     >
                       {localize(entry.name)}
                     </Link>
-                    <span className="block text-xs text-neutral-500">
+                    <span className="block text-xs text-muted">
                       {authorLabel(entry, workshop.officialLabel)}
                     </span>
                     <Link
                       to={`${base}/new/${entry.type}?from=${encodeURIComponent(entry.id)}`}
                       reloadDocument
-                      className="text-xs text-neutral-600 hover:text-neutral-900"
+                      className="text-xs text-ink-soft hover:text-ink"
                     >
                       {t("Dupliquer et adapter")}
                     </Link>

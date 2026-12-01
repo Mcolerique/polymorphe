@@ -19,11 +19,11 @@ export function Button({
       type="button"
       {...props}
       className={cx(
-        "inline-flex items-center justify-center gap-1 rounded-md px-2.5 py-1 text-sm transition-colors",
+        "inline-flex items-center justify-center gap-1 rounded-control px-2.5 py-1 text-sm transition-colors",
         "disabled:cursor-not-allowed disabled:opacity-40",
-        variant === "primary" && "bg-neutral-900 text-white hover:bg-neutral-700",
-        variant === "secondary" && "border border-neutral-300 bg-white hover:bg-neutral-100",
-        variant === "ghost" && "hover:bg-neutral-200/70",
+        variant === "primary" && "bg-accent text-on-accent hover:bg-accent-hover",
+        variant === "secondary" && "border border-line-strong bg-surface hover:bg-surface-2",
+        variant === "ghost" && "hover:bg-surface-2",
         className,
       )}
     />
@@ -32,7 +32,8 @@ export function Button({
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <section className={cx("rounded-xl border border-neutral-200 bg-white p-3", className)}>
+    // `pm-card` applique la forme du thème (coins coupés en Cyberpunk RED…).
+    <section className={cx("pm-card rounded-card border border-line bg-surface p-3", className)}>
       {children}
     </section>
   );
@@ -40,7 +41,7 @@ export function Card({ className, children }: { className?: string; children: Re
 
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <h3 className="mt-4 mb-1 flex items-baseline justify-between text-xs font-semibold tracking-wide text-neutral-500 uppercase first:mt-0">
+    <h3 className="pm-display mt-4 mb-1 flex items-baseline justify-between text-xs font-semibold tracking-wide text-accent uppercase first:mt-0">
       <span>{children}</span>
       {aside && <span className="font-normal tracking-normal normal-case">{aside}</span>}
     </h3>
@@ -48,7 +49,7 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
 }
 
 const fieldClass =
-  "rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm focus:border-neutral-500 focus:outline-none";
+  "rounded-field border border-line-strong bg-surface px-2 py-1 text-sm focus:border-focus focus:outline-none";
 
 /**
  * Champ de texte qui ne valide sa valeur qu'à la sortie du champ ou sur Entrée.
@@ -252,10 +253,8 @@ export function Pips({
             ])}
             onClick={spent ? onRestore : onSpend}
             className={cx(
-              "h-4 w-4 rounded border transition-colors",
-              spent
-                ? "border-neutral-300 bg-neutral-300 hover:bg-neutral-200"
-                : "border-neutral-500 bg-white hover:bg-neutral-100",
+              "h-4 w-4 rounded-full border-2 border-highlight transition-colors",
+              spent ? "bg-highlight" : "bg-transparent hover:bg-surface-2",
             )}
           />
         );

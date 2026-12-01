@@ -61,17 +61,17 @@ export function HomebrewForm({
         {entry ? t("Modifier : {0}", [localize(entry.name)]) : t("Créer pour ce personnage")}
       </p>
       <label className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">{t("Nom")}</span>
+        <span className="text-ink-soft">{t("Nom")}</span>
         <input
           aria-label={t("Nom de l'objet maison")}
-          className="rounded-md border border-neutral-300 px-2 py-1 text-sm"
+          className="rounded-field border border-line-strong px-2 py-1 text-sm"
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
       </label>
       {!entry && types.length > 1 && (
         <label className="flex items-center gap-2 text-sm">
-          <span className="text-neutral-600">{t("Type")}</span>
+          <span className="text-ink-soft">{t("Type")}</span>
           <Select
             aria-label={t("Type d'objet maison")}
             value={type}
@@ -89,13 +89,13 @@ export function HomebrewForm({
       )}
       <Editor type={type} data={data} onChange={setData} options={null} />
       {errors.length > 0 && (
-        <ul role="alert" className="text-sm text-red-700">
+        <ul role="alert" className="text-sm text-danger">
           {errors.map((message) => (
             <li key={message}>{message}</li>
           ))}
         </ul>
       )}
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-muted">
         {t(
           "L'entrée reste propre à cette fiche. Vous pourrez la publier dans le workshop ensuite.",
         )}

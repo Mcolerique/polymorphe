@@ -20,13 +20,13 @@ function Stat({
 }) {
   return (
     <Card>
-      <p className="text-xs text-neutral-500">{label}</p>
+      <p className="text-xs text-muted">{label}</p>
       <Value
         computed={computed}
         target={target}
         label={label}
         format={format}
-        className="-ml-1 text-2xl font-semibold"
+        className="-ml-1 font-numeric text-2xl font-semibold"
       />
     </Card>
   );
@@ -43,8 +43,8 @@ function HitPoints() {
   return (
     <Card>
       <div className="flex items-baseline justify-between">
-        <p className="text-xs text-neutral-500">{t("Points de vie")}</p>
-        <label className="flex items-center gap-1 text-xs text-neutral-500">
+        <p className="text-xs text-muted">{t("Points de vie")}</p>
+        <label className="flex items-center gap-1 text-xs text-muted">
           {t("temporaires")}
           <CommitNumber
             aria-label={t("Points de vie temporaires")}
@@ -58,12 +58,12 @@ function HitPoints() {
       <div className="flex items-center gap-2">
         <CommitNumber
           aria-label={t("Points de vie actuels")}
-          className="w-20 py-0 text-2xl font-semibold"
+          className="w-20 py-0 font-numeric text-2xl font-semibold"
           max={max}
           value={current}
           onCommit={(value) => dispatch({ type: "setHp", value })}
         />
-        <span className="text-sm text-neutral-500">
+        <span className="text-sm text-muted">
           /{" "}
           <Value
             computed={sheet.hpMax}
@@ -73,11 +73,11 @@ function HitPoints() {
           />
         </span>
       </div>
-      <div className="mt-2 h-1.5 rounded-full bg-neutral-200">
+      <div className="mt-2 h-1.5 rounded-full bg-track">
         <div
           className={cx(
             "h-1.5 rounded-full transition-all",
-            ratio > 0.5 ? "bg-green-600" : ratio > 0.25 ? "bg-amber-500" : "bg-red-600",
+            ratio > 0.5 ? "pm-gauge bg-gauge" : ratio > 0.25 ? "bg-warn" : "bg-danger",
           )}
           style={{ width: `${ratio * 100}%` }}
         />
@@ -107,8 +107,10 @@ export function Vitals() {
         format={(feet) => `${feetToMeters(feet)} m`}
       />
       <Card>
-        <p className="text-xs text-neutral-500">{t("Maîtrise")}</p>
-        <p className="text-2xl font-semibold tabular-nums">{signed(sheet.proficiencyBonus)}</p>
+        <p className="text-xs text-muted">{t("Maîtrise")}</p>
+        <p className="font-numeric text-2xl font-semibold tabular-nums">
+          {signed(sheet.proficiencyBonus)}
+        </p>
       </Card>
       <Stat
         label={t("Perception passive")}

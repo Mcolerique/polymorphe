@@ -47,7 +47,7 @@ function CustomEffectForm() {
     setTarget("");
   };
 
-  const field = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
+  const field = "rounded-field border border-line-strong px-2 py-1 text-sm";
   return (
     <div className="mt-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -90,7 +90,7 @@ function CustomEffectForm() {
         )}
         <Button onClick={add}>{t("Ajouter")}</Button>
       </div>
-      {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
+      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
     </div>
   );
 }
@@ -123,7 +123,7 @@ export function BuildTab() {
   return (
     <div>
       <SectionTitle>{t("Caractéristiques de base")}</SectionTitle>
-      <p className="mb-1 text-xs text-neutral-500">
+      <p className="mb-1 text-xs text-muted">
         {t("Avant les bonus de race et de niveau, qui s'ajoutent tout seuls.")}
       </p>
       <div className="flex flex-wrap gap-3 text-sm">
@@ -171,9 +171,7 @@ export function BuildTab() {
 
       <SectionTitle>{t("Niveaux")}</SectionTitle>
       {character.levels.length === 0 && (
-        <p className="text-sm text-neutral-500">
-          {t("Montez au niveau 1 pour choisir la classe.")}
-        </p>
+        <p className="text-sm text-muted">{t("Montez au niveau 1 pour choisir la classe.")}</p>
       )}
       <ol className="text-sm">
         {character.levels.map((level, index) => {
@@ -185,11 +183,11 @@ export function BuildTab() {
           });
           return (
             <li key={index} className="flex flex-wrap items-center gap-2 py-0.5">
-              <span className="w-6 text-neutral-500 tabular-nums">{index + 1}</span>
+              <span className="w-6 text-muted tabular-nums">{index + 1}</span>
               <span className="w-36">
                 {entryName(find, level.class.id)} {rank}
               </span>
-              <label className="flex items-center gap-1 text-xs text-neutral-500">
+              <label className="flex items-center gap-1 text-xs text-muted">
                 {t("PV gagnés")}
                 <CommitNumber
                   min={1}
@@ -231,7 +229,7 @@ export function BuildTab() {
 
       <SectionTitle>{t("Choix")}</SectionTitle>
       {sheet.choices.length === 0 && (
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-muted">
           {t("Les choix offerts par la race, l'historique et les classes apparaîtront ici.")}
         </p>
       )}
@@ -243,7 +241,7 @@ export function BuildTab() {
       />
 
       <SectionTitle>{t("Ajustements manuels")}</SectionTitle>
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-muted">
         {t(
           "Pour une décision du MJ ou un objet absent du contenu. Les valeurs forcées se règlent en cliquant sur la valeur concernée.",
         )}
@@ -253,7 +251,7 @@ export function BuildTab() {
           <li key={index} className="flex items-center justify-between gap-2 py-0.5">
             <span>
               {label}{" "}
-              <span className="text-xs text-neutral-500">
+              <span className="text-xs text-muted">
                 {effect.type === "bonus" && t("bonus {0} à {1}", [effect.value, effect.target])}
                 {effect.type === "proficiency" && t("maîtrise de {0}", [effect.target])}
                 {effect.type !== "bonus" && effect.type !== "proficiency" && effect.type}
@@ -268,7 +266,7 @@ export function BuildTab() {
           <li key={override.target} className="flex items-center justify-between gap-2 py-0.5">
             <span>
               {t("Valeur forcée")}{" "}
-              <span className="text-xs text-neutral-500">
+              <span className="text-xs text-muted">
                 {override.target} = {override.value}
               </span>
             </span>
