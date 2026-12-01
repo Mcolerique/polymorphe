@@ -33,7 +33,8 @@ Reste à faire :
 
 - [x] Tests de bout en bout des parcours clés (connexion, création, montée de
       niveau, sauvegarde), posés avant la refonte pour la sécuriser
-- [ ] Refonte visuelle, pensée mobile dès le départ
+- [x] Refonte visuelle : jetons de design, un thème par jeu en clair et en
+      sombre, accueil en cartes (voir [THEMING.md](THEMING.md))
 - [ ] Mise en page adaptée au téléphone
 - [ ] Sur téléphone, édition limitée à l'équipement, à l'inventaire, aux notes
       et aux valeurs de partie (PV, PV temporaires, emplacements de sorts) ;

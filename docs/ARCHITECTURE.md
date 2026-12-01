@@ -270,6 +270,11 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   enregistre l'écart comme une perte ou un gain hors implants.
 - Une capacité à options et l'option choisie (ascendance draconique, style de
   combat) s'affichent sur une seule ligne, au nom de l'option.
+- Apparence : jetons de design dans `apps/web/src/theme/` (un thème commun et
+  un par jeu, chacun en clair et en sombre). Les composants n'emploient que des
+  classes sémantiques (`bg-surface`, `text-muted`…) ; le détail et les recettes
+  pour un designer sont dans [THEMING.md](THEMING.md). Le mode (système, clair,
+  sombre) se choisit en haut à droite et se mémorise.
 - Portrait (`sheet/Portrait.tsx`), commun aux trois fiches : dans le bandeau,
   et en grand dans l'onglet des notes ou du personnage (changer, retirer,
   déposer une image). L'image est réduite dans le navigateur (512 pixels de
