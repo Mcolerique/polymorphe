@@ -264,6 +264,12 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   sauvegarde, les messages de conflit, les raccourcis d'annulation et
   l'annonce des nouvelles versions ; `ComputedValue` affiche le détail d'un
   calcul.
+- Valeurs de partie : les PV (et l'Humanité en Cyberpunk RED) se saisissent
+  directement dans leur champ, au-dessus de leur jauge. En D&D, les PV peuvent
+  descendre sous 0 pour les tables qui jouent la mort à un seuil négatif. Une Humanité modifiée
+  enregistre l'écart comme une perte ou un gain hors implants.
+- Une capacité à options et l'option choisie (ascendance draconique, style de
+  combat) s'affichent sur une seule ligne, au nom de l'option.
 - Portrait (`sheet/Portrait.tsx`), commun aux trois fiches : dans le bandeau,
   et en grand dans l'onglet des notes ou du personnage (changer, retirer,
   déposer une image). L'image est réduite dans le navigateur (512 pixels de
@@ -282,10 +288,11 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
 - Fiche Cyberpunk RED (`apps/web/src/cpr/`) : valeurs vitales (PS et blessure
   grave, Humanité avec pertes et thérapies, Chance, sauvegarde contre la mort,
   initiative, PA), CARAC et compétences à gauche, onglets Combat,
-  Cyberimplants, Inventaire, Progression et Notes. Deux modes : Création
-  (saisie libre, points comptés face aux 62 et 86 de la « Formule complète »)
-  et Partie (progression payée en PAM). Un personnage qui n'a jamais gagné de
-  PAM s'ouvre en Création.
+  Cyberimplants, Inventaire, Progression et Notes. Deux modes : Partie
+  (progression payée en PAM), dans lequel la fiche s'ouvre, et Édition libre
+  (saisie directe des CARAC, compétences et rôles, pour corriger la fiche). La
+  création elle-même passe par l'assistant, où le MJ peut changer les points à
+  répartir (62 et 86 par défaut, « Formule complète »).
 - Fiche Avatar Legends (`apps/web/src/avatar/`) : en haut ce qui bouge en
   séance (jauge d'équilibre cliquable avec son centre, centrer et décentrer,
   alerte de perte d'équilibre ; fatigue ; états avec leurs malus ; statuts),

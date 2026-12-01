@@ -23,6 +23,7 @@ import {
 import { ABILITY_NAMES, humanize, localize, RESOURCE_NAMES, signed } from "../i18n.ts";
 import { Button, Card, CommitNumber, cx, Select } from "../ui.tsx";
 import { ChoiceList } from "./choices.tsx";
+import { mergeChosenOptions } from "./featureSummary.ts";
 import { useSheet } from "./context.ts";
 import { entryName, sourceLabel } from "./labels.ts";
 import { classSpellcasting, knownSpellCounts, SpellChoice } from "./SpellChoice.tsx";
@@ -433,7 +434,7 @@ export function LevelUp({ onClose }: { onClose(): void }) {
               <p className="text-neutral-500">{t("Aucune.")}</p>
             ) : (
               <ul>
-                {changes.newFeatures.map((feature) => (
+                {mergeChosenOptions(changes.newFeatures).map((feature) => (
                   <li key={feature.id}>
                     {sourceLabel(find, feature.id) || localize(feature.name)}
                   </li>

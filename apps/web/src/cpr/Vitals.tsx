@@ -2,7 +2,6 @@
  * Haut de la fiche : PS, Humanité, Chance, sauvegarde contre la mort,
  * initiative et PA. Toujours visible.
  */
-import { useState } from "react";
 import type { Computed } from "@polymorphe/core";
 import { Button, Card, CommitNumber, cx } from "../ui.tsx";
 import { useCprSheet } from "./context.ts";
@@ -25,10 +24,9 @@ function Gauge({ value, max }: { value: number; max: number }) {
   );
 }
 
-/** Points de santé : dégâts et soins d'un montant choisi, blessure grave. */
+/** Points de santé : valeur actuelle modifiable, maximum, blessure grave et jauge. */
 function HitPoints() {
   const { character, sheet, dispatch } = useCprSheet();
-  const [amount, setAmount] = useState(1);
   const current = character.state.hp;
   const wounded = current < sheet.hp.seriouslyWounded;
   return (
@@ -40,30 +38,16 @@ function HitPoints() {
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <span className="text-2xl font-semibold tabular-nums">{current}</span>
+        {/* Les PS peuvent descendre sous 0 : pas de minimum. */}
+        <CommitNumber
+          aria-label={t("Points de santé actuels")}
+          className="w-20 py-0 text-2xl font-semibold"
+          max={sheet.hp.max.total}
+          value={current}
+          onCommit={(value) => dispatch({ type: "setHp", value })}
+        />
         <span className="text-sm text-neutral-500">
           / <Value computed={sheet.hp.max} target="hp" label={t("PS maximum")} className="px-0" />
-        </span>
-        <span className="ml-auto flex items-center gap-1">
-          <Button
-            aria-label={t("Subir {0} dégâts", [amount])}
-            onClick={() => dispatch({ type: "takeDamage", amount })}
-          >
-            −
-          </Button>
-          <CommitNumber
-            aria-label={t("Montant de dégâts ou de soins")}
-            className="w-14"
-            min={0}
-            value={amount}
-            onCommit={(value) => setAmount(Math.max(value, 0))}
-          />
-          <Button
-            aria-label={t("Soigner {0}", [amount])}
-            onClick={() => dispatch({ type: "heal", amount })}
-          >
-            +
-          </Button>
         </span>
       </div>
       <Gauge value={current} max={sheet.hp.max.total} />
@@ -81,42 +65,27 @@ function HitPoints() {
   );
 }
 
-/** Humanité : actuelle sur maximum, et pertes ou gains hors implants. */
+/**
+ * Humanité : actuelle (modifiable) sur maximum. Changer la valeur enregistre
+ * l'écart comme une perte (événement traumatisant) ou un gain (thérapie).
+ */
 function Humanity() {
   const { sheet, dispatch } = useCprSheet();
-  const [amount, setAmount] = useState(1);
   const { current, max } = sheet.humanity;
   return (
     <Card>
       <p className="text-xs text-neutral-500">{t("Humanité")}</p>
       <div className="flex items-center gap-2">
-        <Value computed={current} label={t("Humanité")} className="-ml-1 text-2xl font-semibold" />
+        <CommitNumber
+          aria-label={t("Humanité actuelle")}
+          className="w-20 py-0 text-2xl font-semibold"
+          max={max.total}
+          value={current.total}
+          onCommit={(value) => dispatch({ type: "changeHumanity", amount: value - current.total })}
+        />
         <span className="text-sm text-neutral-500">
           /{" "}
           <Value computed={max} target="humanity" label={t("Humanité maximum")} className="px-0" />
-        </span>
-        <span className="ml-auto flex items-center gap-1">
-          <Button
-            aria-label={t("Perdre {0} points d'Humanité", [amount])}
-            title={t("Perte d'Humanité (événement traumatisant)")}
-            onClick={() => dispatch({ type: "changeHumanity", amount: -amount })}
-          >
-            −
-          </Button>
-          <CommitNumber
-            aria-label={t("Points d'Humanité perdus ou regagnés")}
-            className="w-14"
-            min={0}
-            value={amount}
-            onCommit={(value) => setAmount(Math.max(value, 0))}
-          />
-          <Button
-            aria-label={t("Regagner {0} points d'Humanité", [amount])}
-            title={t("Thérapie")}
-            onClick={() => dispatch({ type: "changeHumanity", amount })}
-          >
-            +
-          </Button>
         </span>
       </div>
       <Gauge value={current.total} max={max.total} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contentEntrySchema, featureSchema } from "@polymorphe/dnd5e";
-import { featureSummary, sourceFeatureSummary } from "./featureSummary.ts";
+import { featureSummary, mergeChosenOptions, sourceFeatureSummary } from "./featureSummary.ts";
 
 /** Aucun contenu : les cibles se traduisent sans chercher d'objet. */
 const find = () => undefined;
@@ -68,5 +68,30 @@ describe("résumé d'une capacité de la fiche calculée", () => {
       "Jets de sauvegarde : Constitution.",
     ]);
     expect(sourceFeatureSummary("class:inconnue#x", lookup)).toEqual([]);
+  });
+});
+
+describe("capacités à options", () => {
+  const parent = {
+    id: "race:dragonborn#draconic-ancestry",
+    name: { en: "Draconic Ancestry", fr: "Ascendance draconique" },
+    description: { en: "Choose a dragon.", fr: "Choisissez un dragon." },
+  };
+  const black = {
+    id: "race:dragonborn#draconic-ancestry/black",
+    name: { en: "Draconic Ancestry (Black)", fr: "Ascendance draconique (Noir)" },
+  };
+  const breath = { id: "race:dragonborn#breath-weapon", name: { en: "Breath Weapon" } };
+
+  it("fusionne la capacité et l'option choisie en une seule ligne", () => {
+    expect(mergeChosenOptions([parent, black, breath])).toEqual([
+      { ...parent, id: black.id, name: black.name },
+      breath,
+    ]);
+  });
+
+  it("garde les lignes séparées quand plusieurs options sont prises", () => {
+    const blue = { ...black, id: "race:dragonborn#draconic-ancestry/blue" };
+    expect(mergeChosenOptions([parent, black, blue])).toEqual([parent, black, blue]);
   });
 });

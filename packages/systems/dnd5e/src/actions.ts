@@ -96,6 +96,11 @@ export type Dnd5eAction =
   /** Soigne sans dépasser le maximum. */
   | { type: "heal"; amount: number }
   | { type: "setTempHp"; amount: number }
+  /**
+   * Fixe les PV actuels, au plus le maximum. Ils peuvent descendre sous 0 :
+   * certaines tables jouent la mort à un seuil négatif.
+   */
+  | { type: "setHp"; value: number }
   | { type: "setDeathSaves"; successes: number; failures: number }
   // ── Ressources de partie ──
   | { type: "spendSpellSlot"; level: number }
@@ -376,6 +381,14 @@ export function reduce(
       case "setTempHp":
         state.hp.temp = clamp(action.amount, 0, Number.MAX_SAFE_INTEGER);
         break;
+
+      case "setHp": {
+        const value = Math.min(Math.trunc(action.value), Math.max(sheet().hpMax.total, 0));
+        // Revenir au-dessus de 0 PV met fin aux jets de sauvegarde contre la mort.
+        if (state.hp.current <= 0 && value > 0) state.deathSaves = { successes: 0, failures: 0 };
+        state.hp.current = value;
+        break;
+      }
 
       case "setDeathSaves":
         state.deathSaves = {
