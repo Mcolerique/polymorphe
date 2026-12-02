@@ -4,6 +4,9 @@
 # Chaque étape ne démarre que si la précédente a réussi (clé `needs`).
 # Les dépendances sont mises en cache entre les étapes et entre les exécutions.
 # Le déploiement automatique n'est pas encore en place.
+#
+# Le miroir GitHub a sa copie de cette pipeline (.github/workflows/ci.yml) :
+# toute étape ajoutée ou modifiée ici doit y être reportée.
 name: CI
 
 # À chaque push, sur n'importe quelle branche. Une merge request n'a pas besoin

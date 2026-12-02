@@ -79,7 +79,7 @@ fichiers (voir [docs/PACKS.md](docs/PACKS.md)).
 | Accès base  | Drizzle ORM et migrations drizzle-kit                                                   |
 | Moteurs     | TypeScript pur (aucune dépendance à React), Immer pour les modifications                |
 | Qualité     | Vitest, Playwright (tests de bout en bout), ESLint, Prettier                            |
-| CI          | Forgejo Actions : lint, tests, types, audit des dépendances et couverture, compilation, bout en bout |
+| CI          | Forgejo Actions (copie en GitHub Actions sur le miroir) : lint, tests, types, audit des dépendances et couverture, compilation, bout en bout |
 | Déploiement | Docker et Docker Compose, derrière un proxy HTTPS                                       |
 
 ## Organisation du dépôt
