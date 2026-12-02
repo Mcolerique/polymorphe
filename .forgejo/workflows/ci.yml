@@ -67,7 +67,8 @@ jobs:
       - name: Tests
         run: pnpm test
 
-  # Qualité : cohérence des types et failles connues dans les dépendances.
+  # Qualité : cohérence des types, failles connues dans les dépendances et
+  # couverture de code des tests unitaires.
   quality:
     needs: test
     runs-on: docker
@@ -94,6 +95,21 @@ jobs:
         run: pnpm typecheck
       - name: Audit des dépendances
         run: pnpm audit --audit-level high
+      # Couverture de code des tests unitaires, en un rapport pour tout le
+      # monorepo. Échoue sous les seuils fixés dans vitest.config.ts.
+      - name: Couverture du code
+        run: pnpm coverage
+      # Rapport HTML téléchargeable depuis la page de l'exécution, même quand
+      # les seuils ne sont pas atteints (pour voir ce qui manque). Version
+      # Forgejo de l'action : celle de GitHub (v4) refuse les forges autres
+      # que github.com.
+      - name: Publier le rapport de couverture
+        if: always()
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: couverture
+          path: coverage/
+          retention-days: 14
 
   # Compilation de l'API et du front, pour garantir que tout est livrable.
   build:

@@ -79,7 +79,7 @@ fichiers (voir [docs/PACKS.md](docs/PACKS.md)).
 | Accès base  | Drizzle ORM et migrations drizzle-kit                                                   |
 | Moteurs     | TypeScript pur (aucune dépendance à React), Immer pour les modifications                |
 | Qualité     | Vitest, Playwright (tests de bout en bout), ESLint, Prettier                            |
-| CI          | Forgejo Actions : lint, tests, types et audit des dépendances, compilation, bout en bout |
+| CI          | Forgejo Actions : lint, tests, types, audit des dépendances et couverture, compilation, bout en bout |
 | Déploiement | Docker et Docker Compose, derrière un proxy HTTPS                                       |
 
 ## Organisation du dépôt
@@ -145,6 +145,7 @@ versionné). Rien d'autre à installer : ni PostgreSQL, ni Docker.
 | `pnpm format`    | reformate le code avec Prettier             |
 | `pnpm typecheck` | vérifie les types de tous les paquets       |
 | `pnpm test`      | lance les tests (Vitest)                    |
+| `pnpm coverage`  | tests avec mesure de couverture (rapport dans `coverage/`) |
 | `pnpm build`     | compile l'API et le front                   |
 | `pnpm e2e`       | tests de bout en bout dans un navigateur (Playwright) |
 
@@ -234,6 +235,14 @@ L'audit bloque dès une faille « high ». Si elle ne touche que les outils de
 développement et qu'aucune version corrigée n'existe, ajoutez son identifiant
 GHSA à `auditConfig.ignoreGhsas` dans `pnpm-workspace.yaml`, avec la raison en
 commentaire, et retirez-le dès qu'un correctif sort.
+
+**La CI échoue à l'étape `quality` sur la couverture du code**
+La couverture des tests unitaires est passée sous un seuil fixé dans
+`vitest.config.ts` : un seuil global et un par zone (moteurs et paquets
+partagés, API, front). Le message d'erreur nomme la zone en cause. Lancez `pnpm coverage` puis ouvrez
+`coverage/index.html` (ou téléchargez l'artefact `couverture` de l'exécution)
+pour voir le code non testé, et ajoutez les tests manquants. Quand la
+couverture progresse, relevez les seuils.
 
 **Erreur de migration après avoir modifié `schema.ts`**
 Générez la migration (`pnpm --filter @polymorphe/api db:generate`) et
