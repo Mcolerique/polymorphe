@@ -4,7 +4,10 @@
 # ajoutée ou modifiée là-bas doit être reportée ici, et inversement.
 # Différences : les machines (`ubuntu-latest` au lieu du runner `docker` de
 # Forgejo), l'action d'envoi du rapport de couverture, les permissions en
-# lecture seule et l'annulation des exécutions dépassées.
+# lecture seule, l'annulation des exécutions dépassées, et des versions plus
+# récentes des actions (checkout v7, cache v6, upload-artifact v7), qui
+# tournent sous Node.js 24 : GitHub signale les versions sous Node.js 20
+# comme obsolètes.
 # Forgejo ignore ce dossier tant que .forgejo/workflows/ existe.
 #
 # Étapes, dans l'ordre : lint -> test -> quality -> build -> e2e.
@@ -39,7 +42,7 @@ jobs:
     container:
       image: node:26-bookworm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Installer pnpm
         run: npm install --global pnpm@${{ env.PNPM_VERSION }}
       # Cache du magasin pnpm : la clé dépend du lockfile, donc le cache est
@@ -47,7 +50,7 @@ jobs:
       - name: Localiser le magasin pnpm
         run: echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
       - name: Restaurer le cache pnpm
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.PNPM_STORE }}
           key: pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
@@ -65,7 +68,7 @@ jobs:
     container:
       image: node:26-bookworm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Installer pnpm
         run: npm install --global pnpm@${{ env.PNPM_VERSION }}
       # Cache du magasin pnpm : la clé dépend du lockfile, donc le cache est
@@ -73,7 +76,7 @@ jobs:
       - name: Localiser le magasin pnpm
         run: echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
       - name: Restaurer le cache pnpm
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.PNPM_STORE }}
           key: pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
@@ -92,7 +95,7 @@ jobs:
     container:
       image: node:26-bookworm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Installer pnpm
         run: npm install --global pnpm@${{ env.PNPM_VERSION }}
       # Cache du magasin pnpm : la clé dépend du lockfile, donc le cache est
@@ -100,7 +103,7 @@ jobs:
       - name: Localiser le magasin pnpm
         run: echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
       - name: Restaurer le cache pnpm
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.PNPM_STORE }}
           key: pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
@@ -120,7 +123,7 @@ jobs:
       # les seuils ne sont pas atteints (pour voir ce qui manque).
       - name: Publier le rapport de couverture
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: couverture
           path: coverage/
@@ -133,7 +136,7 @@ jobs:
     container:
       image: node:26-bookworm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Installer pnpm
         run: npm install --global pnpm@${{ env.PNPM_VERSION }}
       # Cache du magasin pnpm : la clé dépend du lockfile, donc le cache est
@@ -141,7 +144,7 @@ jobs:
       - name: Localiser le magasin pnpm
         run: echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
       - name: Restaurer le cache pnpm
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.PNPM_STORE }}
           key: pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
@@ -161,7 +164,7 @@ jobs:
     container:
       image: node:26-bookworm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Installer pnpm
         run: npm install --global pnpm@${{ env.PNPM_VERSION }}
       # Cache du magasin pnpm : la clé dépend du lockfile, donc le cache est
@@ -169,7 +172,7 @@ jobs:
       - name: Localiser le magasin pnpm
         run: echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
       - name: Restaurer le cache pnpm
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.PNPM_STORE }}
           key: pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
