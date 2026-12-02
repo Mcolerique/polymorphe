@@ -1,5 +1,7 @@
 # Polymorphe
 
+[![CI](https://github.com/Mcolerique/polymorphe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mcolerique/polymorphe/actions/workflows/ci.yml?query=branch%3Amain)
+
 Gestionnaire de fiches de personnage de jeu de rôle, multi-systèmes et
 auto-hébergé.
 
