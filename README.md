@@ -257,7 +257,10 @@ versionnez le fichier créé dans `apps/api/drizzle/`.
 - Une branche par sujet : `feature-…`, `fix-…` ou `docs-…`.
 - Messages de commit préfixés : `feat:`, `fix:`, `docs:`, `chore:`,
   `refactor:` ou `test:`.
-- La CI (lint, tests, types et audit, compilation) doit passer avant fusion.
+- La CI (lint, tests, types, audit et couverture, compilation, bout en bout)
+  doit passer avant fusion. Si une branche ne modifie que de la documentation
+  (fichiers Markdown, licence), ses étapes sont ignorées
+  (`scripts/ci-changes.sh`).
 
 ## Licence
 
