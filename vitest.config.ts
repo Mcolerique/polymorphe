@@ -25,10 +25,35 @@ export default defineConfig({
       // leur mise en place : la pipeline échoue si la couverture baisse.
       // À relever au fil des nouveaux tests.
       thresholds: {
+        // Ensemble du monorepo.
         lines: 35,
         functions: 18,
         branches: 24,
         statements: 34,
+        // Un seuil par zone : le front, peu testé, ne doit pas masquer une
+        // baisse sur les moteurs de règles ou l'API, qui le sont bien.
+        // Moteurs de règles, cœur et contenu.
+        "packages/**/src/**": {
+          lines: 90,
+          functions: 87,
+          branches: 78,
+          statements: 86,
+        },
+        // API.
+        "apps/api/src/**": {
+          lines: 88,
+          functions: 90,
+          branches: 81,
+          statements: 86,
+        },
+        // Front : couvert surtout par les tests de bout en bout (Playwright),
+        // que cette mesure ne voit pas. Seuil bas, pour bloquer une baisse.
+        "apps/web/src/**": {
+          lines: 5,
+          functions: 2,
+          branches: 4,
+          statements: 5,
+        },
       },
     },
   },

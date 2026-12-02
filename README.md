@@ -238,7 +238,8 @@ commentaire, et retirez-le dès qu'un correctif sort.
 
 **La CI échoue à l'étape `quality` sur la couverture du code**
 La couverture des tests unitaires est passée sous un seuil fixé dans
-`vitest.config.ts`. Lancez `pnpm coverage` puis ouvrez
+`vitest.config.ts` : un seuil global et un par zone (moteurs et paquets
+partagés, API, front). Le message d'erreur nomme la zone en cause. Lancez `pnpm coverage` puis ouvrez
 `coverage/index.html` (ou téléchargez l'artefact `couverture` de l'exécution)
 pour voir le code non testé, et ajoutez les tests manquants. Quand la
 couverture progresse, relevez les seuils.
