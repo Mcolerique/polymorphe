@@ -1,7 +1,11 @@
 # Pipeline d'intégration continue (Forgejo Actions).
 #
-# Étapes, dans l'ordre : lint -> test -> quality -> build -> e2e.
+# Étapes, dans l'ordre : changes -> lint -> test -> quality -> build -> e2e.
 # Chaque étape ne démarre que si la précédente a réussi (clé `needs`).
+# `changes` regarde les fichiers modifiés : si seule la documentation a changé
+# (fichiers Markdown, licence), toutes les étapes suivantes sont ignorées. La
+# pipeline se termine quand même, donc une merge request de doc reste
+# fusionnable. Détail dans scripts/ci-changes.sh.
 # Les dépendances sont mises en cache entre les étapes et entre les exécutions.
 # Le déploiement automatique n'est pas encore en place.
 #
@@ -19,8 +23,30 @@ env:
   PNPM_VERSION: 12.21.0
 
 jobs:
+  # Détection des fichiers modifiés : dit si du code (tout ce qui n'est pas de
+  # la documentation) a été touché. Les étapes suivantes en dépendent.
+  changes:
+    runs-on: docker
+    container:
+      image: node:26-bookworm
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+    steps:
+      # Historique complet : il faut pouvoir comparer avec `main` ou avec le
+      # commit précédent.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Détecter les changements
+        id: detect
+        run: ./scripts/ci-changes.sh "${{ github.ref_name }}" "${{ github.event.before }}"
+
   # Style et erreurs statiques : ESLint puis vérification du formatage Prettier.
+  # Ignorée si seule la doc a changé ; les étapes suivantes, qui en dépendent,
+  # le sont alors aussi.
   lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: docker
     container:
       image: node:26-bookworm
