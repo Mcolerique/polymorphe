@@ -67,6 +67,11 @@ export const SERVER_MESSAGES = [
   "Système de jeu inconnu.",
   "Nom déjà utilisé plus haut dans le pack.",
   "Route inconnue.",
+  "Compte introuvable.",
+  "Ce compte est désactivé. Voyez avec l'administrateur.",
+  "Réactivez d'abord ce compte.",
+  "Vous ne pouvez pas désactiver votre propre compte.",
+  "Ce lien de réinitialisation n'est plus valable.",
 ] as const;
 
 /** Envoie une requête et renvoie le corps JSON, ou lève une `ApiError`. */
@@ -110,6 +115,10 @@ export type UserSummary = {
   name: string;
   email: string;
   role: "admin" | "user";
+  /** Date de désactivation ; `null` pour un compte actif. */
+  disabledAt: string | null;
+  /** Fin de validité du lien de réinitialisation en cours, s'il y en a un. */
+  resetExpiresAt: string | null;
   createdAt: string;
 };
 
@@ -173,6 +182,14 @@ export const api = {
   async changePassword(passwords: { current: string; next: string }): Promise<void> {
     await request("POST", "/auth/password", passwords);
   },
+  /** Nom du compte d'un lien de réinitialisation valable (sinon `ApiError` 404). */
+  checkReset(token: string): Promise<{ name: string }> {
+    return request("GET", `/auth/resets/${encodeURIComponent(token)}`);
+  },
+  /** Choisit un nouveau mot de passe avec le lien, et connecte. */
+  async resetPassword(reset: { token: string; password: string }): Promise<void> {
+    await request("POST", "/auth/reset", reset);
+  },
 
   // ── Administration ──
   async invites(): Promise<Invite[]> {
@@ -189,6 +206,17 @@ export const api = {
   },
   async users(): Promise<UserSummary[]> {
     return (await request<{ users: UserSummary[] }>("GET", "/admin/users")).users;
+  },
+  /** Crée un lien de réinitialisation ; le jeton n'est connu qu'à ce moment-là. */
+  createReset(userId: string): Promise<{ reset: { expiresAt: string }; token: string }> {
+    return request("POST", `/admin/users/${userId}/reset`);
+  },
+  async revokeReset(userId: string): Promise<void> {
+    await request("DELETE", `/admin/users/${userId}/reset`);
+  },
+  /** Désactive (`true`) ou réactive (`false`) un compte. */
+  async setDisabled(userId: string, disabled: boolean): Promise<void> {
+    await request("PATCH", `/admin/users/${userId}`, { disabled });
   },
 
   // ── Workshop ──
