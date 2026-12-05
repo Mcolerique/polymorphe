@@ -1,5 +1,6 @@
 /**
- * Pages publiques : premier lancement, connexion, inscription sur invitation.
+ * Pages publiques : premier lancement, connexion, inscription sur invitation,
+ * réinitialisation du mot de passe.
  */
 import {
   redirect,
@@ -129,6 +130,60 @@ export function InvitePage() {
       <Field label={t("E-mail")} name="email" type="email" autoComplete="email" />
       <Field
         label={t("Mot de passe")}
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        hint={PASSWORD_HINT}
+      />
+    </AccountForm>
+  );
+}
+
+/** Vérifie le lien de réinitialisation avant d'afficher le formulaire. */
+export async function resetLoader({ params }: LoaderFunctionArgs) {
+  const token = params.token ?? "";
+  try {
+    const { name } = await api.checkReset(token);
+    return { token, name };
+  } catch {
+    return { token, name: null };
+  }
+}
+
+export function ResetPage() {
+  const { token, name } = useLoaderData<typeof resetLoader>();
+  const navigate = useNavigate();
+  if (name === null) {
+    return (
+      <main className="mx-auto max-w-sm p-6 pt-16 text-center">
+        <div className="fixed top-3 right-4 flex gap-2">
+          <ThemeSwitch />
+          <LanguageSwitch />
+        </div>
+        <h1 className="text-xl font-bold">{t("Lien expiré")}</h1>
+        <p className="mt-2 text-sm text-ink-soft">
+          {t(
+            "Ce lien a déjà servi ou n'est plus valable. Demandez-en un nouveau à l'administrateur.",
+          )}
+        </p>
+      </main>
+    );
+  }
+  return (
+    <AccountForm
+      title={t("Nouveau mot de passe")}
+      intro={t(
+        "Choisissez un nouveau mot de passe pour le compte de {0}. Vos autres sessions seront fermées.",
+        [name],
+      )}
+      submitLabel={t("Changer le mot de passe")}
+      onSubmit={async ({ password = "" }) => {
+        await api.resetPassword({ token, password });
+        await navigate("/");
+      }}
+    >
+      <Field
+        label={t("Nouveau mot de passe")}
         name="password"
         type="password"
         autoComplete="new-password"

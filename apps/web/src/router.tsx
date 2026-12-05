@@ -13,6 +13,8 @@ import { adminDataLoader, AdminPage } from "./pages/AdminPage.tsx";
 import {
   inviteLoader,
   InvitePage,
+  resetLoader,
+  ResetPage,
   loginLoader,
   LoginPage,
   setupLoader,
@@ -71,6 +73,12 @@ export const router = createBrowserRouter([
     path: "/invite/:token",
     element: <InvitePage />,
     loader: inviteLoader,
+    errorElement: <ErrorPage />,
+  },
+  {
+    path: "/reset/:token",
+    element: <ResetPage />,
+    loader: resetLoader,
     errorElement: <ErrorPage />,
   },
   // Pages réservées aux comptes connectés.
