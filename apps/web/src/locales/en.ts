@@ -1775,4 +1775,17 @@ export const EN: Readonly<Record<string, string>> = {
     "This link has already been used or is no longer valid. Ask the administrator for a new one.",
   "Choisissez un nouveau mot de passe pour le compte de {0}. Vos autres sessions seront fermées.":
     "Choose a new password for {0}'s account. Your other sessions will be closed.",
+  "Ce personnage vient d'une version plus récente de Polymorphe.":
+    "This character comes from a newer version of Polymorphe.",
+  "Ce fichier n'est pas un fichier de personnage Polymorphe.":
+    "This file is not a Polymorphe character file.",
+  "Ce fichier vient d'une version plus récente de Polymorphe.":
+    "This file comes from a newer version of Polymorphe.",
+  "Ce fichier de personnage est incomplet.": "This character file is incomplete.",
+  "Ce personnage est d'un jeu que Polymorphe ne connaît pas : « {0} ».":
+    "This character is from a game Polymorphe does not know: “{0}”.",
+  "Créer un personnage à partir d'un fichier exporté": "Create a character from an exported file",
+  "Fichier de personnage à importer": "Character file to import",
+  "Télécharger ce personnage dans un fichier": "Download this character as a file",
+  Exporter: "Export",
 };

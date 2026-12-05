@@ -1,7 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useLoaderData, useNavigate, useRevalidator } from "react-router";
-import { api, type CharacterSummary } from "../api.ts";
-import { systemName, SYSTEMS } from "../systems/index.ts";
+import { api, ApiError, type CharacterSummary } from "../api.ts";
+import {
+  CharacterFileError,
+  characterFileName,
+  characterToFile,
+  downloadText,
+  parseCharacterFile,
+} from "../characterFile.ts";
+import { findSystem, systemName, SYSTEMS } from "../systems/index.ts";
 import { Button, Card } from "../ui.tsx";
 import { useScreenMode } from "../layout/consultation.tsx";
 import { LogoutButton } from "../session.tsx";
@@ -33,13 +40,63 @@ export function HomePage() {
 
   const { narrow } = useScreenMode();
 
+  // Import d'un fichier de personnage : le sélecteur de fichier est caché,
+  // le bouton « Importer » l'ouvre.
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [importError, setImportError] = useState("");
+
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    setImportError("");
+    try {
+      const { systemId, data } = parseCharacterFile(await file.text());
+      if (!findSystem(systemId)) {
+        throw new CharacterFileError(
+          t("Ce personnage est d'un jeu que Polymorphe ne connaît pas : « {0} ».", [systemId]),
+        );
+      }
+      const created = await api.createCharacter(systemId, data);
+      await navigate(`/characters/${created.id}`);
+    } catch (cause) {
+      setImportError(
+        cause instanceof CharacterFileError || cause instanceof ApiError
+          ? cause.message
+          : t("Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez."),
+      );
+    }
+  };
+
+  /** Télécharge le personnage tel qu'il est enregistré. */
+  const exportCharacter = async (character: CharacterSummary) => {
+    const stored = await api.getCharacter(character.id);
+    downloadText(characterFileName(stored.name, stored.systemId), characterToFile(stored));
+  };
+
   return (
     <main className="mx-auto max-w-5xl p-6">
-      <header className="mb-6 flex items-center justify-between">
-        <div>
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex-1">
           <h1 className="text-2xl font-bold">{t("Polymorphe")}</h1>
           <p className="text-sm text-muted">{t("Vos personnages")}</p>
         </div>
+        <Button
+          onClick={() => fileInput.current?.click()}
+          title={t("Créer un personnage à partir d'un fichier exporté")}
+        >
+          {t("Importer")}
+        </Button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          aria-label={t("Fichier de personnage à importer")}
+          className="hidden"
+          onChange={(event) => {
+            void importFile(event.target.files?.[0]);
+            // Permet de reprendre le même fichier après une erreur.
+            event.target.value = "";
+          }}
+        />
         <Button
           variant="primary"
           aria-expanded={SYSTEMS.length > 1 ? choosing : undefined}
@@ -48,6 +105,12 @@ export function HomePage() {
           {t("Créer un personnage")}
         </Button>
       </header>
+
+      {importError && (
+        <p role="alert" className="mb-4 rounded-card bg-danger-soft px-3 py-2 text-sm text-danger">
+          {importError}
+        </p>
+      )}
 
       {choosing && (
         <Card className="mb-4">
@@ -107,6 +170,14 @@ export function HomePage() {
                 </div>
               </Link>
               <div className="flex justify-end border-t border-line px-2 py-1">
+                <Button
+                  variant="ghost"
+                  className="text-xs text-muted"
+                  title={t("Télécharger ce personnage dans un fichier")}
+                  onClick={() => void exportCharacter(character)}
+                >
+                  {t("Exporter")}
+                </Button>
                 <Button
                   variant="ghost"
                   className="text-xs text-muted"

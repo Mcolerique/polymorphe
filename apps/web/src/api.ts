@@ -72,6 +72,7 @@ export const SERVER_MESSAGES = [
   "Réactivez d'abord ce compte.",
   "Vous ne pouvez pas désactiver votre propre compte.",
   "Ce lien de réinitialisation n'est plus valable.",
+  "Ce personnage vient d'une version plus récente de Polymorphe.",
 ] as const;
 
 /** Envoie une requête et renvoie le corps JSON, ou lève une `ApiError`. */
