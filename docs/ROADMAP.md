@@ -41,7 +41,7 @@ Reste à faire :
       le reste en consultation. La largeur de l'écran décide, avec la
       possibilité de forcer le mode complet
 - [x] Pas de workshop sur téléphone
-- [ ] Site installable sur l'écran d'accueil (PWA)
+- [x] Site installable sur l'écran d'accueil (PWA)
 
 ## v0.5.0 : comptes et partage
 

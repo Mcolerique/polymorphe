@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Icône de Polymorphe : un d20 vu de face, dont la face centrale prend les
+       couleurs des trois jeux (D&D, Avatar Legends, Cyberpunk RED). -->
+  <rect width="512" height="512" rx="0" fill="#16181d"/>
+  <polygon points="256.0,256.0 256.0,172.8 328.1,297.6" fill="#e07a4f"/><polygon points="256.0,256.0 328.1,297.6 183.9,297.6" fill="#c9a35a"/><polygon points="256.0,256.0 183.9,297.6 256.0,172.8" fill="#00e5ff"/>
+  <g fill="none" stroke="#eef0f4" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+    <polygon points="256.0,96.0 394.6,176.0 394.6,336.0 256.0,416.0 117.4,336.0 117.4,176.0"/>
+    <polygon points="256.0,172.8 328.1,297.6 183.9,297.6"/>
+    <line x1="256.0" y1="172.8" x2="256.0" y2="96.0"/><line x1="256.0" y1="172.8" x2="394.6" y2="176.0"/><line x1="256.0" y1="172.8" x2="117.4" y2="176.0"/><line x1="328.1" y1="297.6" x2="394.6" y2="176.0"/><line x1="328.1" y1="297.6" x2="394.6" y2="336.0"/><line x1="328.1" y1="297.6" x2="256.0" y2="416.0"/><line x1="183.9" y1="297.6" x2="256.0" y2="416.0"/><line x1="183.9" y1="297.6" x2="117.4" y2="336.0"/><line x1="183.9" y1="297.6" x2="117.4" y2="176.0"/>
+  </g>
+</svg>

@@ -82,6 +82,23 @@ apps/web/src/theme/
   des autres (`[data-system="<id>"]` pour le clair, les deux sélecteurs sombres
   pour le sombre), puis l'importer dans `tokens.css`.
 
+## Icône et application installable
+
+L'icône et les couleurs de l'application installée sont à part des jetons :
+le système les lit avant que la page ne charge.
+
+- Icône : `apps/web/public/icons/icon.svg` (coins arrondis, pour le bureau et
+  l'onglet du navigateur) et `icon-maskable.svg` (fond plein, dessin dans le
+  cercle central : Android découpe l'icône à la forme du lanceur, iOS arrondit
+  lui-même). Après modification, régénérer les PNG avec
+  `pnpm --filter @polymorphe/web icons`.
+- Couleurs de l'écran de lancement et de la barre de titre :
+  `background_color` et `theme_color` dans
+  `apps/web/public/manifest.webmanifest`.
+- Barre du système sur téléphone : `theme-color` dans `apps/web/index.html`
+  donne la valeur de départ ; ensuite, elle suit `--pm-page` du thème affiché
+  (mode et jeu compris).
+
 ## Règles à garder
 
 - Pas de couleur en dur dans les composants (`text-neutral-500`, `#fff`…) :

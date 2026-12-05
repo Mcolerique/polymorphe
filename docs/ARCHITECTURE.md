@@ -275,6 +275,20 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   classes sémantiques (`bg-surface`, `text-muted`…) ; le détail et les recettes
   pour un designer sont dans [THEMING.md](THEMING.md). Le mode (système, clair,
   sombre) se choisit en haut à droite et se mémorise.
+- Application installable (PWA) : manifeste et icônes dans
+  `apps/web/public/`, service worker `public/sw.js`, enregistré en production
+  seulement (`src/pwa.ts`).
+  - L'API ne passe jamais par le cache : les fiches viennent toujours du
+    serveur. Les pages se chargent depuis le réseau, la page d'entrée gardée
+    ne sert que hors ligne (un message dit alors que le serveur ne répond
+    pas). Les fichiers compilés, à empreinte, se servent depuis le cache.
+  - Chaque compilation donne une version au service worker (empreinte des
+    fichiers produits, `vite.config.ts`) : un déploiement installe le nouveau,
+    qui vide les caches de l'ancien. Le serveur sert `sw.js` et le manifeste
+    sans cache durable.
+  - « Mon compte » propose « Installer l'application » quand le navigateur le
+    permet (Chrome, Edge, Android) ; sur iPhone, c'est « Partager → Sur l'écran
+    d'accueil ».
 - Téléphone (`apps/web/src/layout/`) : sous 768 pixels de large, les fiches
   passent en consultation (`useScreenMode`). Tout se lit, et seules les
   valeurs de partie se modifient : PV, PV temporaires, jauges et compteurs,
