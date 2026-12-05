@@ -1,6 +1,7 @@
 /**
  * Routes de compte : premier lancement, connexion, inscription sur
- * invitation, mot de passe, et administration des invitations.
+ * invitation, mot de passe (changement, réinitialisation par lien), et
+ * administration des invitations et des comptes.
  */
 import { zValidator } from "@hono/zod-validator";
 import { and, desc, eq, gt, isNotNull, isNull, ne, TransactionRollbackError } from "drizzle-orm";
@@ -19,13 +20,14 @@ import {
   openSession,
   PASSWORD_MIN,
   recordFailure,
+  RESET_DAYS,
   SESSION_COOKIE,
   SESSION_DAYS,
   verifyPassword,
   type SessionUser,
 } from "./auth.ts";
 import { LOCAL_USER_ID, type Database } from "./database.ts";
-import { invites, sessions, users } from "./db/schema.ts";
+import { invites, passwordResets, sessions, users } from "./db/schema.ts";
 
 /** Variables posées par le middleware de session. */
 export type AuthEnv = { Variables: { user: SessionUser | undefined } };
@@ -87,6 +89,23 @@ async function setupRequired(db: Database): Promise<boolean> {
   return !configured;
 }
 
+/** Le compte d'un lien de réinitialisation encore valable, s'il y en a un. */
+async function findReset(db: Database, token: string) {
+  const [reset] = await db
+    .select({ name: users.name })
+    .from(passwordResets)
+    .innerJoin(users, eq(users.id, passwordResets.userId))
+    .where(
+      and(
+        eq(passwordResets.tokenHash, hashToken(token)),
+        isNull(passwordResets.usedAt),
+        gt(passwordResets.expiresAt, new Date()),
+        isNull(users.disabledAt),
+      ),
+    );
+  return reset;
+}
+
 export function authRoutes(db: Database) {
   return (
     new Hono<AuthEnv>()
@@ -138,6 +157,13 @@ export function authRoutes(db: Database) {
             return c.json(error("invalid-credentials", "E-mail ou mot de passe incorrect."), 401);
           }
           for (const key of keys) clearFailures(key);
+          // Dit seulement après un mot de passe juste : on ne révèle rien à qui devine.
+          if (user.disabledAt) {
+            return c.json(
+              error("account-disabled", "Ce compte est désactivé. Voyez avec l'administrateur."),
+              403,
+            );
+          }
           setSessionCookie(c, await openSession(db, user.id));
           return c.json({ ok: true });
         },
@@ -224,6 +250,58 @@ export function authRoutes(db: Database) {
           }
           setSessionCookie(c, await openSession(db, result));
           return c.json({ ok: true }, 201);
+        },
+      )
+
+      // Réinitialisation du mot de passe avec un lien créé par un admin.
+      .get("/resets/:token", async (c) => {
+        const reset = await findReset(db, c.req.param("token"));
+        if (!reset) {
+          return c.json(
+            error("invalid-reset", "Ce lien de réinitialisation n'est plus valable."),
+            404,
+          );
+        }
+        // Le nom rassure sur le compte concerné ; l'e-mail n'est pas montré.
+        return c.json({ name: reset.name });
+      })
+
+      .post(
+        "/reset",
+        validate(z.object({ token: z.string().min(1), password: passwordSchema })),
+        async (c) => {
+          const { token, password } = c.req.valid("json");
+          const passwordHash = await hashPassword(password);
+          const userId = await db.transaction(async (tx) => {
+            // Le lien n'est consommé que s'il est encore valable : deux envois
+            // simultanés ne peuvent pas réussir tous les deux.
+            const [used] = await tx
+              .update(passwordResets)
+              .set({ usedAt: new Date() })
+              .where(
+                and(
+                  eq(passwordResets.tokenHash, hashToken(token)),
+                  isNull(passwordResets.usedAt),
+                  gt(passwordResets.expiresAt, new Date()),
+                ),
+              )
+              .returning({ userId: passwordResets.userId });
+            // Pas besoin de vérifier ici que le compte est actif : le désactiver
+            // supprime son lien en cours.
+            if (!used) return undefined;
+            await tx.update(users).set({ passwordHash }).where(eq(users.id, used.userId));
+            // Toutes les sessions ouvertes avec l'ancien mot de passe sont fermées.
+            await tx.delete(sessions).where(eq(sessions.userId, used.userId));
+            return used.userId;
+          });
+          if (!userId) {
+            return c.json(
+              error("invalid-reset", "Ce lien de réinitialisation n'est plus valable."),
+              400,
+            );
+          }
+          setSessionCookie(c, await openSession(db, userId));
+          return c.json({ ok: true });
         },
       )
 
@@ -323,12 +401,97 @@ export function adminRoutes(db: Database) {
             name: users.name,
             email: users.email,
             role: users.role,
+            disabledAt: users.disabledAt,
             createdAt: users.createdAt,
           })
           .from(users)
           .where(isNotNull(users.email))
           .orderBy(users.createdAt);
-        return c.json({ users: list });
+        // Lien de réinitialisation en cours, pour l'afficher et pouvoir le révoquer.
+        const pending = await db
+          .select({ userId: passwordResets.userId, expiresAt: passwordResets.expiresAt })
+          .from(passwordResets)
+          .where(and(isNull(passwordResets.usedAt), gt(passwordResets.expiresAt, new Date())));
+        const resets = new Map(pending.map((reset) => [reset.userId, reset.expiresAt]));
+        return c.json({
+          users: list.map((user) => ({ ...user, resetExpiresAt: resets.get(user.id) ?? null })),
+        });
       })
+
+      // Lien de réinitialisation du mot de passe d'un compte. Comme pour une
+      // invitation, le jeton n'est renvoyé qu'une fois : l'admin le transmet
+      // lui-même. Un nouveau lien remplace celui qui était en cours.
+      .post("/users/:id/reset", zValidator("param", z.object({ id: z.uuid() })), async (c) => {
+        const { id } = c.req.valid("param");
+        const [user] = await db
+          .select({ disabledAt: users.disabledAt })
+          .from(users)
+          .where(and(eq(users.id, id), isNotNull(users.email)));
+        if (!user) return c.json(error("not-found", "Compte introuvable."), 404);
+        if (user.disabledAt) {
+          return c.json(error("account-disabled", "Réactivez d'abord ce compte."), 409);
+        }
+        const token = newToken();
+        const reset = await db.transaction(async (tx) => {
+          await tx
+            .delete(passwordResets)
+            .where(and(eq(passwordResets.userId, id), isNull(passwordResets.usedAt)));
+          const [created] = await tx
+            .insert(passwordResets)
+            .values({
+              tokenHash: hashToken(token),
+              userId: id,
+              createdBy: c.get("user")!.id,
+              expiresAt: daysFromNow(RESET_DAYS),
+            })
+            .returning({ expiresAt: passwordResets.expiresAt });
+          return created;
+        });
+        return c.json({ reset, token }, 201);
+      })
+
+      // Révoquer le lien en cours d'un compte.
+      .delete("/users/:id/reset", zValidator("param", z.object({ id: z.uuid() })), async (c) => {
+        await db
+          .delete(passwordResets)
+          .where(
+            and(eq(passwordResets.userId, c.req.valid("param").id), isNull(passwordResets.usedAt)),
+          );
+        return c.json({ deleted: true });
+      })
+
+      // Désactiver ou réactiver un compte. Désactiver ferme ses sessions et
+      // révoque son lien de réinitialisation ; rien n'est supprimé.
+      .patch(
+        "/users/:id",
+        zValidator("param", z.object({ id: z.uuid() })),
+        validate(z.object({ disabled: z.boolean() })),
+        async (c) => {
+          const { id } = c.req.valid("param");
+          const { disabled } = c.req.valid("json");
+          if (disabled && id === c.get("user")!.id) {
+            return c.json(
+              error("forbidden", "Vous ne pouvez pas désactiver votre propre compte."),
+              400,
+            );
+          }
+          const updated = await db.transaction(async (tx) => {
+            const rows = await tx
+              .update(users)
+              .set({ disabledAt: disabled ? new Date() : null })
+              .where(and(eq(users.id, id), isNotNull(users.email)))
+              .returning({ id: users.id });
+            if (rows.length > 0 && disabled) {
+              await tx.delete(sessions).where(eq(sessions.userId, id));
+              await tx
+                .delete(passwordResets)
+                .where(and(eq(passwordResets.userId, id), isNull(passwordResets.usedAt)));
+            }
+            return rows.length > 0;
+          });
+          if (!updated) return c.json(error("not-found", "Compte introuvable."), 404);
+          return c.json({ disabled });
+        },
+      )
   );
 }
