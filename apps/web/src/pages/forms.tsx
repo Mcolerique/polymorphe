@@ -47,12 +47,22 @@ export function AccountForm({
   submitLabel,
   onSubmit,
   children,
+  publicPage = true,
+  after,
 }: {
   title: string;
   intro?: ReactNode;
   submitLabel: string;
   onSubmit(values: Record<string, string>): Promise<void>;
   children: ReactNode;
+  /**
+   * Page publique (connexion, invitation…) : sans barre de navigation, le
+   * thème et la langue se choisissent ici. Faux pour « Mon compte », qui a
+   * déjà la barre : les sélecteurs y apparaîtraient deux fois.
+   */
+  publicPage?: boolean;
+  /** Contenu affiché sous le formulaire. */
+  after?: ReactNode;
 }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -80,10 +90,12 @@ export function AccountForm({
   return (
     <main className="mx-auto max-w-sm p-6 pt-16">
       {/* Les pages publiques n'ont pas de barre de navigation : la langue se choisit ici. */}
-      <div className="fixed top-3 right-4 flex gap-2">
-        <ThemeSwitch />
-        <LanguageSwitch />
-      </div>
+      {publicPage && (
+        <div className="fixed top-3 right-4 flex gap-2">
+          <ThemeSwitch />
+          <LanguageSwitch />
+        </div>
+      )}
       <Card className="p-5">
         <h1 className="mb-1 text-xl font-bold">{title}</h1>
         {intro && <div className="mb-4 text-sm text-ink-soft">{intro}</div>}
@@ -99,6 +111,7 @@ export function AccountForm({
           </Button>
         </form>
       </Card>
+      {after}
     </main>
   );
 }

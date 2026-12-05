@@ -1,16 +1,43 @@
 import { useState } from "react";
-import { useSessionUser } from "../session.tsx";
+import { Link } from "react-router";
+import { LogoutButton, useSessionUser } from "../session.tsx";
+import { useScreenMode } from "../layout/consultation.tsx";
+import { LanguageSwitch } from "../LanguageSwitch.tsx";
+import { ThemeSwitch } from "../theme/ThemeSwitch.tsx";
+import { Card } from "../ui.tsx";
 import { api } from "../api.ts";
 import { AccountForm, Field } from "./forms.tsx";
 import { t } from "../translate.ts";
 
-/** Page « Mon compte » : changement de mot de passe. */
+/**
+ * Page « Mon compte » : changement de mot de passe, puis l'administration (pour
+ * les admins) et la déconnexion. Sur téléphone, où la barre est allégée, le
+ * thème et la langue se choisissent aussi ici.
+ */
 export function AccountPage() {
   const user = useSessionUser();
   const [done, setDone] = useState(false);
+  const { narrow } = useScreenMode();
   return (
     <AccountForm
       title={t("Mon compte")}
+      publicPage={false}
+      after={
+        <Card className="mt-4 flex flex-col items-start gap-3 p-5 text-sm">
+          {narrow && (
+            <div className="flex flex-wrap items-center gap-2">
+              <ThemeSwitch />
+              <LanguageSwitch />
+            </div>
+          )}
+          {user.role === "admin" && (
+            <Link to="/admin" className="underline hover:text-ink">
+              {t("Administration")}
+            </Link>
+          )}
+          <LogoutButton className="-ml-2.5" />
+        </Card>
+      }
       intro={
         <>
           <p>

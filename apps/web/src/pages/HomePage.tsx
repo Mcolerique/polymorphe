@@ -3,6 +3,8 @@ import { Link, useLoaderData, useNavigate, useRevalidator } from "react-router";
 import { api, type CharacterSummary } from "../api.ts";
 import { systemName, SYSTEMS } from "../systems/index.ts";
 import { Button, Card } from "../ui.tsx";
+import { useScreenMode } from "../layout/consultation.tsx";
+import { LogoutButton } from "../session.tsx";
 import { LOCALE, t } from "../translate.ts";
 
 /** Charge la liste des personnages avant d'afficher la page. */
@@ -28,6 +30,8 @@ export function HomePage() {
     await api.deleteCharacter(character.id);
     await revalidator.revalidate();
   };
+
+  const { narrow } = useScreenMode();
 
   return (
     <main className="mx-auto max-w-5xl p-6">
@@ -114,6 +118,12 @@ export function HomePage() {
             </li>
           ))}
         </ul>
+      )}
+      {/* Sur téléphone, la barre n'a pas de déconnexion : elle se trouve ici. */}
+      {narrow && (
+        <div className="mt-6 flex justify-center">
+          <LogoutButton />
+        </div>
       )}
     </main>
   );

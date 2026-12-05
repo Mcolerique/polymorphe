@@ -23,6 +23,7 @@ import { characterLoader, CharacterPage } from "./pages/CharacterPage.tsx";
 import { creationLoader, CreationPage } from "./pages/CreationPage.tsx";
 import { editEntryLoader, newEntryLoader, WorkshopEditor } from "./workshop/WorkshopEditor.tsx";
 import { entryLoader, WorkshopEntryPage } from "./workshop/WorkshopEntryPage.tsx";
+import { WideScreenOnly } from "./layout/WideScreenOnly.tsx";
 import { ImportPage } from "./workshop/ImportPage.tsx";
 import { workshopIndexLoader, workshopLoader, WorkshopPage } from "./workshop/WorkshopPage.tsx";
 import { t } from "./translate.ts";
@@ -91,39 +92,45 @@ export const router = createBrowserRouter([
         errorElement: <ErrorPage />,
       },
       { path: "/account", element: <AccountPage /> },
-      { path: "/workshop", loader: workshopIndexLoader },
-      { path: "/workshop/new/:type", loader: legacyWorkshopLoader },
-      { path: "/workshop/entry/:id", loader: legacyWorkshopLoader },
-      { path: "/workshop/entry/:id/edit", loader: legacyWorkshopLoader },
+      // Le workshop demande un grand écran : sur téléphone, un message le remplace.
       {
-        path: "/workshop/:systemId",
-        element: <WorkshopPage />,
-        loader: workshopLoader,
-        errorElement: <ErrorPage />,
-      },
-      {
-        path: "/workshop/:systemId/import",
-        element: <ImportPage />,
-        loader: workshopLoader,
-        errorElement: <ErrorPage />,
-      },
-      {
-        path: "/workshop/:systemId/new/:type",
-        element: <WorkshopEditor />,
-        loader: newEntryLoader,
-        errorElement: <ErrorPage />,
-      },
-      {
-        path: "/workshop/:systemId/entry/:id",
-        element: <WorkshopEntryPage />,
-        loader: entryLoader,
-        errorElement: <ErrorPage />,
-      },
-      {
-        path: "/workshop/:systemId/entry/:id/edit",
-        element: <WorkshopEditor />,
-        loader: editEntryLoader,
-        errorElement: <ErrorPage />,
+        element: <WideScreenOnly />,
+        children: [
+          { path: "/workshop", loader: workshopIndexLoader },
+          { path: "/workshop/new/:type", loader: legacyWorkshopLoader },
+          { path: "/workshop/entry/:id", loader: legacyWorkshopLoader },
+          { path: "/workshop/entry/:id/edit", loader: legacyWorkshopLoader },
+          {
+            path: "/workshop/:systemId",
+            element: <WorkshopPage />,
+            loader: workshopLoader,
+            errorElement: <ErrorPage />,
+          },
+          {
+            path: "/workshop/:systemId/import",
+            element: <ImportPage />,
+            loader: workshopLoader,
+            errorElement: <ErrorPage />,
+          },
+          {
+            path: "/workshop/:systemId/new/:type",
+            element: <WorkshopEditor />,
+            loader: newEntryLoader,
+            errorElement: <ErrorPage />,
+          },
+          {
+            path: "/workshop/:systemId/entry/:id",
+            element: <WorkshopEntryPage />,
+            loader: entryLoader,
+            errorElement: <ErrorPage />,
+          },
+          {
+            path: "/workshop/:systemId/entry/:id/edit",
+            element: <WorkshopEditor />,
+            loader: editEntryLoader,
+            errorElement: <ErrorPage />,
+          },
+        ],
       },
       {
         path: "/admin",
