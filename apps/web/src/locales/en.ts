@@ -1754,4 +1754,25 @@ export const EN: Readonly<Record<string, string>> = {
   "Installer l'application": "Install the app",
   "Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.":
     "The server is not responding. Check your connection, then try again.",
+  "Compte introuvable.": "Account not found.",
+  "Ce compte est désactivé. Voyez avec l'administrateur.":
+    "This account is disabled. Please contact the administrator.",
+  "Réactivez d'abord ce compte.": "Re-enable this account first.",
+  "Vous ne pouvez pas désactiver votre propre compte.": "You cannot disable your own account.",
+  "Ce lien de réinitialisation n'est plus valable.": "This reset link is no longer valid.",
+  "Désactiver le compte de {0} ? Ses sessions seront fermées et il ne pourra plus se connecter. Ses personnages sont conservés.":
+    "Disable {0}'s account? Their sessions will be closed and they will no longer be able to sign in. Their characters are kept.",
+  Désactivé: "Disabled",
+  "Nouveau lien de réinitialisation": "New reset link",
+  "Réinitialiser le mot de passe": "Reset password",
+  Réactiver: "Re-enable",
+  Désactiver: "Disable",
+  "Lien de réinitialisation valable jusqu'au {0}": "Reset link valid until {0}",
+  "Le lien permet de choisir un nouveau mot de passe et reste valable 3 jours. Il n'est affiché qu'une fois : copiez-le et envoyez-le vous-même.":
+    "The link lets the person choose a new password and stays valid for 3 days. It is shown only once: copy it and send it yourself.",
+  "Lien expiré": "Link expired",
+  "Ce lien a déjà servi ou n'est plus valable. Demandez-en un nouveau à l'administrateur.":
+    "This link has already been used or is no longer valid. Ask the administrator for a new one.",
+  "Choisissez un nouveau mot de passe pour le compte de {0}. Vos autres sessions seront fermées.":
+    "Choose a new password for {0}'s account. Your other sessions will be closed.",
 };

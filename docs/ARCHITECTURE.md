@@ -407,6 +407,15 @@ celui de l'application (identifiants `uuid`, tables en français dans le code).
 - Inscription uniquement par lien d'invitation, à usage unique, valable
   7 jours, créé et révocable par un admin. Le lien n'est affiché qu'une fois.
 - Changer de mot de passe ferme les autres sessions.
+- Mot de passe oublié : un admin crée un lien de réinitialisation pour le
+  compte (table `password_resets`), à usage unique, valable 3 jours, affiché
+  une fois, sur le modèle des invitations. Un nouveau lien remplace celui en
+  cours. L'utiliser change le mot de passe, ferme toutes les sessions du
+  compte et connecte.
+- Un admin peut désactiver un compte (`users.disabled_at`), sauf le sien :
+  ses sessions sont fermées, son lien de réinitialisation révoqué, et la
+  connexion refusée (le message ne le dit qu'après un mot de passe juste).
+  Rien n'est supprimé ; réactiver rend l'accès.
 
 | Route | Rôle |
 |---|---|
@@ -416,8 +425,12 @@ celui de l'application (identifiants `uuid`, tables en français dans le code).
 | `GET /auth/invites/:token` | Vérifie un lien d'invitation |
 | `POST /auth/register` | Inscription avec un lien d'invitation |
 | `POST /auth/password` | Changement de mot de passe |
+| `GET /auth/resets/:token` | Vérifie un lien de réinitialisation (renvoie le nom du compte) |
+| `POST /auth/reset` | Nouveau mot de passe avec un lien de réinitialisation |
 | `GET`, `POST /admin/invites`, `DELETE /admin/invites/:id` | Invitations (admin) |
-| `GET /admin/users` | Comptes (admin) |
+| `GET /admin/users` | Comptes, avec leur état et le lien en cours (admin) |
+| `POST`, `DELETE /admin/users/:id/reset` | Crée ou révoque un lien de réinitialisation (admin) |
+| `PATCH /admin/users/:id` | Désactive ou réactive un compte : `{ disabled }` (admin) |
 
 ## Personnage D&D 5e
 
