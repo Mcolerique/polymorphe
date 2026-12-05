@@ -227,3 +227,103 @@ describe("invitations", () => {
     expect((await app.request("/characters", { headers: { cookie: other } })).status).toBe(401);
   });
 });
+
+describe("administration des comptes", () => {
+  /** L'identifiant du compte de Camille, créé par les tests d'invitation. */
+  async function camille(): Promise<{
+    id: string;
+    resetExpiresAt: string | null;
+    disabledAt: string | null;
+  }> {
+    const { users } = await body(app.request("/admin/users", { headers: { cookie: admin } }));
+    return users.find((user: { email: string }) => user.email === "camille@example.test");
+  }
+  const login = (password: string) =>
+    send("POST", "/auth/login", { email: "camille@example.test", password });
+
+  it("est réservée aux admins", async () => {
+    const { id } = await camille();
+    expect((await send("POST", `/admin/users/${id}/reset`)).status).toBe(403);
+    expect((await send("PATCH", `/admin/users/${id}`, { disabled: true })).status).toBe(403);
+  });
+
+  it("un lien de réinitialisation change le mot de passe, une seule fois", async () => {
+    const { id } = await camille();
+    const session = cookieOf(await login("nouveau-secret-123"));
+    const first = await body(send("POST", `/admin/users/${id}/reset`, undefined, admin));
+    const created = await send("POST", `/admin/users/${id}/reset`, undefined, admin);
+    expect(created.status).toBe(201);
+    const { token } = await body(created);
+    // Un nouveau lien remplace l'ancien, et la liste des comptes l'annonce.
+    expect((await app.request(`/auth/resets/${first.token}`)).status).toBe(404);
+    expect(await body(app.request(`/auth/resets/${token}`))).toEqual({ name: "Camille" });
+    expect((await camille()).resetExpiresAt).not.toBeNull();
+
+    expect((await send("POST", "/auth/reset", { token, password: "court" })).status).toBe(400);
+    const reset = await send("POST", "/auth/reset", { token, password: "secret-retrouve-42" });
+    expect(reset.status).toBe(200);
+    // Connecté d'office ; les anciennes sessions sont fermées.
+    expect(
+      (await app.request("/characters", { headers: { cookie: cookieOf(reset) } })).status,
+    ).toBe(200);
+    expect((await app.request("/characters", { headers: { cookie: session } })).status).toBe(401);
+    expect((await login("nouveau-secret-123")).status).toBe(401);
+    expect((await login("secret-retrouve-42")).status).toBe(200);
+    // Le lien est consommé.
+    const again = await send("POST", "/auth/reset", { token, password: "encore-un-autre-42" });
+    expect(again.status).toBe(400);
+    expect((await body(again)).error.code).toBe("invalid-reset");
+    expect((await camille()).resetExpiresAt).toBeNull();
+  });
+
+  it("un lien se révoque", async () => {
+    const { id } = await camille();
+    const { token } = await body(send("POST", `/admin/users/${id}/reset`, undefined, admin));
+    expect((await send("DELETE", `/admin/users/${id}/reset`, undefined, admin)).status).toBe(200);
+    expect((await app.request(`/auth/resets/${token}`)).status).toBe(404);
+  });
+
+  it("désactiver un compte ferme ses sessions et bloque la connexion", async () => {
+    const { id } = await camille();
+    const session = cookieOf(await login("secret-retrouve-42"));
+    const { token } = await body(send("POST", `/admin/users/${id}/reset`, undefined, admin));
+
+    expect((await send("PATCH", `/admin/users/${id}`, { disabled: true }, admin)).status).toBe(200);
+    expect((await camille()).disabledAt).not.toBeNull();
+    expect((await app.request("/characters", { headers: { cookie: session } })).status).toBe(401);
+    // Le bon mot de passe ne suffit plus, et le message le dit.
+    const refused = await login("secret-retrouve-42");
+    expect(refused.status).toBe(403);
+    expect((await body(refused)).error.code).toBe("account-disabled");
+    // Le lien en cours est révoqué, et on ne peut pas en créer un autre.
+    expect((await app.request(`/auth/resets/${token}`)).status).toBe(404);
+    expect((await send("POST", `/admin/users/${id}/reset`, undefined, admin)).status).toBe(409);
+
+    // Réactivé, le compte retrouve l'accès, personnages compris.
+    expect((await send("PATCH", `/admin/users/${id}`, { disabled: false }, admin)).status).toBe(
+      200,
+    );
+    const back = await login("secret-retrouve-42");
+    expect(back.status).toBe(200);
+    const { characters } = await body(
+      app.request("/characters", { headers: { cookie: cookieOf(back) } }),
+    );
+    expect(characters).toHaveLength(1);
+  });
+
+  it("un admin ne peut pas se désactiver lui-même", async () => {
+    const { user } = await body(app.request("/auth/status", { headers: { cookie: admin } }));
+    const response = await send("PATCH", `/admin/users/${user.id}`, { disabled: true }, admin);
+    expect(response.status).toBe(400);
+  });
+
+  it("répond introuvable pour un compte inconnu", async () => {
+    const unknown = "00000000-0000-4000-8000-000000000000";
+    expect((await send("POST", `/admin/users/${unknown}/reset`, undefined, admin)).status).toBe(
+      404,
+    );
+    expect((await send("PATCH", `/admin/users/${unknown}`, { disabled: true }, admin)).status).toBe(
+      404,
+    );
+  });
+});

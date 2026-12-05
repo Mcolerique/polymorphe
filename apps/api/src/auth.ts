@@ -28,6 +28,8 @@ const KEY_LENGTH = 64;
 export const SESSION_DAYS = 30;
 /** Durée de validité d'une invitation. */
 export const INVITE_DAYS = 7;
+/** Durée de validité d'un lien de réinitialisation du mot de passe. */
+export const RESET_DAYS = 3;
 /** Nom du cookie de session. */
 export const SESSION_COOKIE = "polymorphe_session";
 
@@ -103,12 +105,15 @@ export async function readSession(db: Database, token: string): Promise<SessionU
       name: users.name,
       email: users.email,
       role: users.role,
+      disabledAt: users.disabledAt,
       expiresAt: sessions.expiresAt,
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date())));
-  if (!row?.email) return undefined;
+  // Un compte désactivé perd ses sessions ; on vérifie quand même ici, au cas
+  // où une session aurait survécu.
+  if (!row?.email || row.disabledAt) return undefined;
 
   const renewAfter = daysFromNow(SESSION_DAYS - 1);
   if (row.expiresAt < renewAfter) {

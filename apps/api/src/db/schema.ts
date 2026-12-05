@@ -44,6 +44,11 @@ export const users = pgTable(
     passwordHash: text("password_hash"),
     /** `admin` ou `user`. */
     role: text("role").notNull().default("user"),
+    /**
+     * Compte désactivé par un admin : il ne peut plus se connecter, ses
+     * sessions sont fermées. Ses personnages et son contenu restent en base.
+     */
+    disabledAt: timestamp("disabled_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (table) => [uniqueIndex("users_email_idx").on(table.email)],
@@ -81,6 +86,28 @@ export const invites = pgTable("invites", {
   usedBy: uuid("used_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 });
+
+/**
+ * Réinitialisations de mot de passe : un lien à usage unique, créé par un
+ * admin pour un compte, sur le modèle des invitations. Un seul lien en cours
+ * par compte : en créer un nouveau remplace l'ancien.
+ */
+export const passwordResets = pgTable(
+  "password_resets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Empreinte SHA-256 du jeton du lien. */
+    tokenHash: text("token_hash").notNull().unique(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [index("password_resets_user_idx").on(table.userId)],
+);
 
 /** Personnages : un document par personnage, tous systèmes confondus. */
 export const characters = pgTable(
