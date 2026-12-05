@@ -93,7 +93,7 @@ export function SpellSlots() {
           <li className="flex items-center justify-between py-0.5">
             <span>
               {t("Magie de pacte")}{" "}
-              <span className="text-xs text-neutral-500">
+              <span className="text-xs text-muted">
                 {t("niveau")} {pact.slotLevel}
               </span>
             </span>
@@ -120,14 +120,14 @@ export function CombatTab() {
     <div>
       <SectionTitle>{t("Attaques")}</SectionTitle>
       {sheet.attacks.length === 0 ? (
-        <p className="text-sm text-neutral-500">{t("Équipez une arme depuis l'inventaire.")}</p>
+        <p className="text-sm text-muted">{t("Équipez une arme depuis l'inventaire.")}</p>
       ) : (
         <ul className="text-sm">
           {sheet.attacks.map((attack) => (
             <li key={attack.instanceId} className="flex items-center justify-between gap-2 py-0.5">
               <span>
                 {localize(attack.name)}{" "}
-                <span className="text-xs text-neutral-500">
+                <span className="text-xs text-muted">
                   {attack.properties
                     .map((property) => WEAPON_PROPERTIES[property] ?? property)
                     .join(", ")}
@@ -175,7 +175,7 @@ export function CombatTab() {
             <li key={resource.id} className="flex items-center justify-between gap-2 py-0.5">
               <span>
                 {name}{" "}
-                <span className="text-xs text-neutral-500">
+                <span className="text-xs text-muted">
                   {RECHARGE_NAMES[resource.recharge] ?? resource.recharge}
                 </span>
               </span>
@@ -202,7 +202,7 @@ export function CombatTab() {
           return (
             <li key={die} className="flex items-center justify-between gap-2 py-0.5">
               <span>
-                {t("Dés de vie")} <span className="text-xs text-neutral-500">{die}</span>
+                {t("Dés de vie")} <span className="text-xs text-muted">{die}</span>
               </span>
               <Pips
                 label={t("Dé de vie {0}", [die])}

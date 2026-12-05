@@ -40,12 +40,12 @@ export function ProficiencySummary() {
     <>
       <SectionTitle>{t("Maîtrises et langues")}</SectionTitle>
       {proficiencies.length === 0 && (
-        <p className="text-sm text-neutral-500">{t("Aucune pour l'instant.")}</p>
+        <p className="text-sm text-muted">{t("Aucune pour l'instant.")}</p>
       )}
       <dl className="text-sm">
         {proficiencies.map((group) => (
           <div key={group.label} className="flex gap-2 py-0.5">
-            <dt className="w-24 shrink-0 text-neutral-500">{group.label}</dt>
+            <dt className="w-24 shrink-0 text-muted">{group.label}</dt>
             <dd>{[...new Set(group.values)].join(", ")}</dd>
           </div>
         ))}
@@ -64,13 +64,13 @@ export function FeaturesTab() {
 
       <SectionTitle>{t("Capacités et traits")}</SectionTitle>
       {sheet.features.length === 0 && (
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-muted">
           {t("Les capacités apparaîtront ici une fois la race et la classe choisies.")}
         </p>
       )}
       <ul className="text-sm">
         {mergeChosenOptions(sheet.features).map((feature) => (
-          <li key={feature.id} className="border-b border-neutral-100 py-1 last:border-b-0">
+          <li key={feature.id} className="border-b border-line py-1 last:border-b-0">
             <FeatureLine feature={feature} />
           </li>
         ))}

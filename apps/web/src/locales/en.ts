@@ -397,6 +397,7 @@ export const EN: Readonly<Record<string, string>> = {
   "Cible de l'effet": "Effect target",
   "Cible du bonus": "Bonus target",
   Citadin: "Urban",
+  Clair: "Light",
   Classe: "Class",
   "Classe : {0}": "Class: {0}",
   "Classe d'armure": "Armor Class",
@@ -412,6 +413,7 @@ export const EN: Readonly<Record<string, string>> = {
     "Ticking a saving throw or skill calculates its bonus (modifier + proficiency",
   cochée: "ticked",
   Combat: "Combat",
+  "Comme le système": "Same as system",
   Commun: "Common",
   "Commun des profondeurs": "Undercommon",
   "commun, gobelin": "common, goblin",
@@ -783,8 +785,6 @@ export const EN: Readonly<Record<string, string>> = {
   Justicier: "Lawman",
   kg: "kg",
   Ki: "Ki",
-  "L'API ne répond pas. Vérifiez qu'elle est lancée.":
-    "The API is not responding. Check that it is running.",
   "L'application n'a pas pu charger cette page.": "The application could not load this page.",
   "L'armure a été touchée : −1 PA": "The armor was hit: −1 SP",
   "L'enregistrement crée une nouvelle version. Les fiches qui utilisent l'ancienne la gardent, et proposent la mise à jour.":
@@ -1445,6 +1445,7 @@ export const EN: Readonly<Record<string, string>> = {
     "If your GM allows it, a feat can replace an ability score increase.",
   Sociabilité: "Social",
   Solo: "Solo",
+  Sombre: "Dark",
   Sort: "Spell",
   "Sort mineur": "Cantrip",
   "sort mineur": "cantrip",
@@ -1507,6 +1508,7 @@ export const EN: Readonly<Record<string, string>> = {
   "Texte de la manœuvre": "Move text",
   "Texte de la particularité": "Feature text",
   "Texte de règles affiché sur la fiche": "Rules text shown on the sheet",
+  "Thème d'affichage": "Display theme",
   "Tiers de lanceur (chevalier occulte, escroc arcanique)":
     "Third caster (eldritch knight, arcane trickster)",
   Tir: "Ranged Weapon",
@@ -1741,4 +1743,15 @@ export const EN: Readonly<Record<string, string>> = {
   "← Personnages": "← Characters",
   "← Workshop": "← Workshop",
   "−2 pour": "−2 to",
+  "Consultation : seules les valeurs de partie se modifient.":
+    "Read-only: only in-game values can be changed.",
+  "Mode complet sur petit écran.": "Full mode on a small screen.",
+  "Mode complet": "Full mode",
+  Consultation: "Read-only",
+  "Le workshop sert à créer du contenu : il demande un écran plus large. Sur téléphone, les fiches restent consultables.":
+    "The workshop is for creating content and needs a wider screen. On a phone, sheets can still be viewed.",
+  "Rien de noté.": "Nothing written.",
+  "Installer l'application": "Install the app",
+  "Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.":
+    "The server is not responding. Check your connection, then try again.",
 };

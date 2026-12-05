@@ -183,22 +183,20 @@ export function StartingEquipmentEditor({
 
   return (
     <div className="flex flex-col gap-2 text-sm">
-      <p className="text-neutral-600">{t("Objets donnés")}</p>
+      <p className="text-ink-soft">{t("Objets donnés")}</p>
       <ItemList
         value={equipment.items}
         onChange={(next) => set({ ...equipment, items: next })}
         items={items}
       />
 
-      <p className="mt-1 text-neutral-600">{t("Alternatives")}</p>
+      <p className="mt-1 text-ink-soft">{t("Alternatives")}</p>
       {equipment.choices.map((choice, index) => (
-        <fieldset key={index} className="rounded-md border border-neutral-200 p-2">
-          <legend className="px-1 text-xs text-neutral-500">{t("Au choix")}</legend>
+        <fieldset key={index} className="rounded-field border border-line p-2">
+          <legend className="px-1 text-xs text-muted">{t("Au choix")}</legend>
           {choice.options.map((option, at) => (
             <div key={at} className="mb-2 flex gap-2">
-              <span className="w-6 shrink-0 pt-1 text-neutral-500">
-                {String.fromCharCode(97 + at)})
-              </span>
+              <span className="w-6 shrink-0 pt-1 text-muted">{String.fromCharCode(97 + at)})</span>
               <div className="flex-1">
                 <ItemList
                   value={option}
@@ -250,7 +248,7 @@ export function StartingEquipmentEditor({
       </Button>
 
       <label className="mt-1 flex items-center gap-2">
-        <span className="text-neutral-600">{t("Or")}</span>
+        <span className="text-ink-soft">{t("Or")}</span>
         <input
           type="number"
           min={0}
@@ -323,7 +321,7 @@ export function StartingEquipmentSummary({ value }: { value: StartingEquipment |
   return (
     <div className="mt-2 text-sm">
       <p className="font-medium">{t("Équipement de départ")}</p>
-      <ul className="list-disc pl-5 text-neutral-700">
+      <ul className="list-disc pl-5 text-ink-soft">
         {value.items.map((item, index) => (
           <li key={`item-${index}`}>{itemText(item, names)}</li>
         ))}

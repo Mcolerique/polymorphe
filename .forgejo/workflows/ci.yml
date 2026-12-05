@@ -1,9 +1,16 @@
 # Pipeline d'intégration continue (Forgejo Actions).
 #
-# Étapes, dans l'ordre : lint -> test -> quality -> build.
+# Étapes, dans l'ordre : changes -> lint -> test -> quality -> build -> e2e.
 # Chaque étape ne démarre que si la précédente a réussi (clé `needs`).
+# `changes` regarde les fichiers modifiés : si seule la documentation a changé
+# (fichiers Markdown, licence), toutes les étapes suivantes sont ignorées. La
+# pipeline se termine quand même, donc une merge request de doc reste
+# fusionnable. Détail dans scripts/ci-changes.sh.
 # Les dépendances sont mises en cache entre les étapes et entre les exécutions.
 # Le déploiement automatique n'est pas encore en place.
+#
+# Le miroir GitHub a sa copie de cette pipeline (.github/workflows/ci.yml) :
+# toute étape ajoutée ou modifiée ici doit y être reportée.
 name: CI
 
 # À chaque push, sur n'importe quelle branche. Une merge request n'a pas besoin
@@ -16,8 +23,30 @@ env:
   PNPM_VERSION: 12.21.0
 
 jobs:
+  # Détection des fichiers modifiés : dit si du code (tout ce qui n'est pas de
+  # la documentation) a été touché. Les étapes suivantes en dépendent.
+  changes:
+    runs-on: docker
+    container:
+      image: node:26-bookworm
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+    steps:
+      # Historique complet : il faut pouvoir comparer avec `main` ou avec le
+      # commit précédent.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Détecter les changements
+        id: detect
+        run: ./scripts/ci-changes.sh "${{ github.ref_name }}" "${{ github.event.before }}"
+
   # Style et erreurs statiques : ESLint puis vérification du formatage Prettier.
+  # Ignorée si seule la doc a changé ; les étapes suivantes, qui en dépendent,
+  # le sont alors aussi.
   lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: docker
     container:
       image: node:26-bookworm
@@ -67,7 +96,8 @@ jobs:
       - name: Tests
         run: pnpm test
 
-  # Qualité : cohérence des types et failles connues dans les dépendances.
+  # Qualité : cohérence des types, failles connues dans les dépendances et
+  # couverture de code des tests unitaires.
   quality:
     needs: test
     runs-on: docker
@@ -94,6 +124,21 @@ jobs:
         run: pnpm typecheck
       - name: Audit des dépendances
         run: pnpm audit --audit-level high
+      # Couverture de code des tests unitaires, en un rapport pour tout le
+      # monorepo. Échoue sous les seuils fixés dans vitest.config.ts.
+      - name: Couverture du code
+        run: pnpm coverage
+      # Rapport HTML téléchargeable depuis la page de l'exécution, même quand
+      # les seuils ne sont pas atteints (pour voir ce qui manque). Version
+      # Forgejo de l'action : celle de GitHub (v4) refuse les forges autres
+      # que github.com.
+      - name: Publier le rapport de couverture
+        if: always()
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: couverture
+          path: coverage/
+          retention-days: 14
 
   # Compilation de l'API et du front, pour garantir que tout est livrable.
   build:
@@ -120,3 +165,35 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build
         run: pnpm build
+
+  # Tests de bout en bout : l'application complète (API et front) dans un vrai
+  # navigateur, sur une base vide. Chromium et ses bibliothèques système
+  # s'installent dans le conteneur à chaque exécution.
+  e2e:
+    needs: build
+    runs-on: docker
+    container:
+      image: node:26-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer pnpm
+        run: npm install --global pnpm@${{ env.PNPM_VERSION }}
+      # Cache du magasin pnpm : la clé dépend du lockfile, donc le cache est
+      # réutilisé tant que les dépendances ne changent pas.
+      - name: Localiser le magasin pnpm
+        run: echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+      - name: Restaurer le cache pnpm
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PNPM_STORE }}
+          key: pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
+          # À défaut de correspondance exacte, repartir du cache le plus récent.
+          restore-keys: pnpm-store-
+      - name: Installer les dépendances
+        run: pnpm install --frozen-lockfile
+      - name: Installer Chromium
+        run: pnpm --filter @polymorphe/e2e exec playwright install --with-deps chromium
+      - name: Tests de bout en bout
+        run: pnpm e2e
+        env:
+          CI: "true"

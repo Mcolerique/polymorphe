@@ -130,8 +130,9 @@ describe("personnages", () => {
 
     const list = await body(request("/characters"));
     expect(list.characters.map((character: Character) => character.id)).toContain(created.id);
-    // La liste ne transporte pas les documents complets.
+    // La liste ne transporte pas les documents complets, seulement le portrait.
     expect(list.characters[0]).not.toHaveProperty("data");
+    expect(list.characters[0]).toHaveProperty("portrait", null);
 
     expect((await send("DELETE", `/characters/${created.id}`)).status).toBe(200);
     expect((await request(`/characters/${created.id}`)).status).toBe(404);

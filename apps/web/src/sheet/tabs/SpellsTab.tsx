@@ -7,6 +7,7 @@ import { useSheet } from "../context.ts";
 import { entryName } from "../labels.ts";
 import { Value } from "../Value.tsx";
 import { SpellSlots } from "./CombatTab.tsx";
+import { Editable, useLocked } from "../../layout/consultation.tsx";
 import { t } from "../../translate.ts";
 
 type Find = (id: string) => Dnd5eContentEntry | undefined;
@@ -82,7 +83,7 @@ function SourceEditor({ index, spell }: { index: number; spell: SpellEntry }) {
   const value = sourceValue(spell.source, character);
   return (
     <div className="mt-1 flex flex-wrap items-center gap-2 pl-6 text-xs">
-      <span className="text-neutral-500">{t("Provenance")}</span>
+      <span className="text-muted">{t("Provenance")}</span>
       <Select
         aria-label={t("Provenance du sort")}
         placeholder={value ? undefined : sourceName(spell.source, find)}
@@ -119,6 +120,7 @@ export function SpellsTab() {
   );
   const [chosenSource, setChosenSource] = useState("");
   const [freeLabel, setFreeLabel] = useState("");
+  const locked = useLocked();
   // Provenance des sorts ajoutés : celle choisie, sinon la première classe de lanceur.
   const sourceKey = options.some((option) => option.value === chosenSource)
     ? chosenSource
@@ -145,7 +147,7 @@ export function SpellsTab() {
   return (
     <div>
       {casters.length === 0 && (
-        <p className="mb-2 text-sm text-neutral-500">
+        <p className="mb-2 text-sm text-muted">
           {t(
             "Aucune classe de lanceur de sorts. Un sort donné par un objet ou une autre source peut quand même s'ajouter ci-dessous.",
           )}
@@ -157,7 +159,7 @@ export function SpellsTab() {
           <li key={caster.classId} className="flex items-center justify-between py-0.5">
             <span>
               {entryName(find, caster.classId)}{" "}
-              <span className="text-xs text-neutral-500">{ABILITY_NAMES[caster.ability]}</span>
+              <span className="text-xs text-muted">{ABILITY_NAMES[caster.ability]}</span>
             </span>
             <span>
               {t("DD")}{" "}
@@ -178,17 +180,20 @@ export function SpellsTab() {
         ))}
       </ul>
 
-      {casters.length > 0 && <SpellSlots />}
+      {/* Les emplacements se dépensent en partie, même en consultation. */}
+      {casters.length > 0 && (
+        <Editable>
+          <SpellSlots />
+        </Editable>
+      )}
 
       <SectionTitle>{t("Sorts")}</SectionTitle>
       {known.length === 0 && (
-        <p className="text-sm text-neutral-500">
-          {t("Ajoutez vos sorts avec la recherche ci-dessous.")}
-        </p>
+        <p className="text-sm text-muted">{t("Ajoutez vos sorts avec la recherche ci-dessous.")}</p>
       )}
       <ul className="text-sm">
         {known.map(({ spell, index, entry }) => (
-          <li key={index} className="border-b border-neutral-100 py-1 last:border-b-0">
+          <li key={index} className="border-b border-line py-1 last:border-b-0">
             <details>
               <summary className="flex cursor-pointer items-center gap-2">
                 <input
@@ -201,11 +206,9 @@ export function SpellsTab() {
                 />
                 <span className="flex-1">
                   {entryName(find, spell.spellRef.id)}{" "}
-                  <span className="text-xs text-neutral-500">
-                    · {sourceName(spell.source, find)}
-                  </span>
+                  <span className="text-xs text-muted">· {sourceName(spell.source, find)}</span>
                 </span>
-                <span className="text-xs text-neutral-500">
+                <span className="text-xs text-muted">
                   {entry?.type === "spell" &&
                     (entry.data.level === 0
                       ? t("sort mineur")
@@ -217,7 +220,7 @@ export function SpellsTab() {
               </summary>
               <SourceEditor index={index} spell={spell} />
               {entry?.type === "spell" && (
-                <div className="mt-1 pl-6 text-xs text-neutral-600">
+                <div className="mt-1 pl-6 text-xs text-ink-soft">
                   <p>
                     {localize(entry.data.castingTime)} · {localize(entry.data.range)} ·{" "}
                     {localize(entry.data.duration)}
@@ -235,10 +238,10 @@ export function SpellsTab() {
         ))}
       </ul>
 
-      <SectionTitle>{t("Ajouter un sort")}</SectionTitle>
-      <div className="flex flex-col gap-2">
+      {!locked && <SectionTitle>{t("Ajouter un sort")}</SectionTitle>}
+      <div className={locked ? "hidden" : "flex flex-col gap-2"}>
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-neutral-600">{t("Provenance")}</span>
+          <span className="text-ink-soft">{t("Provenance")}</span>
           <Select
             aria-label={t("Provenance du sort ajouté")}
             placeholder={sourceKey ? undefined : t("Choisir une provenance")}
@@ -250,7 +253,7 @@ export function SpellsTab() {
             <input
               aria-label={t("Provenance libre du sort ajouté")}
               placeholder={t("D'où vient ce sort ?")}
-              className="rounded-md border border-neutral-300 px-2 py-1 text-sm"
+              className="rounded-field border border-line-strong px-2 py-1 text-sm"
               value={freeLabel}
               onChange={(event) => setFreeLabel(event.target.value)}
             />

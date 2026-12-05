@@ -2,8 +2,21 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover : l'application installée occupe tout l'écran ; la
+         barre d'onglets du bas tient compte de la zone de l'encoche. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Polymorphe</title>
+    <meta
+      name="description"
+      content="Fiches de personnage pour D&D 5e, Cyberpunk RED et Avatar Legends."
+    />
+    <!-- Application installable : manifeste, icônes, couleur de la barre du système. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Polymorphe" />
+    <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
   </head>
   <body>
     <div id="root"></div>

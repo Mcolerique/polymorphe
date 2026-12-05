@@ -3,6 +3,8 @@ import { Link, useLoaderData, useNavigate, useRevalidator } from "react-router";
 import { api, type CharacterSummary } from "../api.ts";
 import { systemName, SYSTEMS } from "../systems/index.ts";
 import { Button, Card } from "../ui.tsx";
+import { useScreenMode } from "../layout/consultation.tsx";
+import { LogoutButton } from "../session.tsx";
 import { LOCALE, t } from "../translate.ts";
 
 /** Charge la liste des personnages avant d'afficher la page. */
@@ -29,12 +31,14 @@ export function HomePage() {
     await revalidator.revalidate();
   };
 
+  const { narrow } = useScreenMode();
+
   return (
-    <main className="mx-auto max-w-2xl p-6">
+    <main className="mx-auto max-w-5xl p-6">
       <header className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">{t("Polymorphe")}</h1>
-          <p className="text-sm text-neutral-500">{t("Vos personnages")}</p>
+          <p className="text-sm text-muted">{t("Vos personnages")}</p>
         </div>
         <Button
           variant="primary"
@@ -62,29 +66,64 @@ export function HomePage() {
       )}
 
       {characters.length === 0 ? (
-        <Card className="text-center text-neutral-500">
-          <p className="font-medium text-neutral-800">{t("Créez votre premier personnage")}</p>
+        <Card className="text-center text-muted">
+          <p className="font-medium text-ink">{t("Créez votre premier personnage")}</p>
           <p className="text-sm">{t("Il apparaîtra ici, prêt à être ouvert en partie.")}</p>
         </Card>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {characters.map((character) => (
-            <li key={character.id}>
-              <Card className="flex items-center gap-3">
-                <Link to={`/characters/${character.id}`} className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{character.name || t("Sans nom")}</p>
-                  <p className="text-xs text-neutral-500">
+            // Chaque carte prend l'ambiance de son jeu (thème posé sur la carte).
+            <li
+              key={character.id}
+              data-system={character.systemId}
+              className="pm-card flex flex-col overflow-hidden rounded-card border border-line bg-surface text-ink"
+            >
+              <Link
+                to={`/characters/${character.id}`}
+                className="flex flex-1 flex-col hover:bg-surface-2"
+              >
+                <div className="flex h-36 items-center justify-center border-b border-line bg-surface-2">
+                  {character.portrait ? (
+                    <img
+                      src={character.portrait}
+                      alt={t("Portrait de {0}", [character.name || t("Sans nom")])}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span aria-hidden className="pm-display text-5xl text-accent">
+                      {(character.name || "?").trim().charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-col gap-1 px-4 py-3">
+                  <span className="pm-display truncate text-xl font-bold">
+                    {character.name || t("Sans nom")}
+                  </span>
+                  <span className="pm-display text-xs tracking-wider text-accent uppercase">
                     {systemName(character.systemId)} {t("· modifié le")}{" "}
                     {new Date(character.updatedAt).toLocaleDateString(LOCALE)}
-                  </p>
-                </Link>
-                <Button variant="ghost" onClick={() => remove(character)}>
+                  </span>
+                </div>
+              </Link>
+              <div className="flex justify-end border-t border-line px-2 py-1">
+                <Button
+                  variant="ghost"
+                  className="text-xs text-muted"
+                  onClick={() => remove(character)}
+                >
                   {t("Supprimer")}
                 </Button>
-              </Card>
+              </div>
             </li>
           ))}
         </ul>
+      )}
+      {/* Sur téléphone, la barre n'a pas de déconnexion : elle se trouve ici. */}
+      {narrow && (
+        <div className="mt-6 flex justify-center">
+          <LogoutButton />
+        </div>
       )}
     </main>
   );

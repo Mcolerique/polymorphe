@@ -75,7 +75,7 @@ export function CreationWizard({
       <header className="flex flex-wrap items-center gap-3">
         <Link
           to="/"
-          className="text-sm text-neutral-500 hover:text-neutral-900"
+          className="text-sm text-muted hover:text-ink"
           onClick={(event) => {
             if (!window.confirm(t("Quitter la création ? Le personnage ne sera pas créé."))) {
               event.preventDefault();
@@ -85,8 +85,7 @@ export function CreationWizard({
           {t("← Personnages")}
         </Link>
         <h1 className="flex-1 text-xl font-bold">
-          {t("Nouveau personnage")}{" "}
-          <span className="font-normal text-neutral-500">· {systemName}</span>
+          {t("Nouveau personnage")} <span className="font-normal text-muted">· {systemName}</span>
         </h1>
         <Button onClick={undo} disabled={!canUndo} title={t("Annuler (Ctrl+Z)")}>
           {t("Annuler")}
@@ -107,17 +106,17 @@ export function CreationWizard({
                   aria-current={position === index ? "step" : undefined}
                   onClick={() => go(position)}
                   className={cx(
-                    "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm",
+                    "flex w-full items-center gap-2 rounded-control px-2 py-1 text-left text-sm",
                     position === index
-                      ? "bg-neutral-900 text-white"
-                      : "text-neutral-600 hover:bg-neutral-200/70",
+                      ? "bg-accent text-on-accent"
+                      : "text-ink-soft hover:bg-surface-2",
                   )}
                 >
                   <span className="w-5 text-right tabular-nums">{position + 1}.</span>
                   <span className="flex-1">{candidate.title}</span>
                   {candidate.notes && candidate.notes.length > 0 && position !== index && (
                     <span
-                      className="h-2 w-2 rounded-full bg-amber-500"
+                      className="h-2 w-2 rounded-full bg-warn"
                       title={t("Des éléments restent à compléter")}
                     />
                   )}
@@ -129,11 +128,11 @@ export function CreationWizard({
 
         <Card className="p-4">
           <h2 className="text-lg font-semibold">{step.title}</h2>
-          {step.intro && <p className="mb-3 text-sm text-neutral-600">{step.intro}</p>}
+          {step.intro && <p className="mb-3 text-sm text-ink-soft">{step.intro}</p>}
           {/* La clé repart d'un état local neuf à chaque étape. */}
           <div key={step.id}>{step.content}</div>
           {step.notes && step.notes.length > 0 && (
-            <ul className="mt-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <ul className="mt-4 rounded-field bg-warn-soft px-3 py-2 text-sm text-warn">
               {step.notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}
@@ -146,7 +145,7 @@ export function CreationWizard({
             {last ? (
               <div className="flex items-center gap-3">
                 {state === "failed" && (
-                  <span className="text-sm text-red-700">
+                  <span className="text-sm text-danger">
                     {t("La création a échoué. Réessayez.")}
                   </span>
                 )}
@@ -184,15 +183,15 @@ export function ChoiceCard({
       aria-pressed={selected}
       onClick={onSelect}
       className={cx(
-        "rounded-lg border px-3 py-2 text-left text-sm transition-colors",
+        "rounded-card border px-3 py-2 text-left text-sm transition-colors",
         selected
-          ? "border-neutral-900 bg-neutral-900 text-white"
-          : "border-neutral-300 bg-white hover:border-neutral-500",
+          ? "border-accent bg-accent text-on-accent"
+          : "border-line-strong bg-surface hover:border-focus",
       )}
     >
       <span className="block font-medium">{title}</span>
       {subtitle && (
-        <span className={cx("block text-xs", selected ? "text-neutral-300" : "text-neutral-500")}>
+        <span className={cx("block text-xs", selected ? "text-faint" : "text-muted")}>
           {subtitle}
         </span>
       )}

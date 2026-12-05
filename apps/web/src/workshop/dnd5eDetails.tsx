@@ -116,7 +116,7 @@ export function ItemDetails({ data }: { data: ItemData }) {
                   t("Ressource : {0} ({1})", [localize(effect.name), effect.max])}
                 {effect.type === "flag" && t("Mécanique : {0}", [effect.id])}
                 {"when" in effect && effect.when && (
-                  <span className="text-neutral-500">
+                  <span className="text-muted">
                     {" "}
                     ·{" "}
                     {CONDITIONS.find((option) => option.value === effect.when)?.label ??
@@ -129,7 +129,7 @@ export function ItemDetails({ data }: { data: ItemData }) {
         </>
       )}
       {data.description && (
-        <p className="mt-3 text-sm whitespace-pre-line text-neutral-700">
+        <p className="mt-3 text-sm whitespace-pre-line text-ink-soft">
           {localize(data.description)}
         </p>
       )}
@@ -145,20 +145,20 @@ export function FeatureList({ features }: { features: RaceData["features"] }) {
         <li key={feature.id}>
           <span className="font-medium">{localize(feature.name)}</span>
           {feature.level > 1 && (
-            <span className="text-xs text-neutral-500">
+            <span className="text-xs text-muted">
               {" "}
               {t("· dès le niveau")} {feature.level}
             </span>
           )}
           {(feature.effects.length > 0 || feature.choices.length > 0) && (
-            <span className="text-xs text-neutral-500">
+            <span className="text-xs text-muted">
               {" "}
               · {feature.effects.length} {t("effet")}
               {feature.effects.length > 1 ? "s" : ""}, {feature.choices.length} {t("choix")}
             </span>
           )}
           {feature.description && (
-            <p className="whitespace-pre-line text-neutral-700">{localize(feature.description)}</p>
+            <p className="whitespace-pre-line text-ink-soft">{localize(feature.description)}</p>
           )}
         </li>
       ))}
@@ -170,7 +170,7 @@ export function FeatureList({ features }: { features: RaceData["features"] }) {
 export function RaceDetails({ data }: { data: RaceData }) {
   return (
     <>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-ink-soft">
         {t("Vitesse")} {Math.round(data.speed * 0.3 * 10) / 10} m
         {data.size &&
           t(" · taille {0}", [
@@ -178,7 +178,7 @@ export function RaceDetails({ data }: { data: RaceData }) {
           ])}
       </p>
       {data.description && (
-        <p className="mt-2 text-sm whitespace-pre-line text-neutral-700">
+        <p className="mt-2 text-sm whitespace-pre-line text-ink-soft">
           {localize(data.description)}
         </p>
       )}
@@ -191,11 +191,11 @@ export function RaceDetails({ data }: { data: RaceData }) {
 export function SubraceDetails({ data, raceName }: { data: SubraceData; raceName: string }) {
   return (
     <>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-ink-soft">
         {t("Sous-race de :")} {raceName}
       </p>
       {data.description && (
-        <p className="mt-2 text-sm whitespace-pre-line text-neutral-700">
+        <p className="mt-2 text-sm whitespace-pre-line text-ink-soft">
           {localize(data.description)}
         </p>
       )}
@@ -208,7 +208,7 @@ export function SubraceDetails({ data, raceName }: { data: SubraceData; raceName
 export function SpellDetails({ data }: { data: SpellData }) {
   return (
     <>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-ink-soft">
         {data.level === 0 ? t("Sort mineur") : t("Niveau {0}", [data.level])} ·{" "}
         {humanize(data.school)}
         {data.concentration && t(" · concentration")}
@@ -219,11 +219,9 @@ export function SpellDetails({ data }: { data: SpellData }) {
         {data.components.join(", ")}
         {data.material && ` (${localize(data.material)})`}
       </p>
-      <p className="mt-3 text-sm whitespace-pre-line text-neutral-700">
-        {localize(data.description)}
-      </p>
+      <p className="mt-3 text-sm whitespace-pre-line text-ink-soft">{localize(data.description)}</p>
       {data.higherLevels && (
-        <p className="mt-2 text-sm whitespace-pre-line text-neutral-700">
+        <p className="mt-2 text-sm whitespace-pre-line text-ink-soft">
           {localize(data.higherLevels)}
         </p>
       )}

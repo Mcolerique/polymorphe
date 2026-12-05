@@ -14,6 +14,8 @@ export type CharacterSummary = {
   name: string;
   revision: number;
   updatedAt: string;
+  /** Portrait intégré, s'il y en a un. */
+  portrait: string | null;
 };
 
 /** Un personnage complet. `Data` est le document propre au système de jeu. */

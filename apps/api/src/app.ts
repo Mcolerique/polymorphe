@@ -7,7 +7,7 @@
  * la main.
  */
 import { zValidator } from "@hono/zod-validator";
-import { and, desc, eq, lte } from "drizzle-orm";
+import { and, desc, eq, lte, sql } from "drizzle-orm";
 import { Hono, type Context, type Next } from "hono";
 import { compress } from "hono/compress";
 import { getCookie } from "hono/cookie";
@@ -188,6 +188,8 @@ export function createApp(db: Database) {
             name: characters.name,
             revision: characters.revision,
             updatedAt: characters.updatedAt,
+            // Le portrait, pour les cartes de l'accueil ; le reste du document n'est pas lu.
+            portrait: sql<string | null>`${characters.data}->'identity'->>'portrait'`,
           })
           .from(characters)
           .where(eq(characters.ownerId, c.get("userId")))

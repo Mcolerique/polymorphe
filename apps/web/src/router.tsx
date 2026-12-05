@@ -23,6 +23,7 @@ import { characterLoader, CharacterPage } from "./pages/CharacterPage.tsx";
 import { creationLoader, CreationPage } from "./pages/CreationPage.tsx";
 import { editEntryLoader, newEntryLoader, WorkshopEditor } from "./workshop/WorkshopEditor.tsx";
 import { entryLoader, WorkshopEntryPage } from "./workshop/WorkshopEntryPage.tsx";
+import { WideScreenOnly } from "./layout/WideScreenOnly.tsx";
 import { ImportPage } from "./workshop/ImportPage.tsx";
 import { workshopIndexLoader, workshopLoader, WorkshopPage } from "./workshop/WorkshopPage.tsx";
 import { t } from "./translate.ts";
@@ -45,13 +46,15 @@ function ErrorPage() {
     message = error.data;
   else if ((isRouteErrorResponse(error) || error instanceof Response) && error.status === 404)
     message = t("Cette page n'existe pas.");
+  // Serveur injoignable : arrêté, ou appareil hors ligne (l'application
+  // installée s'ouvre alors depuis le cache, mais les fiches demandent le serveur).
   else if (error instanceof TypeError)
-    message = t("L'API ne répond pas. Vérifiez qu'elle est lancée.");
+    message = t("Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.");
 
   return (
     <main className="mx-auto max-w-md p-10 text-center">
       <h1 className="text-xl font-bold">{t("Chargement impossible")}</h1>
-      <p className="mt-2 text-neutral-600">{message}</p>
+      <p className="mt-2 text-ink-soft">{message}</p>
       <Link to="/" className="mt-4 inline-block text-sm underline">
         {t("Retour aux personnages")}
       </Link>
@@ -91,39 +94,45 @@ export const router = createBrowserRouter([
         errorElement: <ErrorPage />,
       },
       { path: "/account", element: <AccountPage /> },
-      { path: "/workshop", loader: workshopIndexLoader },
-      { path: "/workshop/new/:type", loader: legacyWorkshopLoader },
-      { path: "/workshop/entry/:id", loader: legacyWorkshopLoader },
-      { path: "/workshop/entry/:id/edit", loader: legacyWorkshopLoader },
+      // Le workshop demande un grand écran : sur téléphone, un message le remplace.
       {
-        path: "/workshop/:systemId",
-        element: <WorkshopPage />,
-        loader: workshopLoader,
-        errorElement: <ErrorPage />,
-      },
-      {
-        path: "/workshop/:systemId/import",
-        element: <ImportPage />,
-        loader: workshopLoader,
-        errorElement: <ErrorPage />,
-      },
-      {
-        path: "/workshop/:systemId/new/:type",
-        element: <WorkshopEditor />,
-        loader: newEntryLoader,
-        errorElement: <ErrorPage />,
-      },
-      {
-        path: "/workshop/:systemId/entry/:id",
-        element: <WorkshopEntryPage />,
-        loader: entryLoader,
-        errorElement: <ErrorPage />,
-      },
-      {
-        path: "/workshop/:systemId/entry/:id/edit",
-        element: <WorkshopEditor />,
-        loader: editEntryLoader,
-        errorElement: <ErrorPage />,
+        element: <WideScreenOnly />,
+        children: [
+          { path: "/workshop", loader: workshopIndexLoader },
+          { path: "/workshop/new/:type", loader: legacyWorkshopLoader },
+          { path: "/workshop/entry/:id", loader: legacyWorkshopLoader },
+          { path: "/workshop/entry/:id/edit", loader: legacyWorkshopLoader },
+          {
+            path: "/workshop/:systemId",
+            element: <WorkshopPage />,
+            loader: workshopLoader,
+            errorElement: <ErrorPage />,
+          },
+          {
+            path: "/workshop/:systemId/import",
+            element: <ImportPage />,
+            loader: workshopLoader,
+            errorElement: <ErrorPage />,
+          },
+          {
+            path: "/workshop/:systemId/new/:type",
+            element: <WorkshopEditor />,
+            loader: newEntryLoader,
+            errorElement: <ErrorPage />,
+          },
+          {
+            path: "/workshop/:systemId/entry/:id",
+            element: <WorkshopEntryPage />,
+            loader: entryLoader,
+            errorElement: <ErrorPage />,
+          },
+          {
+            path: "/workshop/:systemId/entry/:id/edit",
+            element: <WorkshopEditor />,
+            loader: editEntryLoader,
+            errorElement: <ErrorPage />,
+          },
+        ],
       },
       {
         path: "/admin",

@@ -154,9 +154,9 @@ export function HomebrewItemForm({
     });
   };
 
-  const field = "rounded-md border border-neutral-300 px-2 py-1 text-sm";
+  const field = "rounded-field border border-line-strong px-2 py-1 text-sm";
   return (
-    <Card className="mt-2 border-neutral-400 text-sm">
+    <Card className="mt-2 border-line-strong text-sm">
       <p className="mb-2 font-semibold">{entry ? t("Modifier l'objet") : t("Créer un objet")}</p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
         <input
@@ -257,7 +257,7 @@ export function HomebrewItemForm({
         )}
       </div>
 
-      {error && <p className="mt-2 text-xs text-red-700">{error}</p>}
+      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
       <div className="mt-3 flex gap-2">
         <Button variant="primary" onClick={submit}>
           {entry ? t("Enregistrer") : t("Créer et ajouter")}

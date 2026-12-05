@@ -1,5 +1,7 @@
 # Polymorphe
 
+[![CI](https://github.com/Mcolerique/polymorphe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mcolerique/polymorphe/actions/workflows/ci.yml?query=branch%3Amain)
+
 Gestionnaire de fiches de personnage de jeu de rôle, multi-systèmes et
 auto-hébergé.
 
@@ -25,7 +27,8 @@ fiche guide sans bloquer : un choix hors des règles est signalé, jamais refus�
 - [Licence](#licence)
   - [Licence du contenu](#licence-du-contenu)
 - Pour aller plus loin : [architecture](docs/ARCHITECTURE.md),
-  [packs de contenu](docs/PACKS.md), [feuille de route](docs/ROADMAP.md)
+  [packs de contenu](docs/PACKS.md), [thèmes et apparence](docs/THEMING.md),
+  [feuille de route](docs/ROADMAP.md)
 
 ## Fonctionnalités
 
@@ -43,6 +46,8 @@ fiche guide sans bloquer : un choix hors des règles est signalé, jamais refus�
   depuis la fiche puis publiables, et une zone de texte libre pour les
   possessions sans effet.
 - **Portrait** : une image par personnage, réduite et rangée dans la fiche.
+- **Thèmes** : une ambiance par jeu (grimoire, néon, quatre éléments), en clair
+  et en sombre, au choix ou selon le système.
 - **Français et anglais** : interface et contenu dans les deux langues, au
   choix en haut à droite.
 - **Workshop** : le contenu partagé du groupe (objets, sorts, races, classes, historiques, dons, monstres,
@@ -75,8 +80,8 @@ fichiers (voir [docs/PACKS.md](docs/PACKS.md)).
 | Base        | PostgreSQL 17 en production, PGlite (PostgreSQL embarqué) en développement et en tests  |
 | Accès base  | Drizzle ORM et migrations drizzle-kit                                                   |
 | Moteurs     | TypeScript pur (aucune dépendance à React), Immer pour les modifications                |
-| Qualité     | Vitest, ESLint, Prettier                                                                |
-| CI          | Forgejo Actions : lint, tests, types et audit des dépendances, compilation              |
+| Qualité     | Vitest, Playwright (tests de bout en bout), ESLint, Prettier                            |
+| CI          | Forgejo Actions (copie en GitHub Actions sur le miroir) : lint, tests, types, audit des dépendances et couverture, compilation, bout en bout |
 | Déploiement | Docker et Docker Compose, derrière un proxy HTTPS                                       |
 
 ## Organisation du dépôt
@@ -92,6 +97,7 @@ packages/
     dnd5e/          moteur D&D 5e
     cpr/            moteur Cyberpunk RED
     avatar/         moteur Avatar Legends
+e2e/                tests de bout en bout (Playwright)
 deploy/             pile Docker Compose et script de sauvegarde
 docs/               architecture et format des packs
 ```
@@ -141,7 +147,14 @@ versionné). Rien d'autre à installer : ni PostgreSQL, ni Docker.
 | `pnpm format`    | reformate le code avec Prettier             |
 | `pnpm typecheck` | vérifie les types de tous les paquets       |
 | `pnpm test`      | lance les tests (Vitest)                    |
+| `pnpm coverage`  | tests avec mesure de couverture (rapport dans `coverage/`) |
 | `pnpm build`     | compile l'API et le front                   |
+| `pnpm e2e`       | tests de bout en bout dans un navigateur (Playwright) |
+
+`pnpm e2e` lance sa propre instance (API sur le port 3200, front sur le port
+5200, base vide recréée à chaque fois) : il tourne à côté d'un `pnpm dev`. La
+première fois, installez le navigateur des tests :
+`pnpm --filter @polymorphe/e2e exec playwright install chromium`.
 
 Commandes ciblées :
 
@@ -225,6 +238,14 @@ développement et qu'aucune version corrigée n'existe, ajoutez son identifiant
 GHSA à `auditConfig.ignoreGhsas` dans `pnpm-workspace.yaml`, avec la raison en
 commentaire, et retirez-le dès qu'un correctif sort.
 
+**La CI échoue à l'étape `quality` sur la couverture du code**
+La couverture des tests unitaires est passée sous un seuil fixé dans
+`vitest.config.ts` : un seuil global et un par zone (moteurs et paquets
+partagés, API, front). Le message d'erreur nomme la zone en cause. Lancez `pnpm coverage` puis ouvrez
+`coverage/index.html` (ou téléchargez l'artefact `couverture` de l'exécution)
+pour voir le code non testé, et ajoutez les tests manquants. Quand la
+couverture progresse, relevez les seuils.
+
 **Erreur de migration après avoir modifié `schema.ts`**
 Générez la migration (`pnpm --filter @polymorphe/api db:generate`) et
 versionnez le fichier créé dans `apps/api/drizzle/`.
@@ -236,7 +257,10 @@ versionnez le fichier créé dans `apps/api/drizzle/`.
 - Une branche par sujet : `feature-…`, `fix-…` ou `docs-…`.
 - Messages de commit préfixés : `feat:`, `fix:`, `docs:`, `chore:`,
   `refactor:` ou `test:`.
-- La CI (lint, tests, types et audit, compilation) doit passer avant fusion.
+- La CI (lint, tests, types, audit et couverture, compilation, bout en bout)
+  doit passer avant fusion. Si une branche ne modifie que de la documentation
+  (fichiers Markdown, licence), ses étapes sont ignorées
+  (`scripts/ci-changes.sh`).
 
 ## Licence
 

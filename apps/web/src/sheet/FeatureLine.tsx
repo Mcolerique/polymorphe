@@ -19,9 +19,7 @@ export function FeatureLine({
   const title = (
     <>
       {localize(feature.name)}{" "}
-      <span className="text-xs text-neutral-500">
-        {entryName(find, feature.id.split("#")[0] ?? "")}
-      </span>
+      <span className="text-xs text-muted">{entryName(find, feature.id.split("#")[0] ?? "")}</span>
     </>
   );
   const description = localize(feature.description);
@@ -30,7 +28,7 @@ export function FeatureLine({
   return (
     <details>
       <summary className="cursor-pointer">{title}</summary>
-      <div className="mt-1 pl-4 text-xs whitespace-pre-line text-neutral-600">
+      <div className="mt-1 pl-4 text-xs whitespace-pre-line text-ink-soft">
         {description ||
           summary.map((line) => (
             <p key={line} className="mb-1 last:mb-0">

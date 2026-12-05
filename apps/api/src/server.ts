@@ -41,6 +41,22 @@ export function createServer(db: Database, staticDir?: string) {
           c.res.headers.set("Cache-Control", "public, max-age=31536000, immutable");
         }
       })
+      // Le service worker et le manifeste de l'application installable sont
+      // revérifiés à chaque visite : c'est par eux qu'arrive une nouvelle version.
+      .use("/sw.js", async (c, next) => {
+        await next();
+        c.res.headers.set("Cache-Control", "no-cache");
+      })
+      .use("/manifest.webmanifest", async (c, next) => {
+        await next();
+        // Sans manifeste dans le front compilé, l'adresse retombe sur la page
+        // d'entrée : elle garde alors son type.
+        const html = c.res.headers.get("Content-Type")?.startsWith("text/html");
+        if (c.res.status === 200 && !html) {
+          c.res.headers.set("Content-Type", "application/manifest+json");
+          c.res.headers.set("Cache-Control", "no-cache");
+        }
+      })
       .use("/*", serveStatic({ root }))
       .get("*", (c) => {
         c.header("Cache-Control", "no-cache");

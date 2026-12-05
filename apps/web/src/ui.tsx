@@ -2,6 +2,7 @@
  * Petits composants d'interface partagés par les pages.
  */
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useLocked } from "./layout/consultation.tsx";
 import { t } from "./translate.ts";
 
 /** Assemble des classes CSS en ignorant les valeurs vides. */
@@ -14,16 +15,18 @@ export function Button({
   className,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" }) {
+  // En consultation, les boutons d'action disparaissent : rien à modifier ici.
+  if (useLocked()) return null;
   return (
     <button
       type="button"
       {...props}
       className={cx(
-        "inline-flex items-center justify-center gap-1 rounded-md px-2.5 py-1 text-sm transition-colors",
+        "inline-flex items-center justify-center gap-1 rounded-control px-2.5 py-1 text-sm transition-colors",
         "disabled:cursor-not-allowed disabled:opacity-40",
-        variant === "primary" && "bg-neutral-900 text-white hover:bg-neutral-700",
-        variant === "secondary" && "border border-neutral-300 bg-white hover:bg-neutral-100",
-        variant === "ghost" && "hover:bg-neutral-200/70",
+        variant === "primary" && "bg-accent text-on-accent hover:bg-accent-hover",
+        variant === "secondary" && "border border-line-strong bg-surface hover:bg-surface-2",
+        variant === "ghost" && "hover:bg-surface-2",
         className,
       )}
     />
@@ -32,7 +35,8 @@ export function Button({
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <section className={cx("rounded-xl border border-neutral-200 bg-white p-3", className)}>
+    // `pm-card` applique la forme du thème (coins coupés en Cyberpunk RED…).
+    <section className={cx("pm-card rounded-card border border-line bg-surface p-3", className)}>
       {children}
     </section>
   );
@@ -40,7 +44,7 @@ export function Card({ className, children }: { className?: string; children: Re
 
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <h3 className="mt-4 mb-1 flex items-baseline justify-between text-xs font-semibold tracking-wide text-neutral-500 uppercase first:mt-0">
+    <h3 className="pm-display mt-4 mb-1 flex items-baseline justify-between text-xs font-semibold tracking-wide text-accent uppercase first:mt-0">
       <span>{children}</span>
       {aside && <span className="font-normal tracking-normal normal-case">{aside}</span>}
     </h3>
@@ -48,7 +52,11 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
 }
 
 const fieldClass =
-  "rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm focus:border-neutral-500 focus:outline-none";
+  "rounded-field border border-line-strong bg-surface px-2 py-1 text-sm focus:border-focus focus:outline-none";
+
+/** Un champ en lecture : sans cadre ni fond, il se lit comme du texte. */
+const lockedFieldClass =
+  "rounded-field border border-transparent bg-transparent px-2 py-1 text-sm focus:outline-none [appearance:textfield]";
 
 /**
  * Champ de texte qui ne valide sa valeur qu'à la sortie du champ ou sur Entrée.
@@ -67,6 +75,7 @@ export function CommitInput({
   "aria-label"?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const locked = useLocked();
   const commit = () => {
     if (draft !== null && draft !== value) onCommit(draft);
     setDraft(null);
@@ -74,7 +83,8 @@ export function CommitInput({
   return (
     <input
       {...props}
-      className={cx(fieldClass, className)}
+      readOnly={locked}
+      className={cx(locked ? lockedFieldClass : fieldClass, className)}
       value={draft ?? value}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
@@ -113,6 +123,7 @@ export function CommitNumber({
   "aria-label"?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const locked = useLocked();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Le dernier `onCommit` reçu : le délai ne doit pas appeler une version périmée.
   const commitRef = useRef(onCommit);
@@ -135,7 +146,12 @@ export function CommitNumber({
     <input
       {...props}
       type="number"
-      className={cx(fieldClass, "w-16 text-right tabular-nums", className)}
+      readOnly={locked}
+      className={cx(
+        locked ? lockedFieldClass : fieldClass,
+        "w-16 text-right tabular-nums",
+        className,
+      )}
       value={draft ?? String(value)}
       onChange={(event) => {
         const text = event.target.value;
@@ -171,6 +187,14 @@ export function CommitTextArea({
   "aria-label"?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  // En lecture, un paragraphe : le texte entier se lit sans faire défiler un champ.
+  if (useLocked()) {
+    return (
+      <p className="px-2 py-1 text-sm whitespace-pre-wrap">
+        {value || <span className="text-faint">{t("Rien de noté.")}</span>}
+      </p>
+    );
+  }
   return (
     <textarea
       {...props}
@@ -202,6 +226,15 @@ export function Select({
   className?: string;
   "aria-label"?: string;
 }) {
+  // En lecture, le libellé de l'option choisie, comme du texte.
+  if (useLocked()) {
+    const chosen = options.find((option) => option.value === value);
+    return (
+      <span aria-label={props["aria-label"]} className={cx(lockedFieldClass, className)}>
+        {chosen?.label ?? "—"}
+      </span>
+    );
+  }
   return (
     <select
       {...props}
@@ -252,10 +285,8 @@ export function Pips({
             ])}
             onClick={spent ? onRestore : onSpend}
             className={cx(
-              "h-4 w-4 rounded border transition-colors",
-              spent
-                ? "border-neutral-300 bg-neutral-300 hover:bg-neutral-200"
-                : "border-neutral-500 bg-white hover:bg-neutral-100",
+              "h-4 w-4 rounded-full border-2 border-highlight transition-colors",
+              spent ? "bg-highlight" : "bg-transparent hover:bg-surface-2",
             )}
           />
         );

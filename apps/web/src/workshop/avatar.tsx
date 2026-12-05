@@ -106,7 +106,7 @@ function MoveEditor({
       ],
     });
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-2">
+    <div className="flex flex-col gap-2 rounded-card border border-line p-2">
       <div className="flex items-center gap-2">
         <TextField
           label={t("Nom de la manœuvre")}
@@ -127,7 +127,7 @@ function MoveEditor({
         }
       />
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-neutral-600">{t("Bonus de caractéristique")}</span>
+        <span className="text-ink-soft">{t("Bonus de caractéristique")}</span>
         <Select
           aria-label={t("Caractéristique augmentée par la manœuvre")}
           placeholder={t("Aucun")}
@@ -161,7 +161,7 @@ function PlaybookEditor({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">{t("Caractéristiques de départ")}</span>
+        <span className="text-ink-soft">{t("Caractéristiques de départ")}</span>
         <div className="flex flex-wrap gap-3">
           {STATS.map((stat) => (
             <label key={stat} className="flex items-center gap-1">
@@ -185,7 +185,7 @@ function PlaybookEditor({
           value={data.principles[0]}
           onChange={(first) => set({ principles: [first, data.principles[1]] })}
         />
-        <span className="text-neutral-500">{t("contre")}</span>
+        <span className="text-muted">{t("contre")}</span>
         <TextField
           label={t("Second principe")}
           placeholder={t("Résultats")}
@@ -214,7 +214,7 @@ function PlaybookEditor({
       />
 
       <div className="flex flex-col gap-2 text-sm">
-        <span className="text-neutral-600">{t("Manœuvres du livret")}</span>
+        <span className="text-ink-soft">{t("Manœuvres du livret")}</span>
         {data.moves.map((move, index) => (
           <MoveEditor
             key={move.id}
@@ -242,7 +242,7 @@ function PlaybookEditor({
       </div>
 
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">{t("Attitudes proposées (une par ligne)")}</span>
+        <span className="text-ink-soft">{t("Attitudes proposées (une par ligne)")}</span>
         <LinesField
           label={t("Attitudes proposées")}
           value={data.demeanors}
@@ -250,7 +250,7 @@ function PlaybookEditor({
         />
       </div>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">{t("Questions d'histoire (une par ligne)")}</span>
+        <span className="text-ink-soft">{t("Questions d'histoire (une par ligne)")}</span>
         <LinesField
           label={t("Questions d'histoire")}
           value={data.historyQuestions}
@@ -258,7 +258,7 @@ function PlaybookEditor({
         />
       </div>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">{t("Relations (une par ligne)")}</span>
+        <span className="text-ink-soft">{t("Relations (une par ligne)")}</span>
         <LinesField
           label={t("Relations")}
           value={data.connections}
@@ -266,7 +266,7 @@ function PlaybookEditor({
         />
       </div>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">{t("Moment d'équilibre")}</span>
+        <span className="text-ink-soft">{t("Moment d'équilibre")}</span>
         <TextArea
           label={t("Moment d'équilibre")}
           rows={3}
@@ -283,7 +283,7 @@ function PlaybookEditor({
         />
       </Row>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">{t("Description")}</span>
+        <span className="text-ink-soft">{t("Description")}</span>
         <TextArea
           label={t("Description du livret")}
           value={data.description}
@@ -337,7 +337,7 @@ function TechniqueEditor({
         </label>
       </Row>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">{t("Description")}</span>
+        <span className="text-ink-soft">{t("Description")}</span>
         <TextArea
           label={t("Description de la technique")}
           value={data.description}
@@ -355,12 +355,12 @@ function Details({ entry }: { entry: WorkshopEntry }) {
     const data = entry.data as TechniqueData;
     return (
       <>
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-ink-soft">
           {APPROACH_NAMES[data.approach]} · {TRAINING_NAMES[data.training]}
           {data.rare && t(" · rare")}
         </p>
         {data.description && (
-          <p className="mt-2 text-sm whitespace-pre-line text-neutral-700">
+          <p className="mt-2 text-sm whitespace-pre-line text-ink-soft">
             {localize(data.description)}
           </p>
         )}
@@ -370,7 +370,7 @@ function Details({ entry }: { entry: WorkshopEntry }) {
   const data = entry.data as PlaybookData;
   return (
     <>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-ink-soft">
         {STATS.map(
           (stat) => `${STAT_NAMES[stat]} ${data.stats[stat] > 0 ? "+" : ""}${data.stats[stat]}`,
         ).join(" · ")}
@@ -380,13 +380,13 @@ function Details({ entry }: { entry: WorkshopEntry }) {
         {localize(data.principles[1])}
       </p>
       {data.description && (
-        <p className="mt-2 text-sm whitespace-pre-line text-neutral-700">
+        <p className="mt-2 text-sm whitespace-pre-line text-ink-soft">
           {localize(data.description)}
         </p>
       )}
       <p className="mt-3 text-sm font-medium">{localize(data.feature.name)}</p>
       {data.feature.description && (
-        <p className="text-sm whitespace-pre-line text-neutral-700">
+        <p className="text-sm whitespace-pre-line text-ink-soft">
           {localize(data.feature.description)}
         </p>
       )}
@@ -398,7 +398,7 @@ function Details({ entry }: { entry: WorkshopEntry }) {
               <li key={move.id}>
                 <span className="font-medium">{localize(move.name)}</span>
                 {move.description && (
-                  <span className="block whitespace-pre-line text-neutral-700">
+                  <span className="block whitespace-pre-line text-ink-soft">
                     {localize(move.description)}
                   </span>
                 )}

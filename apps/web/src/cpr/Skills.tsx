@@ -43,7 +43,7 @@ function Level({ line, specialty }: { line: SkillLine; specialty?: Specialty }) 
       <CommitNumber
         live
         aria-label={t("Niveau de {0}{1}", [name, specialty ? ` (${specialty.name})` : ""])}
-        className={cx("w-12 py-0", (tooHigh || tooLow) && "border-amber-500")}
+        className={cx("w-12 py-0", (tooHigh || tooLow) && "border-warn")}
         min={0}
         max={MAX_LEVEL}
         value={stored}
@@ -105,12 +105,12 @@ function Row({ line }: { line: SkillLine }) {
       <div className="flex items-center gap-2">
         <span className={cx("min-w-0 flex-1", rule.basic && "font-medium")}>
           {label}
-          {rule.difficult && <span className="text-xs text-neutral-500"> (x2)</span>}
+          {rule.difficult && <span className="text-xs text-muted"> (x2)</span>}
           {specialty?.origin && (
-            <span className="text-xs font-normal text-neutral-500"> {t("· langue d'origine")}</span>
+            <span className="text-xs font-normal text-muted"> {t("· langue d'origine")}</span>
           )}
         </span>
-        <span className="w-10 text-xs text-neutral-500">{STAT_NAMES[line.stat].short}</span>
+        <span className="w-10 text-xs text-muted">{STAT_NAMES[line.stat].short}</span>
         <Level line={line} {...(specialty && { specialty })} />
         <Value
           computed={line.total}
@@ -123,7 +123,7 @@ function Row({ line }: { line: SkillLine }) {
           {specialty && (
             <Button
               variant="ghost"
-              className="px-1 py-0 text-xs text-neutral-400"
+              className="px-1 py-0 text-xs text-faint"
               aria-label={t("Retirer {0} ({1})", [label, specialty.name || t("sans précision")])}
               onClick={() => dispatch({ type: "removeSpecialty", id: specialty.id })}
             >
@@ -155,7 +155,7 @@ function AddSpecialty({ skill }: { skill: Skill }) {
     <li>
       <Button
         variant="ghost"
-        className="py-0 text-xs text-neutral-500"
+        className="py-0 text-xs text-muted"
         onClick={() =>
           dispatch({
             type: "addSpecialty",
@@ -195,7 +195,7 @@ export function Skills() {
       <SectionTitle
         aside={
           mode === "creation" ? (
-            <span className={cx(points !== budget && "text-amber-700")}>
+            <span className={cx(points !== budget && "text-warn")}>
               {points} / {budget} {t("points")}
             </span>
           ) : (
@@ -214,9 +214,9 @@ export function Skills() {
           placeholder={t("Filtrer")}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="min-w-0 flex-1 rounded-md border border-neutral-300 px-2 py-1 text-sm"
+          className="min-w-0 flex-1 rounded-field border border-line-strong px-2 py-1 text-sm"
         />
-        <label className="flex items-center gap-1 text-xs text-neutral-600">
+        <label className="flex items-center gap-1 text-xs text-ink-soft">
           <input
             type="checkbox"
             checked={hideZero}
@@ -236,7 +236,7 @@ export function Skills() {
           if (lines.length === 0 && (needle || hideZero)) return null;
           return (
             <section key={category} className="mb-3 break-inside-avoid">
-              <h4 className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+              <h4 className="text-xs font-semibold tracking-wide text-muted uppercase">
                 {SKILL_CATEGORY_NAMES[category]}
               </h4>
               <ul>

@@ -1,0 +1,49 @@
+/*
+ * Avatar Legends : « Quatre éléments ». Papier washi, encre bleue, sarcelle
+ * et ocre, formes arrondies. En sombre : une nuit bleutée.
+ */
+[data-system="avatar"] {
+  --pm-page: #f6f3ea;
+  --pm-surface: #fffdf7;
+  --pm-surface-2: #f2eddf;
+  --pm-track: #e6dfcd;
+  --pm-ink: #22313f;
+  --pm-ink-soft: #3a4a58;
+  --pm-muted: #56636e;
+  --pm-faint: #7f8a93;
+  --pm-line: #ddd6c4;
+  --pm-line-strong: #c4baa2;
+  --pm-focus: #2e8c83;
+  --pm-accent: #2e8c83;
+  --pm-accent-hover: #1f6b63;
+  --pm-on-accent: #ffffff;
+  --pm-highlight: #b9761f;
+  --pm-gauge: #2e8c83;
+  --pm-font-body: "Nunito Sans", system-ui, sans-serif;
+  --pm-font-display: "Marcellus", Georgia, serif;
+  --pm-font-numeric: "Marcellus", Georgia, serif;
+  --pm-radius-card: 20px;
+  /* Boutons en pilule, champs simplement arrondis. */
+  --pm-radius-control: 999px;
+  --pm-radius-field: 14px;
+}
+
+:root[data-theme="dark"][data-system="avatar"],
+:root[data-theme="dark"] [data-system="avatar"] {
+  --pm-page: #111c25;
+  --pm-surface: #172530;
+  --pm-surface-2: #1c2d3a;
+  --pm-track: #2b4050;
+  --pm-ink: #e8eef0;
+  --pm-ink-soft: #c8d4da;
+  --pm-muted: #a7b8c2;
+  --pm-faint: #7c8f9a;
+  --pm-line: #2b4050;
+  --pm-line-strong: #3d5668;
+  --pm-focus: #5cc8bc;
+  --pm-accent: #5cc8bc;
+  --pm-accent-hover: #8fe0d6;
+  --pm-on-accent: #0b1a1f;
+  --pm-highlight: #e8a94b;
+  --pm-gauge: #5cc8bc;
+}

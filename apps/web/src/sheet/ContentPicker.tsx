@@ -3,6 +3,7 @@ import type { Dnd5eContentEntry } from "@polymorphe/dnd5e";
 import { localize } from "../i18n.ts";
 import { Button } from "../ui.tsx";
 import { useSheet } from "./context.ts";
+import { useLocked } from "../layout/consultation.tsx";
 import { t } from "../translate.ts";
 
 /** Nombre de résultats affichés : au-delà, il faut préciser la recherche. */
@@ -36,6 +37,7 @@ export function ContentPicker<Type extends Dnd5eContentEntry["type"]>({
 }) {
   const { entries } = useSheet();
   const [query, setQuery] = useState("");
+  const locked = useLocked();
 
   const candidates = useMemo(
     () =>
@@ -56,6 +58,8 @@ export function ContentPicker<Type extends Dnd5eContentEntry["type"]>({
           )
           .slice(0, MAX_RESULTS + 1);
 
+  // En consultation, rien à ajouter : la recherche disparaît.
+  if (locked) return null;
   return (
     <div>
       <input
@@ -64,29 +68,29 @@ export function ContentPicker<Type extends Dnd5eContentEntry["type"]>({
         onChange={(event) => setQuery(event.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="w-full rounded-md border border-neutral-300 px-2 py-1 text-sm focus:border-neutral-500 focus:outline-none"
+        className="w-full rounded-field border border-line-strong px-2 py-1 text-sm focus:border-focus focus:outline-none"
       />
       {words.length > 0 && (
-        <ul className="mt-1 max-h-64 overflow-y-auto rounded-md border border-neutral-200">
+        <ul className="mt-1 max-h-64 overflow-y-auto rounded-field border border-line">
           {matches.slice(0, MAX_RESULTS).map(({ entry }) => (
             <li
               key={entry.id}
-              className="flex items-center justify-between gap-2 border-b border-neutral-100 px-2 py-1 text-sm last:border-b-0"
+              className="flex items-center justify-between gap-2 border-b border-line px-2 py-1 text-sm last:border-b-0"
             >
               <span className="min-w-0">
                 <span className="block truncate">{localize(entry.name)}</span>
-                {detail && <span className="block text-xs text-neutral-500">{detail(entry)}</span>}
+                {detail && <span className="block text-xs text-muted">{detail(entry)}</span>}
               </span>
               <Button onClick={() => onPick(entry)}>{t("Ajouter")}</Button>
             </li>
           ))}
           {matches.length === 0 && (
-            <li className="px-2 py-1 text-sm text-neutral-500">
+            <li className="px-2 py-1 text-sm text-muted">
               {t("Aucun résultat pour cette recherche.")}
             </li>
           )}
           {matches.length > MAX_RESULTS && (
-            <li className="px-2 py-1 text-xs text-neutral-500">
+            <li className="px-2 py-1 text-xs text-muted">
               {t("Plus de")} {MAX_RESULTS} {t("résultats : précisez la recherche.")}
             </li>
           )}

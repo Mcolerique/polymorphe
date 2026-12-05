@@ -27,7 +27,9 @@ import {
 } from "../sheet/common.tsx";
 import { Portrait } from "../sheet/Portrait.tsx";
 import { useCharacterEditor } from "../sheet/useCharacterEditor.ts";
-import { Button, Card, CommitInput, cx } from "../ui.tsx";
+import { Editable } from "../layout/consultation.tsx";
+import { SheetLayout, type SheetTab } from "../layout/SheetLayout.tsx";
+import { Button, CommitInput } from "../ui.tsx";
 import { CharacterTab } from "./CharacterTab.tsx";
 import { AvatarSheetContext, useAvatarSheet, type AvatarSheetContextValue } from "./context.ts";
 import { FeatureTab } from "./FeatureTab.tsx";
@@ -56,14 +58,15 @@ export async function loadAvatarSheet(stored: StoredCharacter): Promise<Loaded> 
   return { stored: { ...stored, data }, entries: current, extra };
 }
 
-const TABS = [
+// La particularité (compteurs, notes) et le personnage (notes, relations) se
+// modifient en partie, même sur téléphone ; la progression n'a pas lieu d'y être.
+const TABS: readonly SheetTab[] = [
   { id: "moves", label: t("Manœuvres"), Panel: MovesTab },
   { id: "techniques", label: t("Techniques"), Panel: TechniquesTab },
-  { id: "feature", label: t("Particularité"), Panel: FeatureTab },
-  { id: "progression", label: t("Progression"), Panel: ProgressionTab },
-  { id: "character", label: t("Personnage"), Panel: CharacterTab },
-] as const;
-type TabId = (typeof TABS)[number]["id"];
+  { id: "feature", label: t("Particularité"), Panel: FeatureTab, editable: true },
+  { id: "progression", label: t("Progression"), Panel: ProgressionTab, hideInConsultation: true },
+  { id: "character", label: t("Personnage"), Panel: CharacterTab, editable: true },
+];
 
 /** Bandeau : nom, livret, annulation et sauvegarde. */
 function Header() {
@@ -73,7 +76,7 @@ function Header() {
     <header className="flex flex-wrap items-center gap-3">
       <Link
         to="/"
-        className="text-sm text-neutral-500 hover:text-neutral-900"
+        className="text-sm text-muted hover:text-ink"
         aria-label={t("Retour à la liste des personnages")}
       >
         {t("← Personnages")}
@@ -88,22 +91,25 @@ function Header() {
         <CommitInput
           aria-label={t("Nom du personnage")}
           placeholder={t("Nom du personnage")}
-          className="w-full max-w-sm border-transparent bg-transparent text-xl font-bold hover:border-neutral-300"
+          className="w-full max-w-sm border-transparent bg-transparent pm-display text-2xl font-bold hover:border-line-strong"
           value={character.identity.name}
           onCommit={(value) => dispatch({ type: "setIdentity", field: "name", value })}
         />
-        <p className="px-2 text-sm text-neutral-500">
+        <p className="px-2 text-sm text-muted">
           {sheet.playbook ? localize(sheet.playbook.name) : t("Livret à choisir")}
           {character.identity.demeanor && ` · ${character.identity.demeanor}`}
         </p>
       </div>
       <SaveStatusBadge status={status} />
-      <Button onClick={undo} disabled={!canUndo} title={t("Annuler (Ctrl+Z)")}>
-        {t("Annuler")}
-      </Button>
-      <Button onClick={redo} disabled={!canRedo} title={t("Rétablir (Ctrl+Maj+Z)")}>
-        {t("Rétablir")}
-      </Button>
+      {/* L'annulation sert en partie : elle reste en consultation. */}
+      <Editable>
+        <Button onClick={undo} disabled={!canUndo} title={t("Annuler (Ctrl+Z)")}>
+          {t("Annuler")}
+        </Button>
+        <Button onClick={redo} disabled={!canRedo} title={t("Rétablir (Ctrl+Maj+Z)")}>
+          {t("Rétablir")}
+        </Button>
+      </Editable>
     </header>
   );
 }
@@ -128,7 +134,7 @@ function Notices() {
         }
       />
       {missing.length > 0 && (
-        <div className="rounded-lg bg-neutral-100 px-3 py-2 text-xs text-neutral-600">
+        <div className="rounded-card bg-surface-2 px-3 py-2 text-xs text-ink-soft">
           {t("Certains éléments n'ont pas pu être calculés :")}{" "}
           {missing.map((warning) => warning.detail).join(", ")}
         </div>
@@ -151,51 +157,25 @@ function Sheet({ stored, entries, extra }: Loaded) {
   const editor = useCharacterEditor(avatar, stored, content);
   // Sans livret, le personnage est à créer : on ouvre l'onglet Progression,
   // qui fait le bilan de la création.
-  const [tab, setTab] = useState<TabId>(stored.data.playbook ? "moves" : "progression");
+  const [tab, setTab] = useState(stored.data.playbook ? "moves" : "progression");
 
   const value = useMemo<AvatarSheetContextValue>(
     () => ({ ...editor, content, entries, find: (id) => byId.get(id) }),
     [editor, content, entries, byId],
   );
-  const Panel = TABS.find((candidate) => candidate.id === tab)?.Panel ?? MovesTab;
 
   return (
     <AvatarSheetContext.Provider value={value}>
-      <main className="mx-auto flex max-w-7xl flex-col gap-3 p-4">
-        <Header />
-        <Notices />
-        <Trackers />
-        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
-          <Stats />
-          <Card>
-            <div
-              role="tablist"
-              className="-mx-3 -mt-3 mb-3 flex flex-wrap border-b border-neutral-200 px-1"
-            >
-              {TABS.map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  onClick={() => setTab(id)}
-                  className={cx(
-                    "border-b-2 px-3 py-2 text-sm",
-                    tab === id
-                      ? "border-neutral-900 font-semibold"
-                      : "border-transparent text-neutral-500 hover:text-neutral-900",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div role="tabpanel">
-              <Panel />
-            </div>
-          </Card>
-        </div>
-      </main>
+      <SheetLayout
+        header={<Header />}
+        notices={<Notices />}
+        vitals={<Trackers />}
+        aside={<Stats />}
+        asideLabel={t("Caractéristiques")}
+        tabs={TABS}
+        tab={tab}
+        onTabChange={setTab}
+      />
     </AvatarSheetContext.Provider>
   );
 }

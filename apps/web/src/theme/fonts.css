@@ -1,0 +1,19 @@
+/*
+ * Polices, servies par l'application (paquets @fontsource) : aucune requête
+ * vers un service extérieur. Ajouter une police : installer son paquet
+ * @fontsource, l'importer ici, puis la nommer dans un thème.
+ */
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/cinzel/600.css";
+@import "@fontsource/cinzel/700.css";
+@import "@fontsource/rajdhani/500.css";
+@import "@fontsource/rajdhani/600.css";
+@import "@fontsource/rajdhani/700.css";
+@import "@fontsource/share-tech-mono/400.css";
+@import "@fontsource/marcellus/400.css";
+@import "@fontsource/nunito-sans/400.css";
+@import "@fontsource/nunito-sans/600.css";
+@import "@fontsource/nunito-sans/700.css";

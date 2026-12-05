@@ -96,13 +96,13 @@ function PerLevelField({
           // Une table neuve part de zéro à chaque niveau.
           onChange={(event) => onChange(event.target.checked ? Array(20).fill(0) : undefined)}
         />
-        <span className="text-neutral-600">{label}</span>
+        <span className="text-ink-soft">{label}</span>
       </label>
-      <p className="pl-6 text-xs text-neutral-500">{hint}</p>
+      <p className="pl-6 text-xs text-muted">{hint}</p>
       {value && (
         <div className="flex flex-wrap gap-1 pl-6">
           {value.map((count, index) => (
-            <label key={index} className="flex flex-col items-center text-xs text-neutral-500">
+            <label key={index} className="flex flex-col items-center text-xs text-muted">
               {index + 1}
               <input
                 type="number"
@@ -158,8 +158,8 @@ function SpellTables({
           checked={Boolean(value.preparesSpells)}
           onChange={(event) => setField("preparesSpells", event.target.checked || undefined)}
         />
-        <span className="text-neutral-600">{t("Prépare ses sorts chaque jour")}</span>
-        <span className="text-xs text-neutral-500">{t("(clerc, druide, magicien, paladin)")}</span>
+        <span className="text-ink-soft">{t("Prépare ses sorts chaque jour")}</span>
+        <span className="text-xs text-muted">{t("(clerc, druide, magicien, paladin)")}</span>
       </label>
       <PerLevelField
         label={t("Sorts mineurs connus")}
@@ -260,14 +260,14 @@ export function PrerequisitesField({
     );
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <span className="text-neutral-600">{label}</span>
-      {value.length === 0 && <span className="text-xs text-neutral-500">{t("Aucun.")}</span>}
+      <span className="text-ink-soft">{label}</span>
+      {value.length === 0 && <span className="text-xs text-muted">{t("Aucun.")}</span>}
       {value.map((group, index) => (
         <div key={index} className="flex flex-wrap items-center gap-2">
-          {index > 0 && <span className="text-neutral-500">{t("et")}</span>}
+          {index > 0 && <span className="text-muted">{t("et")}</span>}
           {group.map((condition, at) => (
             <span key={at} className="flex items-center gap-1">
-              {at > 0 && <span className="text-neutral-500">{t("ou")}</span>}
+              {at > 0 && <span className="text-muted">{t("ou")}</span>}
               <Select
                 aria-label={t("Caractéristique requise")}
                 value={condition.ability}
@@ -375,7 +375,7 @@ export function ClassEditor({
         onChange={(multiclassPrerequisites) => set({ multiclassPrerequisites })}
       />
       <p className="text-sm font-medium">{t("Équipement de départ")}</p>
-      <p className="-mt-2 text-xs text-neutral-500">
+      <p className="-mt-2 text-xs text-muted">
         {t("Reçu quand c'est la première classe du personnage, à son premier niveau.")}
       </p>
       <StartingEquipmentEditor
@@ -384,7 +384,7 @@ export function ClassEditor({
         items={items}
       />
       <p className="text-sm font-medium">{t("Aptitudes de classe")}</p>
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-muted">
         {t(
           "Le niveau est celui de la classe. Au niveau 1, une aptitude peut être réservée à la première classe du personnage (maîtrises de départ) ou au multiclassage. Les sorts se rattachent à la classe depuis l'éditeur de sorts.",
         )}
@@ -444,13 +444,13 @@ export function SubclassEditor({
           options={classes}
         />
         {parent?.subclassLevel && (
-          <span className="text-xs text-neutral-500">
+          <span className="text-xs text-muted">
             {t("sous-classe choisie au niveau")} {parent.subclassLevel}
           </span>
         )}
       </Row>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-600">{t("Description")}</span>
+        <span className="text-ink-soft">{t("Description")}</span>
         <TextArea
           label={t("Description")}
           value={data.description}
@@ -459,7 +459,7 @@ export function SubclassEditor({
       </div>
       {parent?.spellcasting ? (
         <Row label={t("Magie")}>
-          <span className="text-sm text-neutral-600">
+          <span className="text-sm text-ink-soft">
             {t("Celle de la classe parente :")} {PROGRESSION_NAMES[parent.spellcasting.progression]}
             , {ABILITY_NAMES[parent.spellcasting.ability]}.
           </span>
@@ -471,7 +471,7 @@ export function SubclassEditor({
             onChange={(spellcasting) => set({ spellcasting })}
           />
           {data.classId && (
-            <p className="-mt-2 text-xs text-neutral-500">
+            <p className="-mt-2 text-xs text-muted">
               {t(
                 "La classe parente ne lance pas de sorts : à remplir seulement si la sous-classe en donne (comme le chevalier occulte).",
               )}
@@ -513,18 +513,18 @@ function FeatureList({ features }: { features: ClassData["features"] }) {
     <ul className="mt-2 flex flex-col gap-2 text-sm">
       {sorted.map((feature) => (
         <li key={feature.id}>
-          <span className="text-xs text-neutral-500">
+          <span className="text-xs text-muted">
             {t("Niveau")} {feature.level} ·{" "}
           </span>
           <span className="font-medium">{localize(feature.name)}</span>
           {feature.only && (
-            <span className="text-xs text-neutral-500">
+            <span className="text-xs text-muted">
               {" "}
               ({feature.only === "starting" ? t("première classe") : "multiclassage"})
             </span>
           )}
           {feature.description && (
-            <p className="whitespace-pre-line text-neutral-700">{localize(feature.description)}</p>
+            <p className="whitespace-pre-line text-ink-soft">{localize(feature.description)}</p>
           )}
         </li>
       ))}
@@ -535,7 +535,7 @@ function FeatureList({ features }: { features: ClassData["features"] }) {
 export function ClassDetails({ data }: { data: ClassData }) {
   return (
     <>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-ink-soft">
         {t("Dé de vie d")}
         {data.hitDie}
         {data.spellcasting &&
@@ -543,12 +543,12 @@ export function ClassDetails({ data }: { data: ClassData }) {
         {data.subclassLevel && t(" · sous-classe au niveau {0}", [data.subclassLevel])}
       </p>
       {data.multiclassPrerequisites.length > 0 && (
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-ink-soft">
           {t("Multiclassage :")} {prerequisitesText(data.multiclassPrerequisites)}
         </p>
       )}
       {data.spellcasting?.preparesSpells && (
-        <p className="text-sm text-neutral-600">{t("Prépare ses sorts chaque jour.")}</p>
+        <p className="text-sm text-ink-soft">{t("Prépare ses sorts chaque jour.")}</p>
       )}
       <StartingEquipmentSummary value={data.startingEquipment} />
       <FeatureList features={data.features} />
@@ -559,13 +559,13 @@ export function ClassDetails({ data }: { data: ClassData }) {
 export function SubclassDetails({ data, className }: { data: SubclassData; className: string }) {
   return (
     <>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-ink-soft">
         {t("Sous-classe de :")} {className}
         {data.spellcasting &&
           ` · ${PROGRESSION_NAMES[data.spellcasting.progression]}, ${ABILITY_NAMES[data.spellcasting.ability]}`}
       </p>
       {data.description && (
-        <p className="mt-2 text-sm whitespace-pre-line text-neutral-700">
+        <p className="mt-2 text-sm whitespace-pre-line text-ink-soft">
           {localize(data.description)}
         </p>
       )}

@@ -93,7 +93,7 @@ Avatar Legends).
 | API | Hono, Zod partagé avec le front ; le front appelle l'API par un petit client `fetch` typé à la main |
 | Base | PostgreSQL en production, PGlite (PostgreSQL embarqué) en développement et en test, Drizzle |
 | Authentification | Maison : scrypt (Node), sessions par cookie, inscription sur invitation |
-| Tests | Vitest, en priorité sur les moteurs de règles |
+| Tests | Vitest, en priorité sur les moteurs de règles ; Playwright pour les parcours de bout en bout (`e2e/`) |
 | Déploiement | docker-compose : app (API + front compilé), Postgres, Caddy (HTTPS) ; export `pg_dump` emporté par la sauvegarde restic du serveur |
 
 ## Contenu et workshop
@@ -270,6 +270,43 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   enregistre l'écart comme une perte ou un gain hors implants.
 - Une capacité à options et l'option choisie (ascendance draconique, style de
   combat) s'affichent sur une seule ligne, au nom de l'option.
+- Apparence : jetons de design dans `apps/web/src/theme/` (un thème commun et
+  un par jeu, chacun en clair et en sombre). Les composants n'emploient que des
+  classes sémantiques (`bg-surface`, `text-muted`…) ; le détail et les recettes
+  pour un designer sont dans [THEMING.md](THEMING.md). Le mode (système, clair,
+  sombre) se choisit en haut à droite et se mémorise.
+- Application installable (PWA) : manifeste et icônes dans
+  `apps/web/public/`, service worker `public/sw.js`, enregistré en production
+  seulement (`src/pwa.ts`).
+  - L'API ne passe jamais par le cache : les fiches viennent toujours du
+    serveur. Les pages se chargent depuis le réseau, la page d'entrée gardée
+    ne sert que hors ligne (un message dit alors que le serveur ne répond
+    pas). Les fichiers compilés, à empreinte, se servent depuis le cache.
+  - Chaque compilation donne une version au service worker (empreinte des
+    fichiers produits, `vite.config.ts`) : un déploiement installe le nouveau,
+    qui vide les caches de l'ancien. Le serveur sert `sw.js` et le manifeste
+    sans cache durable.
+  - « Mon compte » propose « Installer l'application » quand le navigateur le
+    permet (Chrome, Edge, Android) ; sur iPhone, c'est « Partager → Sur l'écran
+    d'accueil ».
+- Téléphone (`apps/web/src/layout/`) : sous 768 pixels de large, les fiches
+  passent en consultation (`useScreenMode`). Tout se lit, et seules les
+  valeurs de partie se modifient : PV, PV temporaires, jauges et compteurs,
+  emplacements de sorts et ressources, combat, inventaire et notes. Un bouton
+  force le mode complet, mémorisé dans le navigateur.
+  - Le verrou passe par un contexte : les champs partagés (`ui.tsx`,
+    portrait, recherches de contenu) le lisent et s'affichent en lecture,
+    les boutons d'action disparaissent. Une zone de partie s'enveloppe dans
+    `<Editable>`.
+  - `SheetLayout`, commun aux trois fiches : sur téléphone, les
+    caractéristiques deviennent le premier onglet et la barre d'onglets se
+    fixe en bas de l'écran. Les onglets de construction (Construction,
+    Progression) sont masqués en consultation.
+  - Le workshop est remplacé par un message en consultation
+    (`WideScreenOnly`), et son lien disparaît de la barre.
+  - Barre allégée sur téléphone : le nom du site et « Mon compte ». La
+    déconnexion passe sur l'accueil et « Mon compte » ; le thème, la langue
+    et l'administration sur « Mon compte ».
 - Portrait (`sheet/Portrait.tsx`), commun aux trois fiches : dans le bandeau,
   et en grand dans l'onglet des notes ou du personnage (changer, retirer,
   déposer une image). L'image est réduite dans le navigateur (512 pixels de

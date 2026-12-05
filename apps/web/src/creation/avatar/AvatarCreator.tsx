@@ -46,7 +46,7 @@ function PlaybookStep() {
 
   if (playbooks.length === 0) {
     return (
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-muted">
         {t(
           "Aucun livret n'est disponible : ajoutez-en dans le workshop (ou importez un pack), puis revenez ici.",
         )}
@@ -74,12 +74,12 @@ function PlaybookStep() {
             <div className="text-sm">
               <h3 className="font-semibold">{localize(playbook.name)}</h3>
               {playbook.data.description && (
-                <p className="mb-2 whitespace-pre-line text-neutral-700">
+                <p className="mb-2 whitespace-pre-line text-ink-soft">
                   {localize(playbook.data.description)}
                 </p>
               )}
               <p>
-                <span className="text-neutral-500">{t("Principes :")} </span>
+                <span className="text-muted">{t("Principes :")} </span>
                 {localize(playbook.data.principles[0])} {t("et")}{" "}
                 {localize(playbook.data.principles[1])}
               </p>
@@ -100,11 +100,9 @@ function PlaybookStep() {
                 {STATS.map((stat) => (
                   <div
                     key={stat}
-                    className="flex flex-col items-center rounded-lg border border-neutral-200 py-1"
+                    className="flex flex-col items-center rounded-card border border-line py-1"
                   >
-                    <span className="text-xs font-semibold text-neutral-500">
-                      {STAT_NAMES[stat]}
-                    </span>
+                    <span className="text-xs font-semibold text-muted">{STAT_NAMES[stat]}</span>
                     <span className="text-xl font-semibold tabular-nums">
                       {signed(sheet.stats[stat].total)}
                     </span>
@@ -113,7 +111,7 @@ function PlaybookStep() {
               </div>
             </div>
           ) : (
-            <p className="text-sm text-neutral-500">
+            <p className="text-sm text-muted">
               {t("Choisissez un livret pour voir ce qu'il offre.")}
             </p>
           )

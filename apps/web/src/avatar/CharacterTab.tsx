@@ -97,7 +97,7 @@ export function CharacterTab({ trainings = true }: { trainings?: boolean }) {
 
       <SectionTitle>{t("Histoire")}</SectionTitle>
       {playbook && playbook.historyQuestions.length > 0 && (
-        <ul className="mb-1 list-disc pl-5 text-xs text-neutral-600">
+        <ul className="mb-1 list-disc pl-5 text-xs text-ink-soft">
           {playbook.historyQuestions.map((question) => (
             <li key={question}>{question}</li>
           ))}
@@ -112,7 +112,7 @@ export function CharacterTab({ trainings = true }: { trainings?: boolean }) {
 
       <SectionTitle>{t("Relations")}</SectionTitle>
       {playbook && playbook.connections.length > 0 && (
-        <ul className="mb-1 list-disc pl-5 text-xs text-neutral-600">
+        <ul className="mb-1 list-disc pl-5 text-xs text-ink-soft">
           {playbook.connections.map((connection) => (
             <li key={connection}>{connection}</li>
           ))}

@@ -3,6 +3,7 @@ packages:
   - "packages/*"
   - "packages/systems/*"
   - "apps/*"
+  - "e2e"
 allowBuilds:
   esbuild: true
 

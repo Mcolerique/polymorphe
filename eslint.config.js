@@ -15,7 +15,12 @@ export default tseslint.config(
 
   // Code exécuté par Node : API et fichiers de configuration.
   {
-    files: ["apps/api/**/*.ts", "packages/content/**/*.ts", "**/*.config.{js,ts}"],
+    files: [
+      "apps/api/**/*.ts",
+      "packages/content/**/*.ts",
+      "**/*.config.{js,ts}",
+      "apps/web/scripts/**/*.mjs",
+    ],
     languageOptions: { globals: globals.node },
   },
 
@@ -25,6 +30,12 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
     plugins: { "react-hooks": reactHooks },
     rules: reactHooks.configs.recommended.rules,
+  },
+
+  // Service worker de l'application installable : il tourne hors de la page.
+  {
+    files: ["apps/web/public/sw.js"],
+    languageOptions: { globals: globals.serviceworker },
   },
 
   // En dernier : désactive les règles de style que Prettier gère déjà.

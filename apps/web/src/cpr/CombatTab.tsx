@@ -14,14 +14,12 @@ function Weapons() {
   const { sheet, dispatch } = useCprSheet();
   if (sheet.weapons.length === 0) {
     return (
-      <p className="text-sm text-neutral-500">
-        {t("Aucune arme : ajoutez-en depuis l'inventaire.")}
-      </p>
+      <p className="text-sm text-muted">{t("Aucune arme : ajoutez-en depuis l'inventaire.")}</p>
     );
   }
   return (
     <table className="w-full text-sm">
-      <thead className="text-left text-xs text-neutral-500">
+      <thead className="text-left text-xs text-muted">
         <tr>
           <th className="font-normal">{t("Arme")}</th>
           <th className="font-normal">{t("Attaque")}</th>
@@ -33,10 +31,10 @@ function Weapons() {
       </thead>
       <tbody>
         {sheet.weapons.map((weapon) => (
-          <tr key={weapon.instanceId} className="border-t border-neutral-100">
+          <tr key={weapon.instanceId} className="border-t border-line">
             <td className="py-1">
               <span className="block">{localize(weapon.name)}</span>
-              <span className="block text-xs text-neutral-500">
+              <span className="block text-xs text-muted">
                 {SKILL_NAMES[weapon.skill]}
                 {weapon.autofire && t(" · tir automatique ({0})", [weapon.autofire])}
               </span>
@@ -47,7 +45,7 @@ function Weapons() {
                 label={t("Attaque avec {0}", [localize(weapon.name)])}
                 className="font-semibold"
               />
-              <span className="text-xs text-neutral-500"> + 1d10</span>
+              <span className="text-xs text-muted"> + 1d10</span>
             </td>
             <td className="tabular-nums">{weapon.damage}</td>
             <td className="tabular-nums">{weapon.rof}</td>
@@ -81,9 +79,7 @@ function Armor() {
   });
   if (pieces.length === 0) {
     return (
-      <p className="text-sm text-neutral-500">
-        {t("Aucune armure : ajoutez-en depuis l'inventaire.")}
-      </p>
+      <p className="text-sm text-muted">{t("Aucune armure : ajoutez-en depuis l'inventaire.")}</p>
     );
   }
   // Les armures qui protègent effectivement : la meilleure de chaque emplacement.
@@ -97,7 +93,7 @@ function Armor() {
           return (
             <li
               key={instance.instanceId}
-              className="flex flex-wrap items-center gap-2 border-t border-neutral-100 py-1 first:border-t-0"
+              className="flex flex-wrap items-center gap-2 border-t border-line py-1 first:border-t-0"
             >
               <label className="flex items-center gap-2">
                 <input
@@ -114,14 +110,14 @@ function Armor() {
                 />
                 <span className={cx(active.has(instance.instanceId) && "font-medium")}>{name}</span>
               </label>
-              <span className="text-xs text-neutral-500">
+              <span className="text-xs text-muted">
                 {ARMOR_LOCATIONS[entry.data.location]}
                 {entry.data.penalty > 0 && t(" · malus −{0}", [entry.data.penalty])}
               </span>
               <span className="ml-auto tabular-nums">
                 {t("PA")} {sp}
                 {instance.ablation > 0 && (
-                  <span className="text-xs text-neutral-500"> / {entry.data.sp}</span>
+                  <span className="text-xs text-muted"> / {entry.data.sp}</span>
                 )}
               </span>
               <Button
@@ -144,7 +140,7 @@ function Armor() {
         })}
       </ul>
       {sheet.armor.penalty > 0 && (
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="mt-1 text-xs text-muted">
           {t("Malus d'armure : −")}
           {sheet.armor.penalty} {t("à RÉF, DEX et MOUV.")}
         </p>
@@ -188,7 +184,7 @@ function Injuries() {
           placeholder={t("Bras cassé, commotion…")}
           value={text}
           onChange={(event) => setText(event.target.value)}
-          className="min-w-0 flex-1 rounded-md border border-neutral-300 px-2 py-1 text-sm"
+          className="min-w-0 flex-1 rounded-field border border-line-strong px-2 py-1 text-sm"
         />
         <Button type="submit" disabled={!text.trim()}>
           {t("Ajouter")}

@@ -14,6 +14,8 @@ import {
 import { api, type SessionUser } from "./api.ts";
 import { Button } from "./ui.tsx";
 import { LanguageSwitch } from "./LanguageSwitch.tsx";
+import { ThemeSwitch } from "./theme/ThemeSwitch.tsx";
+import { useScreenMode } from "./layout/consultation.tsx";
 import { t } from "./translate.ts";
 
 const SessionContext = createContext<SessionUser | null>(null);
@@ -46,41 +48,64 @@ export async function adminLoader(args: LoaderFunctionArgs): Promise<SessionUser
   return user;
 }
 
-/** Mise en page des pages protégées : une barre en haut, puis la page. */
-export function ProtectedLayout() {
-  const user = useLoaderData<typeof protectedLoader>();
+/** Ferme la session et renvoie vers la page de connexion. */
+export function LogoutButton({ className }: { className?: string }) {
   const navigate = useNavigate();
-
   const logout = async () => {
     await api.logout();
     await navigate("/login");
   };
+  return (
+    <Button variant="ghost" className={className} onClick={logout}>
+      {t("Se déconnecter")}
+    </Button>
+  );
+}
+
+/** Mise en page des pages protégées : une barre en haut, puis la page. */
+export function ProtectedLayout() {
+  const user = useLoaderData<typeof protectedLoader>();
+  // Sur téléphone, pas de workshop : son lien disparaît de la barre.
+  const { narrow, consultation } = useScreenMode();
 
   return (
     <SessionContext.Provider value={user}>
-      <nav className="flex items-center gap-4 border-b border-neutral-200 bg-white px-4 py-2 text-sm">
+      {/* Sur un écran étroit, la barre passe sur plusieurs lignes. */}
+      <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-surface px-4 py-2 text-sm">
         <Link to="/" className="font-bold">
           {t("Polymorphe")}
         </Link>
-        <Link to="/" className="text-neutral-600 hover:text-neutral-900">
-          {t("Personnages")}
-        </Link>
-        <Link to="/workshop" className="text-neutral-600 hover:text-neutral-900">
-          {t("Workshop")}
-        </Link>
-        {user.role === "admin" && (
-          <Link to="/admin" className="text-neutral-600 hover:text-neutral-900">
+        {/* Sur téléphone, le nom du site mène déjà à la liste des personnages. */}
+        {!narrow && (
+          <Link to="/" className="text-ink-soft hover:text-ink">
+            {t("Personnages")}
+          </Link>
+        )}
+        {!consultation && (
+          <Link to="/workshop" className="text-ink-soft hover:text-ink">
+            {t("Workshop")}
+          </Link>
+        )}
+        {/* Sur téléphone, l'administration se rejoint depuis « Mon compte ». */}
+        {!narrow && user.role === "admin" && (
+          <Link to="/admin" className="text-ink-soft hover:text-ink">
             {t("Administration")}
           </Link>
         )}
-        <span className="ml-auto text-neutral-500">{user.name}</span>
-        <Link to="/account" className="text-neutral-600 hover:text-neutral-900">
+        <span className="ml-auto text-muted">{narrow ? null : user.name}</span>
+        <Link to="/account" className="text-ink-soft hover:text-ink">
           {t("Mon compte")}
         </Link>
-        <Button variant="ghost" onClick={logout}>
-          {t("Se déconnecter")}
-        </Button>
-        <LanguageSwitch />
+        {/* Sur téléphone, la barre ne garde que l'essentiel : la déconnexion
+            passe sur l'accueil et « Mon compte », le thème et la langue sur
+            « Mon compte ». */}
+        {!narrow && (
+          <>
+            <LogoutButton />
+            <ThemeSwitch />
+            <LanguageSwitch />
+          </>
+        )}
       </nav>
       <Outlet />
     </SessionContext.Provider>
