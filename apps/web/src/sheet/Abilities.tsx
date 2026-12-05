@@ -86,7 +86,7 @@ function AbilityCard({ ability }: { ability: Ability }) {
 export function Abilities() {
   return (
     // Deux colonnes où les cartes s'empilent sans trou, quelle que soit leur hauteur.
-    <div className="columns-2 gap-3">
+    <div className="columns-1 gap-3 min-[480px]:columns-2">
       {ABILITIES.map((ability) => (
         <div key={ability} className="mb-3 break-inside-avoid">
           <AbilityCard ability={ability} />

@@ -7,6 +7,7 @@ import type { CprContentEntry } from "@polymorphe/cpr";
 import { localize } from "../i18n.ts";
 import { Button } from "../ui.tsx";
 import { useCprSheet } from "./context.ts";
+import { useLocked } from "../layout/consultation.tsx";
 import { t } from "../translate.ts";
 
 /** Nombre de résultats affichés : au-delà, il faut préciser la recherche. */
@@ -36,6 +37,7 @@ export function Picker<Type extends CprContentEntry["type"]>({
 }) {
   const { entries } = useCprSheet();
   const [query, setQuery] = useState("");
+  const locked = useLocked();
 
   const candidates = useMemo(
     () =>
@@ -51,6 +53,9 @@ export function Picker<Type extends CprContentEntry["type"]>({
   const words = normalize(query).split(/\s+/).filter(Boolean);
   const matches = candidates.filter(({ text }) => words.every((word) => text.includes(word)));
   const shown = words.length > 0 || matches.length <= MAX_RESULTS ? matches : [];
+
+  // En consultation, rien à ajouter : la recherche disparaît.
+  if (locked) return null;
 
   if (candidates.length === 0) {
     return (

@@ -21,7 +21,9 @@ import {
 } from "../sheet/common.tsx";
 import { Portrait } from "../sheet/Portrait.tsx";
 import { useCharacterEditor } from "../sheet/useCharacterEditor.ts";
-import { Button, Card, CommitInput, cx } from "../ui.tsx";
+import { Editable, useLocked } from "../layout/consultation.tsx";
+import { SheetLayout, type SheetTab } from "../layout/SheetLayout.tsx";
+import { Button, CommitInput, cx } from "../ui.tsx";
 import { CombatTab } from "./CombatTab.tsx";
 import { CprSheetContext, useCprSheet, type CprSheetContextValue } from "./context.ts";
 import { CyberwareTab } from "./CyberwareTab.tsx";
@@ -51,19 +53,21 @@ export async function loadCprSheet(stored: StoredCharacter): Promise<Loaded> {
   return { stored: { ...stored, data }, entries: current, extra };
 }
 
-const TABS = [
-  { id: "combat", label: t("Combat"), Panel: CombatTab },
+// Combat (armes, munitions, blessures), inventaire et notes se modifient en
+// partie, même sur téléphone ; la progression n'a pas lieu d'y être.
+const TABS: readonly SheetTab[] = [
+  { id: "combat", label: t("Combat"), Panel: CombatTab, editable: true },
   { id: "cyberware", label: t("Cyberimplants"), Panel: CyberwareTab },
-  { id: "inventory", label: t("Inventaire"), Panel: InventoryTab },
-  { id: "progression", label: t("Progression"), Panel: ProgressionTab },
-  { id: "notes", label: t("Notes"), Panel: NotesTab },
-] as const;
-type TabId = (typeof TABS)[number]["id"];
+  { id: "inventory", label: t("Inventaire"), Panel: InventoryTab, editable: true },
+  { id: "progression", label: t("Progression"), Panel: ProgressionTab, hideInConsultation: true },
+  { id: "notes", label: t("Notes"), Panel: NotesTab, editable: true },
+];
 
 /** Bandeau : pseudo, rôles, mode de saisie, annulation et sauvegarde. */
 function Header({ onModeChange }: { onModeChange(mode: "creation" | "play"): void }) {
   const { character, sheet, status, dispatch, undo, redo, canUndo, canRedo, mode } = useCprSheet();
   useUndoShortcuts(undo, redo);
+  const locked = useLocked();
   const roles = sheet.roles.map(({ role, rank }) => `${ROLE_NAMES[role]} ${rank}`);
 
   return (
@@ -95,7 +99,9 @@ function Header({ onModeChange }: { onModeChange(mode: "creation" | "play"): voi
         </p>
       </div>
       <SaveStatusBadge status={status} />
+      {/* En consultation, le mode de saisie n'a pas d'objet. */}
       <div
+        hidden={locked}
         role="radiogroup"
         aria-label={t("Mode de saisie")}
         className="flex rounded-control border border-line-strong text-sm"
@@ -126,18 +132,21 @@ function Header({ onModeChange }: { onModeChange(mode: "creation" | "play"): voi
           </button>
         ))}
       </div>
-      <Button onClick={undo} disabled={!canUndo} title={t("Annuler (Ctrl+Z)")}>
-        {t("Annuler")}
-      </Button>
-      <Button onClick={redo} disabled={!canRedo} title={t("Rétablir (Ctrl+Maj+Z)")}>
-        {t("Rétablir")}
-      </Button>
-      <Button
-        onClick={() => dispatch({ type: "restoreLuck" })}
-        title={t("Début de session : la Chance revient au maximum")}
-      >
-        {t("Nouvelle session")}
-      </Button>
+      {/* Annulation et nouvelle session servent en partie : ils restent en consultation. */}
+      <Editable>
+        <Button onClick={undo} disabled={!canUndo} title={t("Annuler (Ctrl+Z)")}>
+          {t("Annuler")}
+        </Button>
+        <Button onClick={redo} disabled={!canRedo} title={t("Rétablir (Ctrl+Maj+Z)")}>
+          {t("Rétablir")}
+        </Button>
+        <Button
+          onClick={() => dispatch({ type: "restoreLuck" })}
+          title={t("Début de session : la Chance revient au maximum")}
+        >
+          {t("Nouvelle session")}
+        </Button>
+      </Editable>
     </header>
   );
 }
@@ -186,7 +195,7 @@ function Sheet({ stored, entries, extra }: Loaded) {
   // La création se fait dans l'assistant : la fiche s'ouvre en partie, et
   // l'édition libre reste disponible pour les corrections.
   const [mode, setMode] = useState<"creation" | "play">("play");
-  const [tab, setTab] = useState<TabId>(stored.data.roles.length === 0 ? "progression" : "combat");
+  const [tab, setTab] = useState(stored.data.roles.length === 0 ? "progression" : "combat");
 
   const value = useMemo<CprSheetContextValue>(
     () => ({
@@ -199,48 +208,24 @@ function Sheet({ stored, entries, extra }: Loaded) {
     }),
     [editor, content, entries, byId, mode],
   );
-  const Panel = TABS.find((candidate) => candidate.id === tab)?.Panel ?? CombatTab;
 
   return (
     <CprSheetContext.Provider value={value}>
-      <main className="mx-auto flex max-w-7xl flex-col gap-3 p-4">
-        <Header onModeChange={setMode} />
-        <Notices />
-        <Vitals />
-        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+      <SheetLayout
+        header={<Header onModeChange={setMode} />}
+        notices={<Notices />}
+        vitals={<Vitals />}
+        aside={
           <div className="flex flex-col gap-3">
             <Stats />
             <Skills />
           </div>
-          <Card>
-            <div
-              role="tablist"
-              className="-mx-3 -mt-3 mb-3 flex flex-wrap border-b border-line px-1"
-            >
-              {TABS.map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  onClick={() => setTab(id)}
-                  className={cx(
-                    "border-b-2 px-3 py-2 text-sm",
-                    tab === id
-                      ? "border-accent font-semibold"
-                      : "border-transparent text-muted hover:text-ink",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div role="tabpanel">
-              <Panel />
-            </div>
-          </Card>
-        </div>
-      </main>
+        }
+        asideLabel={t("CARAC et compétences")}
+        tabs={TABS}
+        tab={tab}
+        onTabChange={setTab}
+      />
     </CprSheetContext.Provider>
   );
 }

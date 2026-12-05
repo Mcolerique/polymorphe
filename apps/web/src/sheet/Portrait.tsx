@@ -9,6 +9,7 @@
 import { useRef, useState } from "react";
 import { PORTRAIT_MAX_LENGTH } from "@polymorphe/core";
 import { cx } from "../ui.tsx";
+import { useLocked } from "../layout/consultation.tsx";
 import { t } from "../translate.ts";
 
 /** Plus grand côté de l'image enregistrée, en pixels. */
@@ -65,6 +66,7 @@ export function Portrait({
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
   const [dragging, setDragging] = useState(false);
+  const locked = useLocked();
 
   const load = async (file: File | undefined) => {
     if (!file) return;
@@ -82,6 +84,30 @@ export function Portrait({
   };
 
   const frame = size === "lg" ? "h-32 w-32 text-3xl" : "h-14 w-14 text-lg";
+  const picture = value ? (
+    <img
+      src={value}
+      alt={name ? t("Portrait de {0}", [name]) : t("Portrait")}
+      className="h-full w-full object-cover"
+    />
+  ) : (
+    // « + » invite à ajouter une image : sans objet quand on ne peut pas la changer.
+    <span aria-hidden>{initials(name) || (locked ? "" : "+")}</span>
+  );
+
+  // En consultation, le portrait s'affiche sans pouvoir être changé.
+  if (locked) {
+    return (
+      <div
+        className={cx(
+          "flex shrink-0 items-center justify-center overflow-hidden rounded-card border border-line bg-surface-2 font-semibold text-faint",
+          frame,
+        )}
+      >
+        {picture}
+      </div>
+    );
+  }
   return (
     <div className="flex items-center gap-2">
       <button
@@ -106,15 +132,7 @@ export function Portrait({
           frame,
         )}
       >
-        {value ? (
-          <img
-            src={value}
-            alt={name ? t("Portrait de {0}", [name]) : t("Portrait")}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <span aria-hidden>{initials(name) || "+"}</span>
-        )}
+        {picture}
       </button>
       <input
         ref={input}

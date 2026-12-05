@@ -7,6 +7,7 @@ import type { EntryOf } from "@polymorphe/avatar";
 import { localize } from "../i18n.ts";
 import { Button, SectionTitle, Select } from "../ui.tsx";
 import { useAvatarSheet } from "./context.ts";
+import { useLocked } from "../layout/consultation.tsx";
 import { t } from "../translate.ts";
 
 type PlaybookEntry = EntryOf<"playbook">;
@@ -55,6 +56,8 @@ function Available({ playbook }: { playbook: PlaybookEntry }) {
 export function MovesTab() {
   const { character, sheet, entries, find, dispatch } = useAvatarSheet();
   const [other, setOther] = useState("");
+  // En consultation, seules les manœuvres prises s'affichent.
+  const locked = useLocked();
   const own = character.playbook ? find(character.playbook.id) : undefined;
   const playbooks = entries.filter((entry): entry is PlaybookEntry => entry.type === "playbook");
   const otherPlaybook = playbooks.find((entry) => entry.id === other);
@@ -107,27 +110,31 @@ export function MovesTab() {
         </ul>
       )}
 
-      <SectionTitle>{t("Manœuvres de votre livret")}</SectionTitle>
-      {own?.type === "playbook" ? (
-        <Available playbook={own} />
-      ) : (
-        <p className="text-sm text-muted">{t("Choisissez d'abord un livret.")}</p>
-      )}
+      {!locked && (
+        <>
+          <SectionTitle>{t("Manœuvres de votre livret")}</SectionTitle>
+          {own?.type === "playbook" ? (
+            <Available playbook={own} />
+          ) : (
+            <p className="text-sm text-muted">{t("Choisissez d'abord un livret.")}</p>
+          )}
 
-      <SectionTitle>{t("Manœuvre d'un autre livret")}</SectionTitle>
-      <Select
-        aria-label={t("Autre livret")}
-        placeholder={t("Choisir un livret…")}
-        value={other}
-        onChange={setOther}
-        options={playbooks
-          .filter((entry) => entry.id !== character.playbook?.id)
-          .map((entry) => ({ value: entry.id, label: localize(entry.name) }))}
-      />
-      {otherPlaybook && (
-        <div className="mt-2">
-          <Available playbook={otherPlaybook} />
-        </div>
+          <SectionTitle>{t("Manœuvre d'un autre livret")}</SectionTitle>
+          <Select
+            aria-label={t("Autre livret")}
+            placeholder={t("Choisir un livret…")}
+            value={other}
+            onChange={setOther}
+            options={playbooks
+              .filter((entry) => entry.id !== character.playbook?.id)
+              .map((entry) => ({ value: entry.id, label: localize(entry.name) }))}
+          />
+          {otherPlaybook && (
+            <div className="mt-2">
+              <Available playbook={otherPlaybook} />
+            </div>
+          )}
+        </>
       )}
     </>
   );
