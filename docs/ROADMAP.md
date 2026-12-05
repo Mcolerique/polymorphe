@@ -4,9 +4,9 @@ Ce qui reste à faire, rangé par version de production. Chaque passage en
 `prod` reçoit un tag (`vX.Y.Z`) ; une version est prête quand tout ce qu'elle
 annonce est fusionné dans `main` et que la pipeline est verte.
 
-Production actuelle : **v0.2.0**.
+Production actuelle : **v0.4.0**.
 
-## v0.3.0 : livrer ce qui attend sur `main`
+## v0.3.0 : livrer ce qui attend sur `main` (livrée)
 
 Déjà fusionné depuis la v0.2.0 :
 
@@ -29,7 +29,7 @@ Reste à faire :
       compétences lisibles ; la fiche s'ouvre en mode Partie, l'ancien mode
       Création devient « Édition libre »
 
-## v0.4.0 : refonte visuelle et mobile
+## v0.4.0 : refonte visuelle et mobile (livrée)
 
 - [x] Tests de bout en bout des parcours clés (connexion, création, montée de
       niveau, sauvegarde), posés avant la refonte pour la sécuriser
