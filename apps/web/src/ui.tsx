@@ -2,6 +2,7 @@
  * Petits composants d'interface partagés par les pages.
  */
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useLocked } from "./layout/consultation.tsx";
 import { t } from "./translate.ts";
 
 /** Assemble des classes CSS en ignorant les valeurs vides. */
@@ -14,6 +15,8 @@ export function Button({
   className,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" }) {
+  // En consultation, les boutons d'action disparaissent : rien à modifier ici.
+  if (useLocked()) return null;
   return (
     <button
       type="button"
@@ -51,6 +54,10 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
 const fieldClass =
   "rounded-field border border-line-strong bg-surface px-2 py-1 text-sm focus:border-focus focus:outline-none";
 
+/** Un champ en lecture : sans cadre ni fond, il se lit comme du texte. */
+const lockedFieldClass =
+  "rounded-field border border-transparent bg-transparent px-2 py-1 text-sm focus:outline-none [appearance:textfield]";
+
 /**
  * Champ de texte qui ne valide sa valeur qu'à la sortie du champ ou sur Entrée.
  * Sans cela, chaque frappe créerait une entrée dans l'historique d'annulation.
@@ -68,6 +75,7 @@ export function CommitInput({
   "aria-label"?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const locked = useLocked();
   const commit = () => {
     if (draft !== null && draft !== value) onCommit(draft);
     setDraft(null);
@@ -75,7 +83,8 @@ export function CommitInput({
   return (
     <input
       {...props}
-      className={cx(fieldClass, className)}
+      readOnly={locked}
+      className={cx(locked ? lockedFieldClass : fieldClass, className)}
       value={draft ?? value}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
@@ -114,6 +123,7 @@ export function CommitNumber({
   "aria-label"?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const locked = useLocked();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Le dernier `onCommit` reçu : le délai ne doit pas appeler une version périmée.
   const commitRef = useRef(onCommit);
@@ -136,7 +146,12 @@ export function CommitNumber({
     <input
       {...props}
       type="number"
-      className={cx(fieldClass, "w-16 text-right tabular-nums", className)}
+      readOnly={locked}
+      className={cx(
+        locked ? lockedFieldClass : fieldClass,
+        "w-16 text-right tabular-nums",
+        className,
+      )}
       value={draft ?? String(value)}
       onChange={(event) => {
         const text = event.target.value;
@@ -172,6 +187,14 @@ export function CommitTextArea({
   "aria-label"?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  // En lecture, un paragraphe : le texte entier se lit sans faire défiler un champ.
+  if (useLocked()) {
+    return (
+      <p className="px-2 py-1 text-sm whitespace-pre-wrap">
+        {value || <span className="text-faint">{t("Rien de noté.")}</span>}
+      </p>
+    );
+  }
   return (
     <textarea
       {...props}
@@ -203,6 +226,15 @@ export function Select({
   className?: string;
   "aria-label"?: string;
 }) {
+  // En lecture, le libellé de l'option choisie, comme du texte.
+  if (useLocked()) {
+    const chosen = options.find((option) => option.value === value);
+    return (
+      <span aria-label={props["aria-label"]} className={cx(lockedFieldClass, className)}>
+        {chosen?.label ?? "—"}
+      </span>
+    );
+  }
   return (
     <select
       {...props}

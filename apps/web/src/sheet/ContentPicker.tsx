@@ -3,6 +3,7 @@ import type { Dnd5eContentEntry } from "@polymorphe/dnd5e";
 import { localize } from "../i18n.ts";
 import { Button } from "../ui.tsx";
 import { useSheet } from "./context.ts";
+import { useLocked } from "../layout/consultation.tsx";
 import { t } from "../translate.ts";
 
 /** Nombre de résultats affichés : au-delà, il faut préciser la recherche. */
@@ -36,6 +37,7 @@ export function ContentPicker<Type extends Dnd5eContentEntry["type"]>({
 }) {
   const { entries } = useSheet();
   const [query, setQuery] = useState("");
+  const locked = useLocked();
 
   const candidates = useMemo(
     () =>
@@ -56,6 +58,8 @@ export function ContentPicker<Type extends Dnd5eContentEntry["type"]>({
           )
           .slice(0, MAX_RESULTS + 1);
 
+  // En consultation, rien à ajouter : la recherche disparaît.
+  if (locked) return null;
   return (
     <div>
       <input

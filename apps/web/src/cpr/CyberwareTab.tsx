@@ -12,6 +12,7 @@ import { HomebrewForm } from "./HomebrewForm.tsx";
 import { Picker } from "./Picker.tsx";
 import { PublishHomebrew } from "./PublishHomebrew.tsx";
 import { CprEntryDetails } from "../workshop/cpr.tsx";
+import { useLocked } from "../layout/consultation.tsx";
 import { t } from "../translate.ts";
 
 type CyberwareEntry = EntryOf<"cyberware">;
@@ -235,6 +236,7 @@ function Implant({
 export function CyberwareTab() {
   const { sheet, character, dispatch } = useCprSheet();
   const [chosen, setChosen] = useState<CyberwareEntry>();
+  const locked = useLocked();
   // `null` : formulaire fermé ; `""` : création ; sinon l'implant maison modifié.
   const [editing, setEditing] = useState<string | null>(null);
   const edited = editing ? character.homebrew.find((entry) => entry.id === editing) : undefined;
@@ -275,7 +277,8 @@ export function CyberwareTab() {
           {CYBERWARE_CATEGORY_NAMES[warning.detail as keyof typeof CYBERWARE_CATEGORY_NAMES]}.
         </p>
       ))}
-      <SectionTitle>{t("Poser un implant")}</SectionTitle>
+      {/* En consultation, on ne pose pas d'implant. */}
+      {!locked && <SectionTitle>{t("Poser un implant")}</SectionTitle>}
       {chosen ? (
         <Install key={chosen.id} entry={chosen} onDone={() => setChosen(undefined)} />
       ) : (

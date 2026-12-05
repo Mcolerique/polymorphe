@@ -41,7 +41,8 @@ function HitPoints() {
   const ratio = max > 0 ? Math.min(Math.max(current / max, 0), 1) : 0;
 
   return (
-    <Card>
+    // Sur téléphone, les PV occupent toute la largeur, au-dessus des autres valeurs.
+    <Card className="col-span-3 md:col-span-1">
       <div className="flex items-baseline justify-between">
         <p className="text-xs text-muted">{t("Points de vie")}</p>
         <label className="flex items-center gap-1 text-xs text-muted">
@@ -91,7 +92,7 @@ export function Vitals() {
   const { sheet } = useSheet();
   // Le bonus de maîtrise ne dépend que du niveau : pas de détail ni de valeur forcée.
   return (
-    <div className="grid grid-cols-[2.4fr_repeat(5,minmax(0,1fr))] gap-3">
+    <div className="grid grid-cols-3 gap-2 md:grid-cols-[2.4fr_repeat(5,minmax(0,1fr))] md:gap-3">
       <HitPoints />
       <Stat label={t("Classe d'armure")} computed={sheet.ac} target="ac" />
       <Stat

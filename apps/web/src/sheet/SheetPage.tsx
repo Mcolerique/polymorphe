@@ -5,7 +5,9 @@ import { collectRefs, dnd5e, type Dnd5eCharacter, type Dnd5eContentEntry } from 
 import type { StoredCharacter } from "../api.ts";
 import { localize } from "../i18n.ts";
 import { loadContentFor } from "../content.ts";
-import { Button, Card, CommitInput, cx } from "../ui.tsx";
+import { Editable } from "../layout/consultation.tsx";
+import { SheetLayout, type SheetTab } from "../layout/SheetLayout.tsx";
+import { Button, CommitInput } from "../ui.tsx";
 import { Abilities } from "./Abilities.tsx";
 import { SheetContext, useSheet, type SheetContextValue } from "./context.ts";
 import { entryName } from "./labels.ts";
@@ -47,15 +49,16 @@ export async function loadDnd5eSheet(stored: StoredCharacter): Promise<Loaded> {
   return { stored: { ...stored, data }, entries: current, extra };
 }
 
-const TABS = [
-  { id: "combat", label: t("Combat"), Panel: CombatTab },
+// Combat (ressources, jets contre la mort), inventaire et notes se modifient
+// en partie, même sur téléphone ; la construction n'a pas lieu d'y être.
+const TABS: readonly SheetTab[] = [
+  { id: "combat", label: t("Combat"), Panel: CombatTab, editable: true },
   { id: "spells", label: t("Sorts"), Panel: SpellsTab },
-  { id: "inventory", label: t("Inventaire"), Panel: InventoryTab },
+  { id: "inventory", label: t("Inventaire"), Panel: InventoryTab, editable: true },
   { id: "features", label: t("Capacités"), Panel: FeaturesTab },
-  { id: "build", label: t("Construction"), Panel: BuildTab },
-  { id: "notes", label: t("Notes"), Panel: NotesTab },
-] as const;
-type TabId = (typeof TABS)[number]["id"];
+  { id: "build", label: t("Construction"), Panel: BuildTab, hideInConsultation: true },
+  { id: "notes", label: t("Notes"), Panel: NotesTab, editable: true },
+];
 
 /** Bandeau : identité, annulation, repos et état de la sauvegarde. */
 function Header({ onShortRest }: { onShortRest(): void }) {
@@ -103,14 +106,17 @@ function Header({ onShortRest }: { onShortRest(): void }) {
         </p>
       </div>
       <SaveStatusBadge status={status} />
-      <Button onClick={undo} disabled={!canUndo} title={t("Annuler (Ctrl+Z)")}>
-        {t("Annuler")}
-      </Button>
-      <Button onClick={redo} disabled={!canRedo} title={t("Rétablir (Ctrl+Maj+Z)")}>
-        {t("Rétablir")}
-      </Button>
-      <Button onClick={onShortRest}>{t("Repos court")}</Button>
-      <Button onClick={() => dispatch({ type: "longRest" })}>{t("Repos long")}</Button>
+      {/* Annulation et repos servent en partie : ils restent en consultation. */}
+      <Editable>
+        <Button onClick={undo} disabled={!canUndo} title={t("Annuler (Ctrl+Z)")}>
+          {t("Annuler")}
+        </Button>
+        <Button onClick={redo} disabled={!canRedo} title={t("Rétablir (Ctrl+Maj+Z)")}>
+          {t("Rétablir")}
+        </Button>
+        <Button onClick={onShortRest}>{t("Repos court")}</Button>
+        <Button onClick={() => dispatch({ type: "longRest" })}>{t("Repos long")}</Button>
+      </Editable>
       <Button
         variant="primary"
         onClick={openLevelUp}
@@ -185,7 +191,7 @@ function Sheet({ stored, entries, extra }: Loaded) {
   }, [entries, extra]);
   const editor = useCharacterEditor(dnd5e, stored, content);
   // Un personnage sans niveau reste à construire : on ouvre l'onglet qui sert à ça.
-  const [tab, setTab] = useState<TabId>(stored.data.levels.length === 0 ? "build" : "combat");
+  const [tab, setTab] = useState(stored.data.levels.length === 0 ? "build" : "combat");
 
   const value = useMemo<SheetContextValue>(
     () => ({
@@ -200,50 +206,32 @@ function Sheet({ stored, entries, extra }: Loaded) {
   );
   // Un seul panneau ouvert à la fois : repos court ou montée de niveau.
   const [panel, setPanel] = useState<"rest" | "level" | null>(null);
-  const Panel = TABS.find((candidate) => candidate.id === tab)?.Panel ?? CombatTab;
 
   return (
     <SheetContext.Provider value={value}>
-      <main className="mx-auto flex max-w-7xl flex-col gap-3 p-4">
-        <Header onShortRest={() => setPanel("rest")} />
-        {panel === "rest" && <ShortRest onClose={() => setPanel(null)} />}
-        {/* La clé recrée l'assistant à chaque ouverture : il repart d'un brouillon vierge. */}
-        {panel === "level" && (
-          <LevelUp key={editor.character.levels.length} onClose={() => setPanel(null)} />
-        )}
-        <Notices onOpenBuild={() => setTab("build")} />
-        <Vitals />
-        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
-          <Abilities />
-          <Card>
-            <div
-              role="tablist"
-              className="-mx-3 -mt-3 mb-3 flex flex-wrap border-b border-line px-1"
-            >
-              {TABS.map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  onClick={() => setTab(id)}
-                  className={cx(
-                    "border-b-2 px-3 py-2 text-sm",
-                    tab === id
-                      ? "border-accent font-semibold"
-                      : "border-transparent text-muted hover:text-ink",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div role="tabpanel">
-              <Panel />
-            </div>
-          </Card>
-        </div>
-      </main>
+      <SheetLayout
+        header={<Header onShortRest={() => setPanel("rest")} />}
+        notices={
+          <>
+            {panel === "rest" && (
+              <Editable>
+                <ShortRest onClose={() => setPanel(null)} />
+              </Editable>
+            )}
+            {/* La clé recrée l'assistant à chaque ouverture : il repart d'un brouillon vierge. */}
+            {panel === "level" && (
+              <LevelUp key={editor.character.levels.length} onClose={() => setPanel(null)} />
+            )}
+            <Notices onOpenBuild={() => setTab("build")} />
+          </>
+        }
+        vitals={<Vitals />}
+        aside={<Abilities />}
+        asideLabel={t("Caractéristiques")}
+        tabs={TABS}
+        tab={tab}
+        onTabChange={setTab}
+      />
     </SheetContext.Provider>
   );
 }

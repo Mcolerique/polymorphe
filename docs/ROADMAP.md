@@ -35,12 +35,12 @@ Reste à faire :
       niveau, sauvegarde), posés avant la refonte pour la sécuriser
 - [x] Refonte visuelle : jetons de design, un thème par jeu en clair et en
       sombre, accueil en cartes (voir [THEMING.md](THEMING.md))
-- [ ] Mise en page adaptée au téléphone
-- [ ] Sur téléphone, édition limitée à l'équipement, à l'inventaire, aux notes
+- [x] Mise en page adaptée au téléphone
+- [x] Sur téléphone, édition limitée à l'équipement, à l'inventaire, aux notes
       et aux valeurs de partie (PV, PV temporaires, emplacements de sorts) ;
       le reste en consultation. La largeur de l'écran décide, avec la
       possibilité de forcer le mode complet
-- [ ] Pas de workshop sur téléphone
+- [x] Pas de workshop sur téléphone
 - [ ] Site installable sur l'écran d'accueil (PWA)
 
 ## v0.5.0 : comptes et partage

@@ -275,6 +275,24 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   classes sémantiques (`bg-surface`, `text-muted`…) ; le détail et les recettes
   pour un designer sont dans [THEMING.md](THEMING.md). Le mode (système, clair,
   sombre) se choisit en haut à droite et se mémorise.
+- Téléphone (`apps/web/src/layout/`) : sous 768 pixels de large, les fiches
+  passent en consultation (`useScreenMode`). Tout se lit, et seules les
+  valeurs de partie se modifient : PV, PV temporaires, jauges et compteurs,
+  emplacements de sorts et ressources, combat, inventaire et notes. Un bouton
+  force le mode complet, mémorisé dans le navigateur.
+  - Le verrou passe par un contexte : les champs partagés (`ui.tsx`,
+    portrait, recherches de contenu) le lisent et s'affichent en lecture,
+    les boutons d'action disparaissent. Une zone de partie s'enveloppe dans
+    `<Editable>`.
+  - `SheetLayout`, commun aux trois fiches : sur téléphone, les
+    caractéristiques deviennent le premier onglet et la barre d'onglets se
+    fixe en bas de l'écran. Les onglets de construction (Construction,
+    Progression) sont masqués en consultation.
+  - Le workshop est remplacé par un message en consultation
+    (`WideScreenOnly`), et son lien disparaît de la barre.
+  - Barre allégée sur téléphone : le nom du site et « Mon compte ». La
+    déconnexion passe sur l'accueil et « Mon compte » ; le thème, la langue
+    et l'administration sur « Mon compte ».
 - Portrait (`sheet/Portrait.tsx`), commun aux trois fiches : dans le bandeau,
   et en grand dans l'onglet des notes ou du personnage (changer, retirer,
   déposer une image). L'image est réduite dans le navigateur (512 pixels de

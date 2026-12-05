@@ -7,6 +7,7 @@ import { useSheet } from "../context.ts";
 import { entryName } from "../labels.ts";
 import { Value } from "../Value.tsx";
 import { SpellSlots } from "./CombatTab.tsx";
+import { Editable, useLocked } from "../../layout/consultation.tsx";
 import { t } from "../../translate.ts";
 
 type Find = (id: string) => Dnd5eContentEntry | undefined;
@@ -119,6 +120,7 @@ export function SpellsTab() {
   );
   const [chosenSource, setChosenSource] = useState("");
   const [freeLabel, setFreeLabel] = useState("");
+  const locked = useLocked();
   // Provenance des sorts ajoutés : celle choisie, sinon la première classe de lanceur.
   const sourceKey = options.some((option) => option.value === chosenSource)
     ? chosenSource
@@ -178,7 +180,12 @@ export function SpellsTab() {
         ))}
       </ul>
 
-      {casters.length > 0 && <SpellSlots />}
+      {/* Les emplacements se dépensent en partie, même en consultation. */}
+      {casters.length > 0 && (
+        <Editable>
+          <SpellSlots />
+        </Editable>
+      )}
 
       <SectionTitle>{t("Sorts")}</SectionTitle>
       {known.length === 0 && (
@@ -231,8 +238,8 @@ export function SpellsTab() {
         ))}
       </ul>
 
-      <SectionTitle>{t("Ajouter un sort")}</SectionTitle>
-      <div className="flex flex-col gap-2">
+      {!locked && <SectionTitle>{t("Ajouter un sort")}</SectionTitle>}
+      <div className={locked ? "hidden" : "flex flex-col gap-2"}>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-ink-soft">{t("Provenance")}</span>
           <Select

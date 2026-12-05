@@ -1745,4 +1745,12 @@ export const EN: Readonly<Record<string, string>> = {
   "← Personnages": "← Characters",
   "← Workshop": "← Workshop",
   "−2 pour": "−2 to",
+  "Consultation : seules les valeurs de partie se modifient.":
+    "Read-only: only in-game values can be changed.",
+  "Mode complet sur petit écran.": "Full mode on a small screen.",
+  "Mode complet": "Full mode",
+  Consultation: "Read-only",
+  "Le workshop sert à créer du contenu : il demande un écran plus large. Sur téléphone, les fiches restent consultables.":
+    "The workshop is for creating content and needs a wider screen. On a phone, sheets can still be viewed.",
+  "Rien de noté.": "Nothing written.",
 };

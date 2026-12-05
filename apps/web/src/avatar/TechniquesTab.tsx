@@ -8,10 +8,12 @@ import { Button, SectionTitle, Select } from "../ui.tsx";
 import { useAvatarSheet } from "./context.ts";
 import { APPROACH_NAMES, MASTERY_NAMES, TRAINING_NAMES } from "./labels.ts";
 import { Picker } from "./Picker.tsx";
+import { useLocked } from "../layout/consultation.tsx";
 import { t } from "../translate.ts";
 
 export function TechniquesTab() {
   const { sheet, find, dispatch } = useAvatarSheet();
+  const locked = useLocked();
   return (
     <>
       <SectionTitle>{t("Techniques de combat")}</SectionTitle>
@@ -65,7 +67,7 @@ export function TechniquesTab() {
           })}
         </ul>
       )}
-      <SectionTitle>{t("Apprendre une technique")}</SectionTitle>
+      {!locked && <SectionTitle>{t("Apprendre une technique")}</SectionTitle>}
       <Picker
         types={["technique"]}
         placeholder={t("Chercher une technique")}
