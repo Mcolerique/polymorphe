@@ -156,6 +156,21 @@ describe("personnages", () => {
     expect((await body(refused)).error.code).toBe("invalid-character");
   });
 
+  it("importe un personnage d'un fichier, sauf d'une version plus récente", async () => {
+    const exported = await createCharacter();
+    const copy = await send("POST", "/characters", { systemId: "dnd5e", data: exported.data });
+    expect(copy.status).toBe(201);
+    // La copie est un nouveau personnage.
+    expect((await body(copy)).character.id).not.toBe(exported.id);
+    // Un document d'une version que ce serveur ne connaît pas encore.
+    const newer = await send("POST", "/characters", {
+      systemId: "dnd5e",
+      data: { ...exported.data, schemaVersion: exported.data.schemaVersion + 1 },
+    });
+    expect(newer.status).toBe(400);
+    expect((await body(newer)).error.code).toBe("too-new");
+  });
+
   it("sauvegarde et incrémente la révision", async () => {
     const created = await createCharacter();
     const data = structuredClone(created.data);
