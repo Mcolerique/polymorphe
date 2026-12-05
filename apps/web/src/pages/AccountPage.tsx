@@ -4,7 +4,8 @@ import { LogoutButton, useSessionUser } from "../session.tsx";
 import { useScreenMode } from "../layout/consultation.tsx";
 import { LanguageSwitch } from "../LanguageSwitch.tsx";
 import { ThemeSwitch } from "../theme/ThemeSwitch.tsx";
-import { Card } from "../ui.tsx";
+import { useInstallPrompt } from "../pwa.ts";
+import { Button, Card } from "../ui.tsx";
 import { api } from "../api.ts";
 import { AccountForm, Field } from "./forms.tsx";
 import { t } from "../translate.ts";
@@ -18,6 +19,7 @@ export function AccountPage() {
   const user = useSessionUser();
   const [done, setDone] = useState(false);
   const { narrow } = useScreenMode();
+  const install = useInstallPrompt();
   return (
     <AccountForm
       title={t("Mon compte")}
@@ -34,6 +36,10 @@ export function AccountPage() {
             <Link to="/admin" className="underline hover:text-ink">
               {t("Administration")}
             </Link>
+          )}
+          {/* Proposée seulement quand le navigateur sait installer le site. */}
+          {install && (
+            <Button onClick={() => void install()}>{t("Installer l'application")}</Button>
           )}
           <LogoutButton className="-ml-2.5" />
         </Card>

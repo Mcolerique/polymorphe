@@ -34,6 +34,20 @@ function apply(): void {
   if (typeof document === "undefined") return;
   const dark = preference === "dark" || (preference === "system" && Boolean(media?.matches));
   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  syncThemeColor();
+}
+
+/**
+ * Accorde la barre du système (téléphone, application installée) au fond de
+ * la page : la couleur vient du jeton `--pm-page` du thème affiché, mode et
+ * jeu compris. Les balises d'index.html ne donnent que la valeur de départ.
+ */
+function syncThemeColor(): void {
+  const color = getComputedStyle(document.documentElement).getPropertyValue("--pm-page").trim();
+  if (!color) return;
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    meta.content = color;
+  }
 }
 
 apply();
@@ -72,8 +86,10 @@ export function useThemePreference(): ThemePreference {
 export function useSystemTheme(systemId: string): void {
   useEffect(() => {
     document.documentElement.dataset.system = systemId;
+    syncThemeColor();
     return () => {
       delete document.documentElement.dataset.system;
+      syncThemeColor();
     };
   }, [systemId]);
 }

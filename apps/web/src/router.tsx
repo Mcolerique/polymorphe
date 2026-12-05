@@ -46,8 +46,10 @@ function ErrorPage() {
     message = error.data;
   else if ((isRouteErrorResponse(error) || error instanceof Response) && error.status === 404)
     message = t("Cette page n'existe pas.");
+  // Serveur injoignable : arrêté, ou appareil hors ligne (l'application
+  // installée s'ouvre alors depuis le cache, mais les fiches demandent le serveur).
   else if (error instanceof TypeError)
-    message = t("L'API ne répond pas. Vérifiez qu'elle est lancée.");
+    message = t("Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.");
 
   return (
     <main className="mx-auto max-w-md p-10 text-center">

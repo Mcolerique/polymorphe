@@ -785,8 +785,6 @@ export const EN: Readonly<Record<string, string>> = {
   Justicier: "Lawman",
   kg: "kg",
   Ki: "Ki",
-  "L'API ne répond pas. Vérifiez qu'elle est lancée.":
-    "The API is not responding. Check that it is running.",
   "L'application n'a pas pu charger cette page.": "The application could not load this page.",
   "L'armure a été touchée : −1 PA": "The armor was hit: −1 SP",
   "L'enregistrement crée une nouvelle version. Les fiches qui utilisent l'ancienne la gardent, et proposent la mise à jour.":
@@ -1753,4 +1751,7 @@ export const EN: Readonly<Record<string, string>> = {
   "Le workshop sert à créer du contenu : il demande un écran plus large. Sur téléphone, les fiches restent consultables.":
     "The workshop is for creating content and needs a wider screen. On a phone, sheets can still be viewed.",
   "Rien de noté.": "Nothing written.",
+  "Installer l'application": "Install the app",
+  "Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.":
+    "The server is not responding. Check your connection, then try again.",
 };

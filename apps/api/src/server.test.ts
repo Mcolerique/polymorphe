@@ -15,6 +15,8 @@ beforeAll(async () => {
   mkdirSync(path.join(dir, "assets"));
   writeFileSync(path.join(dir, "index.html"), "<!doctype html><title>Polymorphe</title>");
   writeFileSync(path.join(dir, "assets", "app-abc123.js"), "console.log('ok');");
+  writeFileSync(path.join(dir, "sw.js"), "self.addEventListener('fetch', () => {});");
+  writeFileSync(path.join(dir, "manifest.webmanifest"), '{"name":"Polymorphe"}');
   server = createServer(database.db, dir);
 });
 
@@ -39,6 +41,25 @@ describe("serveur de production", () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toContain("console.log");
     expect(response.headers.get("cache-control")).toContain("immutable");
+  });
+
+  it("sert le service worker et le manifeste sans cache durable", async () => {
+    const worker = await server.request("/sw.js");
+    expect(worker.status).toBe(200);
+    expect(worker.headers.get("cache-control")).toBe("no-cache");
+    const manifest = await server.request("/manifest.webmanifest");
+    expect(manifest.headers.get("content-type")).toBe("application/manifest+json");
+    expect(manifest.headers.get("cache-control")).toBe("no-cache");
+    expect(await manifest.json()).toEqual({ name: "Polymorphe" });
+  });
+
+  it("ne fait pas passer la page d'entrée pour un manifeste absent", async () => {
+    // Un front compilé sans manifeste : l'adresse retombe sur la page d'entrée,
+    // qui doit garder son propre type.
+    const dir = mkdtempSync(path.join(tmpdir(), "polymorphe-front-"));
+    writeFileSync(path.join(dir, "index.html"), "<!doctype html><title>Polymorphe</title>");
+    const response = await createServer(database.db, dir).request("/manifest.webmanifest");
+    expect(response.headers.get("content-type")).toContain("text/html");
   });
 
   it("renvoie la page d'entrée pour les adresses du front", async () => {
