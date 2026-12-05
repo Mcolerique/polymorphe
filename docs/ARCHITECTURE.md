@@ -307,6 +307,19 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   - Barre allégée sur téléphone : le nom du site et « Mon compte ». La
     déconnexion passe sur l'accueil et « Mon compte » ; le thème, la langue
     et l'administration sur « Mon compte ».
+- Fichier de personnage (`characterFile.ts`) : chaque carte de l'accueil
+  exporte le personnage enregistré en JSON (`<nom>.<jeu>.json`), et
+  « Importer » en crée une copie, dont la fiche s'ouvre. Le fichier porte une
+  enveloppe versionnée (`format: "polymorphe.character"`, `version`,
+  `systemId`, `exportedAt`) autour du document du personnage.
+  - Deux versions : celle de l'enveloppe (`VERSION` dans `characterFile.ts`),
+    et celle du document, propre à chaque jeu (`SCHEMA_VERSION` dans
+    `packages/systems/*/src/character.ts`, inscrite dans le document).
+  - L'import passe par `POST /characters` : un document plus récent que ce
+    que le serveur sait lire est refusé avec un message clair, puis le schéma
+    du jeu valide le reste.
+  - Le contenu de jeu n'est cité que par référence : importé sur une autre
+    instance, un contenu du workshop absent y est signalé par la fiche.
 - Portrait (`sheet/Portrait.tsx`), commun aux trois fiches : dans le bandeau,
   et en grand dans l'onglet des notes ou du personnage (changer, retirer,
   déposer une image). L'image est réduite dans le navigateur (512 pixels de
