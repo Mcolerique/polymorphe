@@ -52,7 +52,7 @@ Reste à faire :
 - [x] Gestion des comptes par l'admin : désactiver un compte
 - [ ] Export PDF des fiches, par une mise en page d'impression propre à chaque
       système (« Imprimer → Enregistrer en PDF »)
-- [ ] Export et import d'un personnage en fichier JSON (copie, partage,
+- [x] Export et import d'un personnage en fichier JSON (copie, partage,
       sauvegarde personnelle)
 
 ## v0.6.0 : jouer ensemble
