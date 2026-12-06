@@ -16,7 +16,12 @@ export async function characterLoader({ params }: LoaderFunctionArgs) {
       status: 501,
     });
   }
-  return { id: stored.id, systemId: system.id, loaded: await system.loadSheet(stored) };
+  return {
+    id: stored.id,
+    systemId: system.id,
+    name: stored.name,
+    loaded: await system.loadSheet(stored),
+  };
 }
 
 export function CharacterPage() {

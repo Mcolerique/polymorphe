@@ -13,7 +13,7 @@ import { t } from "../../translate.ts";
 type Find = (id: string) => Dnd5eContentEntry | undefined;
 
 /** Libellé de la provenance d'un sort : la classe, l'objet, ou le texte libre. */
-function sourceName(source: SpellEntry["source"], find: Find): string {
+export function sourceName(source: SpellEntry["source"], find: Find): string {
   if (source.kind === "class") return entryName(find, source.classId);
   if (source.kind === "other") return source.label || t("Autre");
   return entryName(find, source.ref.id);

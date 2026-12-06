@@ -93,3 +93,16 @@ export function useSystemTheme(systemId: string): void {
     };
   }, [systemId]);
 }
+
+/**
+ * Force le mode clair tant que la page est affichée : une fiche à imprimer
+ * sort sur papier blanc, quel que soit le mode choisi à l'écran. Le mode
+ * choisi revient en quittant la page.
+ */
+export function useLightTheme(): void {
+  useEffect(() => {
+    document.documentElement.dataset.theme = "light";
+    syncThemeColor();
+    return apply;
+  }, []);
+}

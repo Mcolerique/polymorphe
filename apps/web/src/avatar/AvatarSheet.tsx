@@ -38,6 +38,7 @@ import { ProgressionTab } from "./ProgressionTab.tsx";
 import { Stats } from "./Stats.tsx";
 import { TechniquesTab } from "./TechniquesTab.tsx";
 import { Trackers } from "./Trackers.tsx";
+import { PrintLink } from "../print/PrintLink.tsx";
 import { t } from "../translate.ts";
 
 type Loaded = {
@@ -101,6 +102,7 @@ function Header() {
         </p>
       </div>
       <SaveStatusBadge status={status} />
+      <PrintLink />
       {/* L'annulation sert en partie : elle reste en consultation. */}
       <Editable>
         <Button onClick={undo} disabled={!canUndo} title={t("Annuler (Ctrl+Z)")}>

@@ -18,7 +18,7 @@ import { DND5E_ID } from "../../workshop/labels.ts";
 import { t } from "../../translate.ts";
 
 /** Monnaies, de la plus forte à la plus faible. */
-const COINS: { unit: keyof Dnd5eCharacter["currency"]; label: string }[] = [
+export const COINS: { unit: keyof Dnd5eCharacter["currency"]; label: string }[] = [
   { unit: "pp", label: "pp" },
   { unit: "gp", label: t("po") },
   { unit: "ep", label: t("pe") },
@@ -27,7 +27,7 @@ const COINS: { unit: keyof Dnd5eCharacter["currency"]; label: string }[] = [
 ];
 
 /** Un poids en livres, affiché en kilogrammes. */
-function kg(pounds: number): string {
+export function kg(pounds: number): string {
   return t("{0} kg", [Math.round(pounds * POUNDS_TO_KG * 10) / 10]);
 }
 
