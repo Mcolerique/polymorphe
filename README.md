@@ -55,7 +55,9 @@ fiche guide sans bloquer : un choix hors des règles est signalé, jamais refus�
   détection des doublons.
 - **Packs de contenu** : import en masse de fichiers JSON gardés hors du dépôt,
   avec vérification préalable et réimport sans doublons.
-- **Comptes** : premier compte administrateur, puis inscription sur invitation.
+- **Comptes** : premier compte administrateur, puis inscription ouverte à tous
+  (identifiant et mot de passe, e-mail facultatif) ; l'admin peut bannir un
+  compte.
 
 ## Systèmes pris en charge
 
@@ -130,8 +132,8 @@ pnpm dev
 
 `pnpm dev` lance l'API sur le port **3000** et le front sur le port **5173**.
 Ouvrez <http://localhost:5173> : au premier lancement, la page `/setup` crée le
-compte administrateur. Les autres joueurs s'inscrivent ensuite grâce à une
-invitation créée depuis la page Administration.
+compte administrateur. Les autres joueurs créent ensuite leur compte eux-mêmes
+depuis la page de connexion.
 
 La base de développement est un PGlite rangé dans `apps/api/.data/` (non
 versionné). Rien d'autre à installer : ni PostgreSQL, ni Docker.

@@ -45,11 +45,12 @@ Reste à faire :
 
 ## v0.5.0 : comptes et partage
 
-- [x] Réinitialisation du mot de passe par un lien créé par l'admin, sur le
-      modèle des invitations
+- [x] Réinitialisation du mot de passe par un lien créé par l'admin
 - [ ] Réinitialisation du mot de passe par mail (demande de choisir un service
       d'envoi de mails et ses identifiants)
-- [x] Gestion des comptes par l'admin : désactiver un compte
+- [x] Inscription ouverte à tous, sans invitation : un identifiant et un mot
+      de passe, l'e-mail est facultatif
+- [x] Gestion des comptes par l'admin : bannir un compte
 - [x] Export PDF des fiches, par une mise en page d'impression propre à chaque
       système (« Imprimer → Enregistrer en PDF »)
 - [x] Export et import d'un personnage en fichier JSON (copie, partage,
