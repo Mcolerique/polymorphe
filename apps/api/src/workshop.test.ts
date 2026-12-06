@@ -6,7 +6,7 @@ import { systems } from "./systems.ts";
 
 let database: DatabaseHandle;
 let app: ReturnType<typeof createApp>;
-/** Sessions : l'admin, et deux joueurs invités. */
+/** Sessions : l'admin, et deux joueurs inscrits. */
 let admin = "";
 let alice = "";
 let bob = "";
@@ -28,13 +28,12 @@ function send(method: string, path: string, data: unknown, cookie: string) {
 const get = (path: string, cookie: string) => app.request(path, { headers: { cookie } });
 const cookieOf = (response: Response) => response.headers.get("set-cookie")?.split(";")[0] ?? "";
 
-/** Inscrit un joueur avec une invitation de l'admin et renvoie sa session. */
-async function invite(name: string): Promise<string> {
-  const { token } = await body(send("POST", "/admin/invites", {}, admin));
+/** Inscrit un joueur et renvoie sa session. */
+async function register(username: string): Promise<string> {
   const response = await send(
     "POST",
     "/auth/register",
-    { token, name, email: `${name}@example.test`, password: "un-secret-solide" },
+    { username, password: "un-secret-solide" },
     "",
   );
   return cookieOf(response);
@@ -46,15 +45,10 @@ beforeAll(async () => {
   await syncSystemContent(database.db, system.id, system.loadContent());
   app = createApp(database.db);
   admin = cookieOf(
-    await send(
-      "POST",
-      "/auth/setup",
-      { name: "Admin", email: "admin@example.test", password: "un-secret-solide" },
-      "",
-    ),
+    await send("POST", "/auth/setup", { username: "Admin", password: "un-secret-solide" }, ""),
   );
-  alice = await invite("alice");
-  bob = await invite("bob");
+  alice = await register("alice");
+  bob = await register("bob");
 });
 
 afterAll(() => database.close());

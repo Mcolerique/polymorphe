@@ -47,7 +47,9 @@ export function AccountPage() {
       intro={
         <>
           <p>
-            {t("Connecté en tant que")} {user.name} ({user.email}).
+            {user.email
+              ? t("Connecté en tant que {0} ({1}).", [user.name, user.email])
+              : t("Connecté en tant que {0}.", [user.name])}
           </p>
           {done && (
             <p className="mt-2 text-good" role="status">

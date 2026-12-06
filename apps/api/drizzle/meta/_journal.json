@@ -36,6 +36,13 @@
       "when": 1796485708530,
       "tag": "0004_colossal_karnak",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796581409626,
+      "tag": "0005_foamy_crusher_hogan",
+      "breakpoints": true
     }
   ]
 }

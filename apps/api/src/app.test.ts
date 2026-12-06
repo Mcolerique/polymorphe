@@ -22,8 +22,7 @@ beforeAll(async () => {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      name: "Admin",
-      email: "admin@example.test",
+      username: "Admin",
       password: "mot-de-passe-solide",
     }),
   });

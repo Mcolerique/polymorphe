@@ -11,8 +11,7 @@ import { homeLoader, HomePage } from "./pages/HomePage.tsx";
 import { AccountPage } from "./pages/AccountPage.tsx";
 import { adminDataLoader, AdminPage } from "./pages/AdminPage.tsx";
 import {
-  inviteLoader,
-  InvitePage,
+  RegisterPage,
   resetLoader,
   ResetPage,
   loginLoader,
@@ -70,10 +69,11 @@ export const router = createBrowserRouter([
   // Pages publiques.
   { path: "/setup", element: <SetupPage />, loader: setupLoader, errorElement: <ErrorPage /> },
   { path: "/login", element: <LoginPage />, loader: loginLoader, errorElement: <ErrorPage /> },
+  // Même garde que la connexion : déjà connecté, on va à l'accueil.
   {
-    path: "/invite/:token",
-    element: <InvitePage />,
-    loader: inviteLoader,
+    path: "/register",
+    element: <RegisterPage />,
+    loader: loginLoader,
     errorElement: <ErrorPage />,
   },
   {
