@@ -46,8 +46,6 @@ Reste à faire :
 ## v0.5.0 : comptes et partage
 
 - [x] Réinitialisation du mot de passe par un lien créé par l'admin
-- [ ] Réinitialisation du mot de passe par mail (demande de choisir un service
-      d'envoi de mails et ses identifiants)
 - [x] Inscription ouverte à tous, sans invitation : un identifiant et un mot
       de passe, l'e-mail est facultatif
 - [x] Gestion des comptes par l'admin : bannir un compte
@@ -68,3 +66,8 @@ Reste à faire :
 - [ ] Restauration d'une sauvegarde testée au moins une fois
 - [ ] Front découpé par système (le paquet compilé est trop gros)
 - [ ] Relecture générale, plus aucun bug connu
+
+## Plus tard
+
+- [ ] Réinitialisation du mot de passe par mail (demande de choisir un service
+      d'envoi de mails et ses identifiants)
