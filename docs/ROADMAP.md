@@ -50,7 +50,7 @@ Reste à faire :
 - [ ] Réinitialisation du mot de passe par mail (demande de choisir un service
       d'envoi de mails et ses identifiants)
 - [x] Gestion des comptes par l'admin : désactiver un compte
-- [ ] Export PDF des fiches, par une mise en page d'impression propre à chaque
+- [x] Export PDF des fiches, par une mise en page d'impression propre à chaque
       système (« Imprimer → Enregistrer en PDF »)
 - [x] Export et import d'un personnage en fichier JSON (copie, partage,
       sauvegarde personnelle)

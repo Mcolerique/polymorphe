@@ -320,6 +320,29 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
     du jeu valide le reste.
   - Le contenu de jeu n'est cité que par référence : importé sur une autre
     instance, un contenu du workshop absent y est signalé par la fiche.
+- Fiche à imprimer (`/characters/:id/print`, lien « Imprimer » du bandeau de
+  chaque fiche) : le personnage mis en page pour une feuille A4, à imprimer
+  ou à enregistrer en PDF depuis la boîte d'impression du navigateur. Pas de
+  génération de PDF côté serveur.
+  - Chaque jeu fournit sa mise en page (`Print` dans `WebSystem`, à côté de
+    `Sheet`, avec les mêmes données) : `sheet/Dnd5ePrint.tsx`,
+    `cpr/CprPrint.tsx`, `avatar/AvatarPrint.tsx`. Elles sont en lecture
+    seule et calculent la fiche elles-mêmes, sans éditeur.
+  - Chaque mise en page reprend l'organisation de la feuille officielle du
+    jeu (où se trouve quoi, quelles pages) : trois colonnes et page des sorts
+    par niveau pour D&D, feuilles à l'italienne pour Cyberpunk RED, livret
+    de deux pages pour Avatar. Rien n'est copié des feuilles elles-mêmes
+    (dessins, logos, cadres, polices) : l'apparence vient des jetons du
+    thème de chaque jeu. Les champs que Polymorphe ne connaît pas (âge,
+    points d'expérience, logement…) restent des lignes à remplir.
+  - Briques communes dans `print/parts.tsx` (feuilles, encadrés, grandes
+    valeurs, cases, lignes d'écriture) : ce qui se dépense en partie s'imprime en
+    cases cochées selon l'état actuel, un texte vide laisse des lignes à
+    remplir au crayon.
+  - La page passe en mode clair et prend le nom du personnage comme titre,
+    repris comme nom du PDF. À l'impression (`print:` de Tailwind, `@page`
+    dans `index.css`), les barres disparaissent et le fond de page n'est pas
+    imprimé ; les cases cochées gardent le leur.
 - Portrait (`sheet/Portrait.tsx`), commun aux trois fiches : dans le bandeau,
   et en grand dans l'onglet des notes ou du personnage (changer, retirer,
   déposer une image). L'image est réduite dans le navigateur (512 pixels de
