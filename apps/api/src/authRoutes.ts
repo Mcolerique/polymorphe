@@ -1,10 +1,10 @@
 /**
- * Routes de compte : premier lancement, connexion, inscription sur
- * invitation, mot de passe (changement, réinitialisation par lien), et
- * administration des invitations et des comptes.
+ * Routes de compte : premier lancement, connexion, inscription ouverte, mot
+ * de passe (changement, réinitialisation par lien), et administration des
+ * comptes (réinitialisation, bannissement).
  */
 import { zValidator } from "@hono/zod-validator";
-import { and, desc, eq, gt, isNotNull, isNull, ne, TransactionRollbackError } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
@@ -14,7 +14,6 @@ import {
   daysFromNow,
   hashPassword,
   hashToken,
-  INVITE_DAYS,
   isRateLimited,
   newToken,
   openSession,
@@ -27,7 +26,7 @@ import {
   type SessionUser,
 } from "./auth.ts";
 import { LOCAL_USER_ID, type Database } from "./database.ts";
-import { invites, passwordResets, sessions, users } from "./db/schema.ts";
+import { passwordResets, sessions, users } from "./db/schema.ts";
 
 /** Variables posées par le middleware de session. */
 export type AuthEnv = { Variables: { user: SessionUser | undefined } };
@@ -43,7 +42,30 @@ const passwordSchema = z
   .string()
   .min(PASSWORD_MIN, `Le mot de passe doit faire au moins ${PASSWORD_MIN} caractères.`)
   .max(200);
-const nameSchema = z.string().trim().min(1, "Indiquez un nom.").max(60);
+/**
+ * E-mail facultatif : un champ laissé vide vaut « pas d'e-mail ». Il ne sert
+ * pour l'instant qu'à se connecter ; il servira aux envois de mails.
+ */
+const optionalEmailSchema = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  emailSchema.optional(),
+);
+/**
+ * Identifiant de connexion. La casse saisie est gardée comme nom affiché ;
+ * l'identifiant lui-même est rangé en minuscules (voir `usernameKey`).
+ */
+const usernameSchema = z
+  .string()
+  .trim()
+  .min(3, "L'identifiant doit faire au moins 3 caractères.")
+  .max(30, "L'identifiant doit faire au plus 30 caractères.")
+  .regex(
+    /^[a-zA-Z0-9_.-]+$/,
+    "L'identifiant ne peut contenir que des lettres sans accent, des chiffres, et les signes . _ -",
+  );
+
+/** Forme rangée en base d'un identifiant : sans distinction de casse. */
+const usernameKey = (username: string) => username.toLowerCase();
 
 /** Renvoie la première erreur de validation sous la forme commune. */
 const validate = <Schema extends z.ZodType>(schema: Schema) =>
@@ -115,17 +137,29 @@ export function authRoutes(db: Database) {
       )
 
       // Premier lancement : le compte d'origine, qui porte déjà les
-      // personnages, reçoit un e-mail et un mot de passe et devient admin.
+      // personnages, reçoit un identifiant et un mot de passe et devient admin.
       .post(
         "/setup",
-        validate(z.object({ name: nameSchema, email: emailSchema, password: passwordSchema })),
+        validate(
+          z.object({
+            username: usernameSchema,
+            email: optionalEmailSchema,
+            password: passwordSchema,
+          }),
+        ),
         async (c) => {
-          const { name, email, password } = c.req.valid("json");
+          const { username, email, password } = c.req.valid("json");
           // La condition sur le mot de passe rend l'opération sûre face à deux
           // demandes simultanées : une seule peut réussir.
           const updated = await db
             .update(users)
-            .set({ name, email, passwordHash: await hashPassword(password), role: "admin" })
+            .set({
+              name: username,
+              username: usernameKey(username),
+              email: email ?? null,
+              passwordHash: await hashPassword(password),
+              role: "admin",
+            })
             .where(and(eq(users.id, LOCAL_USER_ID), isNull(users.passwordHash)))
             .returning({ id: users.id });
           if (updated.length === 0) {
@@ -138,29 +172,42 @@ export function authRoutes(db: Database) {
 
       .post(
         "/login",
-        validate(z.object({ email: emailSchema, password: z.string().max(200) })),
+        validate(
+          z.object({
+            login: z.string().trim().min(1, "Indiquez votre identifiant.").max(200),
+            password: z.string().max(200),
+          }),
+        ),
         async (c) => {
-          const { email, password } = c.req.valid("json");
-          const keys = [`email:${email}`, `ip:${clientAddress(c)}`];
+          // L'identifiant, ou l'e-mail pour les comptes qui en ont un.
+          const login = c.req.valid("json").login.toLowerCase();
+          const { password } = c.req.valid("json");
+          const keys = [`login:${login}`, `ip:${clientAddress(c)}`];
           if (keys.some((key) => isRateLimited(key))) {
             return c.json(
               error("rate-limited", "Trop de tentatives. Réessayez dans un quart d'heure."),
               429,
             );
           }
-          const [user] = await db.select().from(users).where(eq(users.email, email));
+          const [user] = await db
+            .select()
+            .from(users)
+            .where(or(eq(users.username, login), eq(users.email, login)));
           const valid =
             Boolean(user?.passwordHash) && (await verifyPassword(password, user!.passwordHash!));
           if (!user || !valid) {
             for (const key of keys) recordFailure(key);
-            // Même message que l'e-mail existe ou non : on ne révèle pas les comptes.
-            return c.json(error("invalid-credentials", "E-mail ou mot de passe incorrect."), 401);
+            // Même message que le compte existe ou non : on ne révèle pas les comptes.
+            return c.json(
+              error("invalid-credentials", "Identifiant ou mot de passe incorrect."),
+              401,
+            );
           }
           for (const key of keys) clearFailures(key);
           // Dit seulement après un mot de passe juste : on ne révèle rien à qui devine.
           if (user.disabledAt) {
             return c.json(
-              error("account-disabled", "Ce compte est désactivé. Voyez avec l'administrateur."),
+              error("account-disabled", "Ce compte a été banni. Voyez avec l'administrateur."),
               403,
             );
           }
@@ -176,78 +223,64 @@ export function authRoutes(db: Database) {
         return c.json({ ok: true });
       })
 
-      // Inscription avec un lien d'invitation.
-      .get("/invites/:token", async (c) => {
-        const [invite] = await db
-          .select({ note: invites.note })
-          .from(invites)
-          .where(
-            and(
-              eq(invites.tokenHash, hashToken(c.req.param("token"))),
-              isNull(invites.usedAt),
-              gt(invites.expiresAt, new Date()),
-            ),
-          );
-        if (!invite) {
-          return c.json(error("invalid-invite", "Ce lien d'invitation n'est plus valable."), 404);
-        }
-        return c.json({ valid: true });
-      })
-
+      // Inscription ouverte à tous : un identifiant, un mot de passe, un
+      // e-mail facultatif. Limitée par adresse IP contre les créations en masse.
       .post(
         "/register",
         validate(
           z.object({
-            token: z.string().min(1),
-            name: nameSchema,
-            email: emailSchema,
+            username: usernameSchema,
+            email: optionalEmailSchema,
             password: passwordSchema,
           }),
         ),
         async (c) => {
-          const { token, name, email, password } = c.req.valid("json");
+          const { username, email, password } = c.req.valid("json");
+          const key = `register:${clientAddress(c)}`;
+          if (isRateLimited(key)) {
+            return c.json(
+              error(
+                "rate-limited",
+                "Trop de comptes créés d'ici. Réessayez dans un quart d'heure.",
+              ),
+              429,
+            );
+          }
           const passwordHash = await hashPassword(password);
-          const result = await db
-            .transaction(async (tx) => {
-              const [taken] = await tx
-                .select({ id: users.id })
-                .from(users)
-                .where(eq(users.email, email));
-              if (taken) return "email-taken" as const;
-              const [created] = await tx
-                .insert(users)
-                .values({ name, email, passwordHash, role: "user" })
-                .returning({ id: users.id });
-              if (!created) throw new Error("La création du compte n'a rien renvoyé");
-              // L'invitation n'est consommée que si elle est encore valable :
-              // sinon la transaction est annulée et le compte n'existe pas.
-              const used = await tx
-                .update(invites)
-                .set({ usedAt: new Date(), usedBy: created.id })
-                .where(
-                  and(
-                    eq(invites.tokenHash, hashToken(token)),
-                    isNull(invites.usedAt),
-                    gt(invites.expiresAt, new Date()),
-                  ),
-                )
-                .returning({ id: invites.id });
-              if (used.length === 0) {
-                tx.rollback();
-              }
-              return created.id;
-            })
-            .catch((cause: unknown) => {
-              // `rollback` lève une erreur dédiée : l'invitation n'était pas valable.
-              if (cause instanceof TransactionRollbackError) return "invalid-invite" as const;
-              throw cause;
-            });
+          const result = await db.transaction(async (tx) => {
+            const taken = await tx
+              .select({ username: users.username, email: users.email })
+              .from(users)
+              .where(
+                or(
+                  eq(users.username, usernameKey(username)),
+                  email ? eq(users.email, email) : undefined,
+                ),
+              );
+            if (taken.some((user) => user.username === usernameKey(username))) {
+              return "username-taken" as const;
+            }
+            if (taken.length > 0) return "email-taken" as const;
+            const [created] = await tx
+              .insert(users)
+              .values({
+                name: username,
+                username: usernameKey(username),
+                email: email ?? null,
+                passwordHash,
+                role: "user",
+              })
+              .returning({ id: users.id });
+            if (!created) throw new Error("La création du compte n'a rien renvoyé");
+            return created.id;
+          });
+          if (result === "username-taken") {
+            return c.json(error("username-taken", "Cet identifiant est déjà pris."), 409);
+          }
           if (result === "email-taken") {
             return c.json(error("email-taken", "Un compte utilise déjà cette adresse."), 409);
           }
-          if (result === "invalid-invite") {
-            return c.json(error("invalid-invite", "Ce lien d'invitation n'est plus valable."), 400);
-          }
+          recordFailure(key);
           setSessionCookie(c, await openSession(db, result));
           return c.json({ ok: true }, 201);
         },
@@ -286,7 +319,7 @@ export function authRoutes(db: Database) {
                 ),
               )
               .returning({ userId: passwordResets.userId });
-            // Pas besoin de vérifier ici que le compte est actif : le désactiver
+            // Pas besoin de vérifier ici que le compte est actif : le bannir
             // supprime son lien en cours.
             if (!used) return undefined;
             await tx.update(users).set({ passwordHash }).where(eq(users.id, used.userId));
@@ -347,65 +380,19 @@ export function adminRoutes(db: Database) {
         await next();
       })
 
-      .get("/invites", async (c) => {
-        const list = await db
-          .select({
-            id: invites.id,
-            note: invites.note,
-            createdAt: invites.createdAt,
-            expiresAt: invites.expiresAt,
-            usedAt: invites.usedAt,
-            usedBy: users.name,
-          })
-          .from(invites)
-          .leftJoin(users, eq(users.id, invites.usedBy))
-          .orderBy(desc(invites.createdAt));
-        return c.json({ invites: list });
-      })
-
-      // Le jeton n'est renvoyé qu'une fois : la base n'en garde que l'empreinte.
-      .post(
-        "/invites",
-        validate(z.object({ note: z.string().trim().max(100).default("") })),
-        async (c) => {
-          const token = newToken();
-          const [invite] = await db
-            .insert(invites)
-            .values({
-              tokenHash: hashToken(token),
-              createdBy: c.get("user")!.id,
-              note: c.req.valid("json").note,
-              expiresAt: daysFromNow(INVITE_DAYS),
-            })
-            .returning({ id: invites.id, expiresAt: invites.expiresAt });
-          return c.json({ invite, token }, 201);
-        },
-      )
-
-      // Révoquer une invitation inutilisée la supprime.
-      .delete("/invites/:id", zValidator("param", z.object({ id: z.uuid() })), async (c) => {
-        const deleted = await db
-          .delete(invites)
-          .where(and(eq(invites.id, c.req.valid("param").id), isNull(invites.usedAt)))
-          .returning({ id: invites.id });
-        if (deleted.length === 0) {
-          return c.json(error("not-found", "Invitation introuvable ou déjà utilisée."), 404);
-        }
-        return c.json({ deleted: true });
-      })
-
       .get("/users", async (c) => {
         const list = await db
           .select({
             id: users.id,
             name: users.name,
+            username: users.username,
             email: users.email,
             role: users.role,
             disabledAt: users.disabledAt,
             createdAt: users.createdAt,
           })
           .from(users)
-          .where(isNotNull(users.email))
+          .where(isNotNull(users.username))
           .orderBy(users.createdAt);
         // Lien de réinitialisation en cours, pour l'afficher et pouvoir le révoquer.
         const pending = await db
@@ -418,18 +405,17 @@ export function adminRoutes(db: Database) {
         });
       })
 
-      // Lien de réinitialisation du mot de passe d'un compte. Comme pour une
-      // invitation, le jeton n'est renvoyé qu'une fois : l'admin le transmet
-      // lui-même. Un nouveau lien remplace celui qui était en cours.
+      // Lien de réinitialisation du mot de passe d'un compte. Le jeton n'est
+      // renvoyé qu'une fois : l'admin le transmet lui-même. Un nouveau lien remplace celui qui était en cours.
       .post("/users/:id/reset", zValidator("param", z.object({ id: z.uuid() })), async (c) => {
         const { id } = c.req.valid("param");
         const [user] = await db
           .select({ disabledAt: users.disabledAt })
           .from(users)
-          .where(and(eq(users.id, id), isNotNull(users.email)));
+          .where(and(eq(users.id, id), isNotNull(users.username)));
         if (!user) return c.json(error("not-found", "Compte introuvable."), 404);
         if (user.disabledAt) {
-          return c.json(error("account-disabled", "Réactivez d'abord ce compte."), 409);
+          return c.json(error("account-disabled", "Levez d'abord le bannissement."), 409);
         }
         const token = newToken();
         const reset = await db.transaction(async (tx) => {
@@ -460,8 +446,9 @@ export function adminRoutes(db: Database) {
         return c.json({ deleted: true });
       })
 
-      // Désactiver ou réactiver un compte. Désactiver ferme ses sessions et
-      // révoque son lien de réinitialisation ; rien n'est supprimé.
+      // Bannir un compte, ou lever le bannissement (colonne `disabled_at`).
+      // Bannir ferme ses sessions et révoque son lien de réinitialisation ;
+      // rien n'est supprimé.
       .patch(
         "/users/:id",
         zValidator("param", z.object({ id: z.uuid() })),
@@ -471,7 +458,7 @@ export function adminRoutes(db: Database) {
           const { disabled } = c.req.valid("json");
           if (disabled && id === c.get("user")!.id) {
             return c.json(
-              error("forbidden", "Vous ne pouvez pas désactiver votre propre compte."),
+              error("forbidden", "Vous ne pouvez pas bannir votre propre compte."),
               400,
             );
           }
@@ -479,7 +466,7 @@ export function adminRoutes(db: Database) {
             const rows = await tx
               .update(users)
               .set({ disabledAt: disabled ? new Date() : null })
-              .where(and(eq(users.id, id), isNotNull(users.email)))
+              .where(and(eq(users.id, id), isNotNull(users.username)))
               .returning({ id: users.id });
             if (rows.length > 0 && disabled) {
               await tx.delete(sessions).where(eq(sessions.userId, id));
