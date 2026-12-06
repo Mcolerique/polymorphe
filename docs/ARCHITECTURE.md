@@ -20,7 +20,7 @@ les décisions prises avant le début du développement.
 - PC uniquement. Plus tard, éventuellement une app allégée de consultation
   sur mobile.
 - Hébergement personnel, en conteneurs Docker.
-- Inscription sur invitation. Deux rôles : admin et utilisateur.
+- Inscription ouverte à tous. Deux rôles : admin et utilisateur.
 
 ## Principe central : on stocke les choix, on calcule le reste
 
@@ -92,7 +92,7 @@ Avatar Legends).
 | Front | Vite, React, React Router (mode data), Tailwind. État de la fiche dans un hook React ; Zustand, TanStack Query ou shadcn/ui seront ajoutés si le besoin apparaît |
 | API | Hono, Zod partagé avec le front ; le front appelle l'API par un petit client `fetch` typé à la main |
 | Base | PostgreSQL en production, PGlite (PostgreSQL embarqué) en développement et en test, Drizzle |
-| Authentification | Maison : scrypt (Node), sessions par cookie, inscription sur invitation |
+| Authentification | Maison : scrypt (Node), sessions par cookie, inscription ouverte |
 | Tests | Vitest, en priorité sur les moteurs de règles ; Playwright pour les parcours de bout en bout (`e2e/`) |
 | Déploiement | docker-compose : app (API + front compilé), Postgres, Caddy (HTTPS) ; export `pg_dump` emporté par la sauvegarde restic du serveur |
 
@@ -186,7 +186,7 @@ draconique) sont enregistrées comme simples choix.
 ### Schéma de base
 
 ```
-users, invites
+users, sessions, password_resets
 characters         (owner, system_id, schema_version, data JSONB, revision)
 character_history  (dernières versions, pour restaurer)
 content_entries    (system_id, type, slug, owner, visibilité)
@@ -307,6 +307,42 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
   - Barre allégée sur téléphone : le nom du site et « Mon compte ». La
     déconnexion passe sur l'accueil et « Mon compte » ; le thème, la langue
     et l'administration sur « Mon compte ».
+- Fichier de personnage (`characterFile.ts`) : chaque carte de l'accueil
+  exporte le personnage enregistré en JSON (`<nom>.<jeu>.json`), et
+  « Importer » en crée une copie, dont la fiche s'ouvre. Le fichier porte une
+  enveloppe versionnée (`format: "polymorphe.character"`, `version`,
+  `systemId`, `exportedAt`) autour du document du personnage.
+  - Deux versions : celle de l'enveloppe (`VERSION` dans `characterFile.ts`),
+    et celle du document, propre à chaque jeu (`SCHEMA_VERSION` dans
+    `packages/systems/*/src/character.ts`, inscrite dans le document).
+  - L'import passe par `POST /characters` : un document plus récent que ce
+    que le serveur sait lire est refusé avec un message clair, puis le schéma
+    du jeu valide le reste.
+  - Le contenu de jeu n'est cité que par référence : importé sur une autre
+    instance, un contenu du workshop absent y est signalé par la fiche.
+- Fiche à imprimer (`/characters/:id/print`, lien « Imprimer » du bandeau de
+  chaque fiche) : le personnage mis en page pour une feuille A4, à imprimer
+  ou à enregistrer en PDF depuis la boîte d'impression du navigateur. Pas de
+  génération de PDF côté serveur.
+  - Chaque jeu fournit sa mise en page (`Print` dans `WebSystem`, à côté de
+    `Sheet`, avec les mêmes données) : `sheet/Dnd5ePrint.tsx`,
+    `cpr/CprPrint.tsx`, `avatar/AvatarPrint.tsx`. Elles sont en lecture
+    seule et calculent la fiche elles-mêmes, sans éditeur.
+  - Chaque mise en page reprend l'organisation de la feuille officielle du
+    jeu (où se trouve quoi, quelles pages) : trois colonnes et page des sorts
+    par niveau pour D&D, feuilles à l'italienne pour Cyberpunk RED, livret
+    de deux pages pour Avatar. Rien n'est copié des feuilles elles-mêmes
+    (dessins, logos, cadres, polices) : l'apparence vient des jetons du
+    thème de chaque jeu. Les champs que Polymorphe ne connaît pas (âge,
+    points d'expérience, logement…) restent des lignes à remplir.
+  - Briques communes dans `print/parts.tsx` (feuilles, encadrés, grandes
+    valeurs, cases, lignes d'écriture) : ce qui se dépense en partie s'imprime en
+    cases cochées selon l'état actuel, un texte vide laisse des lignes à
+    remplir au crayon.
+  - La page passe en mode clair et prend le nom du personnage comme titre,
+    repris comme nom du PDF. À l'impression (`print:` de Tailwind, `@page`
+    dans `index.css`), les barres disparaissent et le fond de page n'est pas
+    imprimé ; les cases cochées gardent le leur.
 - Portrait (`sheet/Portrait.tsx`), commun aux trois fiches : dans le bandeau,
   et en grand dans l'onglet des notes ou du personnage (changer, retirer,
   déposer une image). L'image est réduite dans le navigateur (512 pixels de
@@ -400,24 +436,42 @@ celui de l'application (identifiants `uuid`, tables en français dans le code).
   prolongés à chaque visite.
 - Toute requête de modification dont l'en-tête `Origin` ne correspond pas à
   l'hôte est refusée.
-- Connexion limitée à 5 échecs par e-mail et par adresse IP sur 15 minutes
-  (en mémoire). Le message d'erreur ne dit pas si le compte existe.
+- Un compte se connecte avec son identifiant (`users.username`, unique, en
+  minuscules : la casse ne compte pas) ou, s'il en a un, son e-mail. Le nom
+  affiché garde la casse saisie à l'inscription. L'e-mail est facultatif ; il
+  servira à la réinitialisation par mail.
+- Connexion limitée à 5 échecs par identifiant et par adresse IP sur
+  15 minutes (en mémoire). Le message d'erreur ne dit pas si le compte existe.
 - Premier lancement : le compte d'origine, qui porte les personnages créés
-  avant les comptes, reçoit un e-mail et un mot de passe et devient admin.
-- Inscription uniquement par lien d'invitation, à usage unique, valable
-  7 jours, créé et révocable par un admin. Le lien n'est affiché qu'une fois.
+  avant les comptes, reçoit un identifiant et un mot de passe et devient admin.
+- Inscription ouverte à tous : identifiant (3 à 30 caractères, lettres sans
+  accent, chiffres, `. _ -`), mot de passe, e-mail facultatif. Au plus
+  5 comptes créés par adresse IP sur 15 minutes. Les comptes d'avant
+  l'inscription ouverte ont reçu un identifiant tiré de leur e-mail (la partie
+  avant « @ ») ; ils peuvent aussi se connecter avec leur e-mail.
 - Changer de mot de passe ferme les autres sessions.
+- Mot de passe oublié : un admin crée un lien de réinitialisation pour le
+  compte (table `password_resets`), à usage unique, valable 3 jours, affiché
+  une fois, que l'admin transmet lui-même. Un nouveau lien remplace celui en
+  cours. L'utiliser change le mot de passe, ferme toutes les sessions du
+  compte et connecte.
+- Un admin peut bannir un compte (`users.disabled_at`), sauf le sien : ses
+  sessions sont fermées, son lien de réinitialisation révoqué, et la
+  connexion refusée (le message ne le dit qu'après un mot de passe juste).
+  Rien n'est supprimé ; lever le bannissement rend l'accès.
 
 | Route | Rôle |
 |---|---|
 | `GET /auth/status` | Utilisateur connecté, et si le premier lancement reste à faire |
-| `POST /auth/setup` | Premier lancement |
-| `POST /auth/login`, `POST /auth/logout` | Connexion, déconnexion |
-| `GET /auth/invites/:token` | Vérifie un lien d'invitation |
-| `POST /auth/register` | Inscription avec un lien d'invitation |
+| `POST /auth/setup` | Premier lancement : `{ username, password, email? }` |
+| `POST /auth/login`, `POST /auth/logout` | Connexion (`{ login, password }`, identifiant ou e-mail), déconnexion |
+| `POST /auth/register` | Inscription : `{ username, password, email? }` |
 | `POST /auth/password` | Changement de mot de passe |
-| `GET`, `POST /admin/invites`, `DELETE /admin/invites/:id` | Invitations (admin) |
-| `GET /admin/users` | Comptes (admin) |
+| `GET /auth/resets/:token` | Vérifie un lien de réinitialisation (renvoie le nom du compte) |
+| `POST /auth/reset` | Nouveau mot de passe avec un lien de réinitialisation |
+| `GET /admin/users` | Comptes, avec leur état et le lien en cours (admin) |
+| `POST`, `DELETE /admin/users/:id/reset` | Crée ou révoque un lien de réinitialisation (admin) |
+| `PATCH /admin/users/:id` | Bannit un compte ou lève le bannissement : `{ disabled }` (admin) |
 
 ## Personnage D&D 5e
 

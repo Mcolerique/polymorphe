@@ -1,7 +1,9 @@
 /**
- * Pages publiques : premier lancement, connexion, inscription sur invitation.
+ * Pages publiques : premier lancement, connexion, inscription,
+ * réinitialisation du mot de passe.
  */
 import {
+  Link,
   redirect,
   useLoaderData,
   useNavigate,
@@ -17,6 +19,49 @@ import { t } from "../translate.ts";
 /** Indication commune aux champs de mot de passe. */
 const PASSWORD_HINT = t("Au moins 10 caractères.");
 
+/**
+ * Champs d'un nouveau compte : identifiant, e-mail facultatif, mot de passe.
+ * Les mêmes pour l'admin du premier lancement et pour l'inscription.
+ */
+function NewAccountFields() {
+  return (
+    <>
+      <Field
+        label={t("Identifiant")}
+        name="username"
+        autoComplete="username"
+        hint={t("3 à 30 caractères : lettres sans accent, chiffres, . _ -")}
+      />
+      <Field
+        label={t("E-mail (facultatif)")}
+        name="email"
+        type="email"
+        autoComplete="email"
+        optional
+      />
+      <Field
+        label={t("Mot de passe")}
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        hint={PASSWORD_HINT}
+      />
+    </>
+  );
+}
+
+/** Lien discret sous un formulaire public, vers la page voisine. */
+function AsideLink({ text, to, label }: { text: string; to: string; label: string }) {
+  return (
+    <p className="mt-4 text-center text-sm text-ink-soft">
+      {text}{" "}
+      <Link to={to} className="underline hover:text-ink">
+        {label}
+      </Link>
+    </p>
+  );
+}
+
 /** Le premier lancement n'a de sens que tant qu'aucun compte n'est configuré. */
 export async function setupLoader() {
   const { setupRequired } = await api.status();
@@ -30,23 +75,15 @@ export function SetupPage() {
     <AccountForm
       title={t("Bienvenue")}
       intro={t(
-        "Créez le compte administrateur. Les personnages déjà créés lui appartiendront, et c'est lui qui invitera les autres joueurs.",
+        "Créez le compte administrateur. Les personnages déjà créés lui appartiendront. Les autres joueurs créeront ensuite leur compte eux-mêmes.",
       )}
       submitLabel={t("Créer le compte")}
-      onSubmit={async ({ name = "", email = "", password = "" }) => {
-        await api.setup({ name, email, password });
+      onSubmit={async ({ username = "", email = "", password = "" }) => {
+        await api.setup({ username, email, password });
         await navigate("/");
       }}
     >
-      <Field label={t("Nom affiché")} name="name" autoComplete="nickname" />
-      <Field label={t("E-mail")} name="email" type="email" autoComplete="email" />
-      <Field
-        label={t("Mot de passe")}
-        name="password"
-        type="password"
-        autoComplete="new-password"
-        hint={PASSWORD_HINT}
-      />
+      <NewAccountFields />
     </AccountForm>
   );
 }
@@ -69,12 +106,19 @@ export function LoginPage() {
     <AccountForm
       title={t("Connexion")}
       submitLabel={t("Se connecter")}
-      onSubmit={async ({ email = "", password = "" }) => {
-        await api.login({ email, password });
+      onSubmit={async ({ login = "", password = "" }) => {
+        await api.login({ login, password });
         await navigate(target);
       }}
+      after={
+        <AsideLink
+          text={t("Pas encore de compte ?")}
+          to={`/register${next ? `?next=${encodeURIComponent(target)}` : ""}`}
+          label={t("Créer un compte")}
+        />
+      }
     >
-      <Field label={t("E-mail")} name="email" type="email" autoComplete="email" />
+      <Field label={t("Identifiant ou e-mail")} name="login" autoComplete="username" />
       <Field
         label={t("Mot de passe")}
         name="password"
@@ -85,31 +129,59 @@ export function LoginPage() {
   );
 }
 
-/** Vérifie le lien d'invitation avant d'afficher le formulaire. */
-export async function inviteLoader({ params }: LoaderFunctionArgs) {
+/** Inscription ouverte à tous : un identifiant et un mot de passe suffisent. */
+export function RegisterPage() {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const next = params.get("next");
+  const target = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
+  return (
+    <AccountForm
+      title={t("Créer un compte")}
+      intro={t("Choisissez un identifiant et un mot de passe pour gérer vos personnages.")}
+      submitLabel={t("Créer mon compte")}
+      onSubmit={async ({ username = "", email = "", password = "" }) => {
+        await api.register({ username, email, password });
+        await navigate(target);
+      }}
+      after={
+        <AsideLink
+          text={t("Déjà un compte ?")}
+          to={`/login${next ? `?next=${encodeURIComponent(target)}` : ""}`}
+          label={t("Se connecter")}
+        />
+      }
+    >
+      <NewAccountFields />
+    </AccountForm>
+  );
+}
+
+/** Vérifie le lien de réinitialisation avant d'afficher le formulaire. */
+export async function resetLoader({ params }: LoaderFunctionArgs) {
   const token = params.token ?? "";
   try {
-    await api.checkInvite(token);
-    return { token, valid: true };
+    const { name } = await api.checkReset(token);
+    return { token, name };
   } catch {
-    return { token, valid: false };
+    return { token, name: null };
   }
 }
 
-export function InvitePage() {
-  const { token, valid } = useLoaderData<typeof inviteLoader>();
+export function ResetPage() {
+  const { token, name } = useLoaderData<typeof resetLoader>();
   const navigate = useNavigate();
-  if (!valid) {
+  if (name === null) {
     return (
       <main className="mx-auto max-w-sm p-6 pt-16 text-center">
         <div className="fixed top-3 right-4 flex gap-2">
           <ThemeSwitch />
           <LanguageSwitch />
         </div>
-        <h1 className="text-xl font-bold">{t("Invitation expirée")}</h1>
+        <h1 className="text-xl font-bold">{t("Lien expiré")}</h1>
         <p className="mt-2 text-sm text-ink-soft">
           {t(
-            "Ce lien a déjà servi ou n'est plus valable. Demandez-en un nouveau à la personne qui vous l'a envoyé.",
+            "Ce lien a déjà servi ou n'est plus valable. Demandez-en un nouveau à l'administrateur.",
           )}
         </p>
       </main>
@@ -117,18 +189,19 @@ export function InvitePage() {
   }
   return (
     <AccountForm
-      title={t("Rejoindre Polymorphe")}
-      intro={t("Vous avez été invité. Créez votre compte pour gérer vos personnages.")}
-      submitLabel={t("Créer mon compte")}
-      onSubmit={async ({ name = "", email = "", password = "" }) => {
-        await api.register({ token, name, email, password });
+      title={t("Nouveau mot de passe")}
+      intro={t(
+        "Choisissez un nouveau mot de passe pour le compte de {0}. Vos autres sessions seront fermées.",
+        [name],
+      )}
+      submitLabel={t("Changer le mot de passe")}
+      onSubmit={async ({ password = "" }) => {
+        await api.resetPassword({ token, password });
         await navigate("/");
       }}
     >
-      <Field label={t("Nom affiché")} name="name" autoComplete="nickname" />
-      <Field label={t("E-mail")} name="email" type="email" autoComplete="email" />
       <Field
-        label={t("Mot de passe")}
+        label={t("Nouveau mot de passe")}
         name="password"
         type="password"
         autoComplete="new-password"

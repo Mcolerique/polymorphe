@@ -11,8 +11,9 @@ import { homeLoader, HomePage } from "./pages/HomePage.tsx";
 import { AccountPage } from "./pages/AccountPage.tsx";
 import { adminDataLoader, AdminPage } from "./pages/AdminPage.tsx";
 import {
-  inviteLoader,
-  InvitePage,
+  RegisterPage,
+  resetLoader,
+  ResetPage,
   loginLoader,
   LoginPage,
   setupLoader,
@@ -20,6 +21,7 @@ import {
 } from "./pages/AuthPages.tsx";
 import { adminLoader, protectedLoader, ProtectedLayout } from "./session.tsx";
 import { characterLoader, CharacterPage } from "./pages/CharacterPage.tsx";
+import { PrintPage, printLoader } from "./print/PrintPage.tsx";
 import { creationLoader, CreationPage } from "./pages/CreationPage.tsx";
 import { editEntryLoader, newEntryLoader, WorkshopEditor } from "./workshop/WorkshopEditor.tsx";
 import { entryLoader, WorkshopEntryPage } from "./workshop/WorkshopEntryPage.tsx";
@@ -67,10 +69,17 @@ export const router = createBrowserRouter([
   // Pages publiques.
   { path: "/setup", element: <SetupPage />, loader: setupLoader, errorElement: <ErrorPage /> },
   { path: "/login", element: <LoginPage />, loader: loginLoader, errorElement: <ErrorPage /> },
+  // Même garde que la connexion : déjà connecté, on va à l'accueil.
   {
-    path: "/invite/:token",
-    element: <InvitePage />,
-    loader: inviteLoader,
+    path: "/register",
+    element: <RegisterPage />,
+    loader: loginLoader,
+    errorElement: <ErrorPage />,
+  },
+  {
+    path: "/reset/:token",
+    element: <ResetPage />,
+    loader: resetLoader,
     errorElement: <ErrorPage />,
   },
   // Pages réservées aux comptes connectés.
@@ -91,6 +100,13 @@ export const router = createBrowserRouter([
         path: "/characters/:id",
         element: <CharacterPage />,
         loader: characterLoader,
+        errorElement: <ErrorPage />,
+      },
+      // La fiche à imprimer, utilisable aussi sur téléphone (PDF à partager).
+      {
+        path: "/characters/:id/print",
+        element: <PrintPage />,
+        loader: printLoader,
         errorElement: <ErrorPage />,
       },
       { path: "/account", element: <AccountPage /> },

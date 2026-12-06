@@ -36,6 +36,12 @@ const characterColumns = {
   updatedAt: characters.updatedAt,
 };
 
+/** Version inscrite dans un document de personnage (`schemaVersion`), 0 sans version lisible. */
+function documentVersion(data: unknown): number {
+  const version = (data as { schemaVersion?: unknown } | null | undefined)?.schemaVersion;
+  return typeof version === "number" ? version : 0;
+}
+
 const idParam = zValidator("param", z.object({ id: z.uuid() }));
 
 /** Refuse les requêtes sans session, et expose l'identifiant de l'utilisateur. */
@@ -197,7 +203,8 @@ export function createApp(db: Database) {
         return c.json({ characters: list });
       })
 
-      // Création d'un personnage : vierge, ou déjà rempli par l'assistant de création.
+      // Création d'un personnage : vierge, déjà rempli par l'assistant de
+      // création, ou importé d'un fichier.
       .post(
         "/characters",
         zValidator("json", z.object({ systemId: z.string(), data: z.unknown().optional() })),
@@ -205,6 +212,14 @@ export function createApp(db: Database) {
           const body = c.req.valid("json");
           const system = systems.get(body.systemId);
           if (!system) return c.json(error("unknown-system", "Système de jeu inconnu."), 400);
+          // Un document importé d'un fichier porte sa version : plus récente que
+          // celle de ce serveur, le schéma la refuserait sans dire pourquoi.
+          if (documentVersion(body.data) > system.schemaVersion) {
+            return c.json(
+              error("too-new", "Ce personnage vient d'une version plus récente de Polymorphe."),
+              400,
+            );
+          }
           let data = system.create();
           if (body.data !== undefined) {
             const parsed = system.schema.safeParse(body.data);

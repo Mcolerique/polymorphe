@@ -11,7 +11,7 @@ import { Value } from "./Value.tsx";
 import { t } from "../translate.ts";
 
 /** Une valeur signée : +2, 0, −1. */
-const signed = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : "0");
+export const signed = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : "0");
 
 /** Choix du livret et du +1 de création. */
 function Build() {

@@ -8,3 +8,26 @@ body {
   color: var(--pm-ink);
   font-family: var(--pm-font-body);
 }
+
+/*
+ * Impression des fiches (page /characters/:id/print) : feuilles A4 sur papier
+ * blanc, chacune sur sa page (voir `Paper` dans print/parts.tsx). La barre d'actions porte `print:hidden`.
+ */
+@page {
+  size: A4;
+  margin: 10mm;
+}
+/* Pages à l'italienne : la feuille de Cyberpunk RED (`[page:landscape]`). */
+@page landscape {
+  size: A4 landscape;
+  margin: 10mm;
+}
+@media print {
+  /* Papier blanc : pas de fond de page, qui viderait l'encre. Les cases
+     cochées gardent le leur, même sans l'option « graphiques d'arrière-plan ». */
+  body {
+    background: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

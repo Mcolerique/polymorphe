@@ -71,7 +71,8 @@ export function ProtectedLayout() {
   return (
     <SessionContext.Provider value={user}>
       {/* Sur un écran étroit, la barre passe sur plusieurs lignes. */}
-      <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-surface px-4 py-2 text-sm">
+      {/* La navigation ne s'imprime pas : la fiche à imprimer prend toute la page. */}
+      <nav className="flex flex-wrap print:hidden items-center gap-x-4 gap-y-1 border-b border-line bg-surface px-4 py-2 text-sm">
         <Link to="/" className="font-bold">
           {t("Polymorphe")}
         </Link>

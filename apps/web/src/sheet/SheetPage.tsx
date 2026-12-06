@@ -29,6 +29,7 @@ import {
 } from "./common.tsx";
 import { useCharacterEditor } from "./useCharacterEditor.ts";
 import { Vitals } from "./Vitals.tsx";
+import { PrintLink } from "../print/PrintLink.tsx";
 import { t } from "../translate.ts";
 
 /**
@@ -106,6 +107,7 @@ function Header({ onShortRest }: { onShortRest(): void }) {
         </p>
       </div>
       <SaveStatusBadge status={status} />
+      <PrintLink />
       {/* Annulation et repos servent en partie : ils restent en consultation. */}
       <Editable>
         <Button onClick={undo} disabled={!canUndo} title={t("Annuler (Ctrl+Z)")}>

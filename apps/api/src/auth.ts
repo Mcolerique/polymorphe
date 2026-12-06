@@ -1,11 +1,12 @@
 /**
- * Authentification : mots de passe, sessions et invitations.
+ * Authentification : mots de passe et sessions.
  *
  * Volontairement simple, pour une cinquantaine d'amis au plus :
  * - mots de passe hachés avec scrypt (fourni par Node, sans dépendance) ;
  * - sessions par jeton aléatoire dans un cookie `HttpOnly`, dont seule
  *   l'empreinte est stockée ;
- * - inscription uniquement par lien d'invitation, créé par un admin.
+ * - inscription ouverte à tous, avec un identifiant et un mot de passe ;
+ *   l'admin peut bannir un compte.
  */
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
@@ -26,8 +27,8 @@ const KEY_LENGTH = 64;
 
 /** Durée de vie d'une session, prolongée à chaque visite. */
 export const SESSION_DAYS = 30;
-/** Durée de validité d'une invitation. */
-export const INVITE_DAYS = 7;
+/** Durée de validité d'un lien de réinitialisation du mot de passe. */
+export const RESET_DAYS = 3;
 /** Nom du cookie de session. */
 export const SESSION_COOKIE = "polymorphe_session";
 
@@ -89,7 +90,13 @@ export async function openSession(db: Database, userId: string): Promise<string>
 }
 
 /** L'utilisateur connecté, tel que les routes le voient. */
-export type SessionUser = { id: string; name: string; email: string; role: "admin" | "user" };
+export type SessionUser = {
+  id: string;
+  name: string;
+  username: string;
+  email: string | null;
+  role: "admin" | "user";
+};
 
 /**
  * Retrouve l'utilisateur d'une session encore valide, et prolonge la session
@@ -101,14 +108,18 @@ export async function readSession(db: Database, token: string): Promise<SessionU
     .select({
       id: users.id,
       name: users.name,
+      username: users.username,
       email: users.email,
       role: users.role,
+      disabledAt: users.disabledAt,
       expiresAt: sessions.expiresAt,
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date())));
-  if (!row?.email) return undefined;
+  // Un compte banni perd ses sessions ; on vérifie quand même ici, au cas
+  // où une session aurait survécu.
+  if (!row?.username || row.disabledAt) return undefined;
 
   const renewAfter = daysFromNow(SESSION_DAYS - 1);
   if (row.expiresAt < renewAfter) {
@@ -120,6 +131,7 @@ export async function readSession(db: Database, token: string): Promise<SessionU
   return {
     id: row.id,
     name: row.name,
+    username: row.username,
     email: row.email,
     role: row.role === "admin" ? "admin" : "user",
   };
@@ -131,22 +143,23 @@ export async function closeSession(db: Database, token: string): Promise<void> {
 }
 
 /**
- * Limite des tentatives de connexion, en mémoire : au plus `MAX_ATTEMPTS`
- * échecs par adresse e-mail et par adresse IP sur `WINDOW_MS`. Suffisant pour
+ * Limite des tentatives, en mémoire : au plus `MAX_ATTEMPTS` par clé sur
+ * `WINDOW_MS`. Sert aux échecs de connexion (par identifiant et par adresse
+ * IP) et aux inscriptions (par adresse IP). Suffisant pour
  * un serveur unique ; remis à zéro au redémarrage.
  */
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 const failures = new Map<string, number[]>();
 
-/** Indique si une clé (e-mail ou IP) a épuisé ses tentatives. */
+/** Indique si une clé (identifiant ou IP) a épuisé ses tentatives. */
 export function isRateLimited(key: string, now = Date.now()): boolean {
   const recent = (failures.get(key) ?? []).filter((time) => now - time < WINDOW_MS);
   failures.set(key, recent);
   return recent.length >= MAX_ATTEMPTS;
 }
 
-/** Enregistre un échec de connexion. */
+/** Enregistre une tentative : un échec de connexion, une inscription. */
 export function recordFailure(key: string, now = Date.now()): void {
   failures.set(key, [...(failures.get(key) ?? []), now]);
 }

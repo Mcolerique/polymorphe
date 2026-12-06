@@ -51,14 +51,12 @@ export const SERVER_MESSAGES = [
   "Seul l'auteur peut publier ce contenu.",
   "Cette sauvegarde n'est plus lisible.",
   "Personnage invalide.",
-  "E-mail ou mot de passe incorrect.",
+  "Identifiant ou mot de passe incorrect.",
   "Mot de passe actuel incorrect.",
   "Contenu invalide.",
-  "Ce lien d'invitation n'est plus valable.",
   "Le pack contient des erreurs.",
   "Ce type de contenu ne se crée pas ici.",
   "Contenu introuvable.",
-  "Invitation introuvable ou déjà utilisée.",
   "Personnage introuvable.",
   "Révision introuvable.",
   "Sauvegarde introuvable.",
@@ -67,6 +65,18 @@ export const SERVER_MESSAGES = [
   "Système de jeu inconnu.",
   "Nom déjà utilisé plus haut dans le pack.",
   "Route inconnue.",
+  "Compte introuvable.",
+  "Ce compte a été banni. Voyez avec l'administrateur.",
+  "Levez d'abord le bannissement.",
+  "Vous ne pouvez pas bannir votre propre compte.",
+  "Cet identifiant est déjà pris.",
+  "Trop de comptes créés d'ici. Réessayez dans un quart d'heure.",
+  "Indiquez votre identifiant.",
+  "L'identifiant doit faire au moins 3 caractères.",
+  "L'identifiant doit faire au plus 30 caractères.",
+  "L'identifiant ne peut contenir que des lettres sans accent, des chiffres, et les signes . _ -",
+  "Ce lien de réinitialisation n'est plus valable.",
+  "Ce personnage vient d'une version plus récente de Polymorphe.",
 ] as const;
 
 /** Envoie une requête et renvoie le corps JSON, ou lève une `ApiError`. */
@@ -92,24 +102,27 @@ async function request<Result>(method: string, path: string, body?: unknown): Pr
 }
 
 /** L'utilisateur connecté. */
-export type SessionUser = { id: string; name: string; email: string; role: "admin" | "user" };
-
-/** Une invitation, telle que l'administration la liste. */
-export type Invite = {
+export type SessionUser = {
   id: string;
-  note: string;
-  createdAt: string;
-  expiresAt: string;
-  usedAt: string | null;
-  usedBy: string | null;
+  /** Nom affiché : l'identifiant avec la casse choisie à l'inscription. */
+  name: string;
+  /** Identifiant de connexion, en minuscules. */
+  username: string;
+  email: string | null;
+  role: "admin" | "user";
 };
 
 /** Un compte, tel que l'administration le liste. */
 export type UserSummary = {
   id: string;
   name: string;
-  email: string;
+  username: string;
+  email: string | null;
   role: "admin" | "user";
+  /** Date du bannissement ; `null` pour un compte actif. */
+  disabledAt: string | null;
+  /** Fin de validité du lien de réinitialisation en cours, s'il y en a un. */
+  resetExpiresAt: string | null;
   createdAt: string;
 };
 
@@ -149,46 +162,48 @@ export const api = {
   status(): Promise<{ user: SessionUser | null; setupRequired: boolean }> {
     return request("GET", "/auth/status");
   },
-  async setup(account: { name: string; email: string; password: string }): Promise<void> {
+  /** Crée le compte admin ; un e-mail vide vaut « pas d'e-mail ». */
+  async setup(account: { username: string; email: string; password: string }): Promise<void> {
     await request("POST", "/auth/setup", account);
   },
-  async login(credentials: { email: string; password: string }): Promise<void> {
+  /** `login` : l'identifiant, ou l'e-mail du compte. */
+  async login(credentials: { login: string; password: string }): Promise<void> {
     await request("POST", "/auth/login", credentials);
   },
   async logout(): Promise<void> {
     await request("POST", "/auth/logout");
   },
-  /** Vérifie qu'un lien d'invitation est encore valable (sinon `ApiError` 404). */
-  async checkInvite(token: string): Promise<void> {
-    await request("GET", `/auth/invites/${encodeURIComponent(token)}`);
-  },
-  async register(account: {
-    token: string;
-    name: string;
-    email: string;
-    password: string;
-  }): Promise<void> {
+  /** Crée un compte et connecte ; un e-mail vide vaut « pas d'e-mail ». */
+  async register(account: { username: string; email: string; password: string }): Promise<void> {
     await request("POST", "/auth/register", account);
   },
   async changePassword(passwords: { current: string; next: string }): Promise<void> {
     await request("POST", "/auth/password", passwords);
   },
+  /** Nom du compte d'un lien de réinitialisation valable (sinon `ApiError` 404). */
+  checkReset(token: string): Promise<{ name: string }> {
+    return request("GET", `/auth/resets/${encodeURIComponent(token)}`);
+  },
+  /** Choisit un nouveau mot de passe avec le lien, et connecte. */
+  async resetPassword(reset: { token: string; password: string }): Promise<void> {
+    await request("POST", "/auth/reset", reset);
+  },
 
   // ── Administration ──
-  async invites(): Promise<Invite[]> {
-    return (await request<{ invites: Invite[] }>("GET", "/admin/invites")).invites;
-  },
-  /** Crée une invitation ; le jeton n'est connu qu'à ce moment-là. */
-  createInvite(
-    note: string,
-  ): Promise<{ invite: { id: string; expiresAt: string }; token: string }> {
-    return request("POST", "/admin/invites", { note });
-  },
-  async revokeInvite(id: string): Promise<void> {
-    await request("DELETE", `/admin/invites/${id}`);
-  },
   async users(): Promise<UserSummary[]> {
     return (await request<{ users: UserSummary[] }>("GET", "/admin/users")).users;
+  },
+  /** Crée un lien de réinitialisation ; le jeton n'est connu qu'à ce moment-là. */
+  createReset(userId: string): Promise<{ reset: { expiresAt: string }; token: string }> {
+    return request("POST", `/admin/users/${userId}/reset`);
+  },
+  async revokeReset(userId: string): Promise<void> {
+    await request("DELETE", `/admin/users/${userId}/reset`);
+  },
+  /** Bannit (`true`) un compte, ou lève son bannissement (`false`). */
+  async setBanned(userId: string, banned: boolean): Promise<void> {
+    const disabled = banned;
+    await request("PATCH", `/admin/users/${userId}`, { disabled });
   },
 
   // ── Workshop ──

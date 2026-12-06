@@ -30,23 +30,34 @@ export const appMeta = pgTable("app_meta", {
 });
 
 /**
- * Utilisateurs. Le premier compte (créé avant l'authentification, sans e-mail
- * ni mot de passe) est complété au premier lancement et devient l'admin.
+ * Utilisateurs. Le premier compte (créé avant l'authentification, sans
+ * identifiant ni mot de passe) est complété au premier lancement et devient
+ * l'admin. Un compte configuré a toujours un identifiant.
  */
 export const users = pgTable(
   "users",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     name: text("name").notNull(),
-    /** Adresse de connexion, toujours en minuscules. */
+    /** Identifiant de connexion, unique, toujours en minuscules. */
+    username: text("username"),
+    /** Adresse e-mail facultative, toujours en minuscules. Permet aussi de se connecter. */
     email: text("email"),
     /** Empreinte du mot de passe (scrypt, voir `auth.ts`). Jamais le mot de passe lui-même. */
     passwordHash: text("password_hash"),
     /** `admin` ou `user`. */
     role: text("role").notNull().default("user"),
+    /**
+     * Compte banni par un admin : il ne peut plus se connecter, ses sessions
+     * sont fermées. Ses personnages et son contenu restent en base.
+     */
+    disabledAt: timestamp("disabled_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (table) => [uniqueIndex("users_email_idx").on(table.email)],
+  (table) => [
+    uniqueIndex("users_username_idx").on(table.username),
+    uniqueIndex("users_email_idx").on(table.email),
+  ],
 );
 
 /**
@@ -68,19 +79,27 @@ export const sessions = pgTable(
   (table) => [index("sessions_user_idx").on(table.userId)],
 );
 
-/** Invitations : un lien à usage unique pour créer un compte. */
-export const invites = pgTable("invites", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  /** Empreinte SHA-256 du jeton du lien. */
-  tokenHash: text("token_hash").notNull().unique(),
-  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
-  /** Note libre pour s'y retrouver : « Pour Camille ». */
-  note: text("note").notNull().default(""),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  usedAt: timestamp("used_at", { withTimezone: true }),
-  usedBy: uuid("used_by").references(() => users.id, { onDelete: "set null" }),
-  createdAt: createdAt(),
-});
+/**
+ * Réinitialisations de mot de passe : un lien à usage unique, créé par un
+ * admin pour un compte, qu'il transmet lui-même. Un seul lien en cours
+ * par compte : en créer un nouveau remplace l'ancien.
+ */
+export const passwordResets = pgTable(
+  "password_resets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Empreinte SHA-256 du jeton du lien. */
+    tokenHash: text("token_hash").notNull().unique(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [index("password_resets_user_idx").on(table.userId)],
+);
 
 /** Personnages : un document par personnage, tous systèmes confondus. */
 export const characters = pgTable(

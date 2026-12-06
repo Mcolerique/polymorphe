@@ -4,9 +4,9 @@ Ce qui reste à faire, rangé par version de production. Chaque passage en
 `prod` reçoit un tag (`vX.Y.Z`) ; une version est prête quand tout ce qu'elle
 annonce est fusionné dans `main` et que la pipeline est verte.
 
-Production actuelle : **v0.2.0**.
+Production actuelle : **v0.4.0**.
 
-## v0.3.0 : livrer ce qui attend sur `main`
+## v0.3.0 : livrer ce qui attend sur `main` (livrée)
 
 Déjà fusionné depuis la v0.2.0 :
 
@@ -29,7 +29,7 @@ Reste à faire :
       compétences lisibles ; la fiche s'ouvre en mode Partie, l'ancien mode
       Création devient « Édition libre »
 
-## v0.4.0 : refonte visuelle et mobile
+## v0.4.0 : refonte visuelle et mobile (livrée)
 
 - [x] Tests de bout en bout des parcours clés (connexion, création, montée de
       niveau, sauvegarde), posés avant la refonte pour la sécuriser
@@ -45,14 +45,13 @@ Reste à faire :
 
 ## v0.5.0 : comptes et partage
 
-- [ ] Réinitialisation du mot de passe par un lien créé par l'admin, sur le
-      modèle des invitations
-- [ ] Réinitialisation du mot de passe par mail (demande de choisir un service
-      d'envoi de mails et ses identifiants)
-- [ ] Gestion des comptes par l'admin : désactiver un compte
-- [ ] Export PDF des fiches, par une mise en page d'impression propre à chaque
+- [x] Réinitialisation du mot de passe par un lien créé par l'admin
+- [x] Inscription ouverte à tous, sans invitation : un identifiant et un mot
+      de passe, l'e-mail est facultatif
+- [x] Gestion des comptes par l'admin : bannir un compte
+- [x] Export PDF des fiches, par une mise en page d'impression propre à chaque
       système (« Imprimer → Enregistrer en PDF »)
-- [ ] Export et import d'un personnage en fichier JSON (copie, partage,
+- [x] Export et import d'un personnage en fichier JSON (copie, partage,
       sauvegarde personnelle)
 
 ## v0.6.0 : jouer ensemble
@@ -67,3 +66,8 @@ Reste à faire :
 - [ ] Restauration d'une sauvegarde testée au moins une fois
 - [ ] Front découpé par système (le paquet compilé est trop gros)
 - [ ] Relecture générale, plus aucun bug connu
+
+## Plus tard
+
+- [ ] Réinitialisation du mot de passe par mail (demande de choisir un service
+      d'envoi de mails et ses identifiants)

@@ -34,6 +34,7 @@ import { ProgressionTab } from "./ProgressionTab.tsx";
 import { Skills } from "./Skills.tsx";
 import { Stats } from "./Stats.tsx";
 import { Vitals } from "./Vitals.tsx";
+import { PrintLink } from "../print/PrintLink.tsx";
 import { t } from "../translate.ts";
 
 type Loaded = {
@@ -99,6 +100,7 @@ function Header({ onModeChange }: { onModeChange(mode: "creation" | "play"): voi
         </p>
       </div>
       <SaveStatusBadge status={status} />
+      <PrintLink />
       {/* En consultation, le mode de saisie n'a pas d'objet. */}
       <div
         hidden={locked}

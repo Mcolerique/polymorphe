@@ -1,4 +1,5 @@
 import { CATEGORY_NAMES, DAMAGE_TYPES, GRANT_KINDS, humanize, LANGUAGE_NAMES } from "../../i18n.ts";
+import type { Dnd5eContentEntry, Dnd5eDerived } from "@polymorphe/dnd5e";
 import { SectionTitle } from "../../ui.tsx";
 import { useSheet } from "../context.ts";
 import { FeatureLine } from "../FeatureLine.tsx";
@@ -6,10 +7,15 @@ import { mergeChosenOptions } from "../featureSummary.ts";
 import { entryName } from "../labels.ts";
 import { t } from "../../translate.ts";
 
-/** Maîtrises d'armures, d'armes et d'outils, langues et autres octrois. */
-export function ProficiencySummary() {
-  const { sheet, find } = useSheet();
-
+/**
+ * Maîtrises d'armures, d'armes et d'outils, langues et autres octrois, par
+ * groupe : « Armes : Armes courantes, Arbalète de poing ». Les groupes vides
+ * sont omis. Sert à la fiche et à la fiche imprimée.
+ */
+export function proficiencyGroups(
+  sheet: Dnd5eDerived,
+  find: (id: string) => Dnd5eContentEntry | undefined,
+): { label: string; values: string[] }[] {
   // Octrois regroupés par famille : langues, résistances, sens.
   const grants = new Map<string, string[]>();
   for (const grant of sheet.grants) {
@@ -26,7 +32,7 @@ export function ProficiencySummary() {
       if (find(`${prefix}:${value}`)) return entryName(find, `${prefix}:${value}`);
       return CATEGORY_NAMES[value] ?? humanize(value);
     });
-  const proficiencies = [
+  return [
     { label: t("Armures"), values: named("item", sheet.proficiencies.armor) },
     { label: t("Armes"), values: named("item", sheet.proficiencies.weapons) },
     { label: t("Outils"), values: named("item", sheet.proficiencies.tools) },
@@ -34,7 +40,15 @@ export function ProficiencySummary() {
       label: GRANT_KINDS[kind] ?? humanize(kind),
       values,
     })),
-  ].filter((group) => group.values.length > 0);
+  ]
+    .filter((group) => group.values.length > 0)
+    .map((group) => ({ ...group, values: [...new Set(group.values)] }));
+}
+
+/** Maîtrises d'armures, d'armes et d'outils, langues et autres octrois. */
+export function ProficiencySummary() {
+  const { sheet, find } = useSheet();
+  const proficiencies = proficiencyGroups(sheet, find);
 
   return (
     <>
@@ -46,7 +60,7 @@ export function ProficiencySummary() {
         {proficiencies.map((group) => (
           <div key={group.label} className="flex gap-2 py-0.5">
             <dt className="w-24 shrink-0 text-muted">{group.label}</dt>
-            <dd>{[...new Set(group.values)].join(", ")}</dd>
+            <dd>{group.values.join(", ")}</dd>
           </div>
         ))}
       </dl>
