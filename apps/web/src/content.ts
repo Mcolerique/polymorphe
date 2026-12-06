@@ -31,17 +31,28 @@ export function invalidateContent(systemId: string): void {
 }
 
 /**
+ * Retrouve des révisions précises de contenu. Par défaut, avec les droits de
+ * l'utilisateur connecté ; le MJ d'une campagne passe par la campagne, pour
+ * voir aussi le contenu privé du joueur dont il lit la fiche.
+ */
+export type ContentResolver = (
+  systemId: string,
+  refs: readonly { id: string; revision: number }[],
+) => Promise<ContentEntry[]>;
+
+/**
  * Le contenu dont une fiche a besoin : le contenu courant, plus les révisions
  * précises qu'elle utilise et qui n'en font plus partie (remplacées par une
- * version plus récente, ou archivées).
+ * version plus récente, archivées, ou privées à un autre utilisateur).
  */
 export async function loadContentFor<Entry extends ContentEntry = Dnd5eContentEntry>(
   systemId: string,
   refs: readonly { id: string; revision: number }[],
+  resolve: ContentResolver = (system, missing) => api.resolveContent(system, missing),
 ): Promise<{ current: Entry[]; extra: Entry[] }> {
   const current = await loadContent<Entry>(systemId);
   const known = new Set(current.map((entry) => `${entry.id}@${entry.revision}`));
   const missing = refs.filter((ref) => !known.has(`${ref.id}@${ref.revision}`));
-  const extra = missing.length === 0 ? [] : await api.resolveContent<Entry>(systemId, missing);
+  const extra = missing.length === 0 ? [] : ((await resolve(systemId, missing)) as Entry[]);
   return { current, extra };
 }

@@ -82,6 +82,9 @@ export function ProtectedLayout() {
             {t("Personnages")}
           </Link>
         )}
+        <Link to="/campaigns" className="text-ink-soft hover:text-ink">
+          {t("Campagnes")}
+        </Link>
         {!consultation && (
           <Link to="/workshop" className="text-ink-soft hover:text-ink">
             {t("Workshop")}

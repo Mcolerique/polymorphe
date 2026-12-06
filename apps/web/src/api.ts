@@ -77,6 +77,11 @@ export const SERVER_MESSAGES = [
   "L'identifiant ne peut contenir que des lettres sans accent, des chiffres, et les signes . _ -",
   "Ce lien de réinitialisation n'est plus valable.",
   "Ce personnage vient d'une version plus récente de Polymorphe.",
+  "Indiquez un nom.",
+  "Campagne introuvable.",
+  "Réservé au MJ de la campagne.",
+  "Ce lien de campagne n'est plus valable.",
+  "Ce personnage n'est pas du système de la campagne.",
 ] as const;
 
 /** Envoie une requête et renvoie le corps JSON, ou lève une `ApiError`. */
@@ -124,6 +129,51 @@ export type UserSummary = {
   /** Fin de validité du lien de réinitialisation en cours, s'il y en a un. */
   resetExpiresAt: string | null;
   createdAt: string;
+};
+
+/** Une campagne, telle que la liste la renvoie. */
+export type CampaignSummary = {
+  id: string;
+  name: string;
+  systemId: string;
+  gmName: string;
+  /** Vrai pour les campagnes que l'on mène. */
+  gm: boolean;
+  createdAt: string;
+  characterCount: number;
+};
+
+/** Une campagne ouverte, vue par son MJ ou par un joueur de la table. */
+export type Campaign = {
+  id: string;
+  name: string;
+  systemId: string;
+  gmName: string;
+  gm: boolean;
+  createdAt: string;
+  /** Code du lien pour rejoindre ; `null` pour les joueurs. */
+  joinCode: string | null;
+};
+
+/** Un personnage de la table. */
+export type CampaignCharacter = {
+  id: string;
+  name: string;
+  ownerName: string;
+  updatedAt: string;
+  portrait: string | null;
+  /** Vrai pour ses propres personnages. */
+  mine: boolean;
+};
+
+/** Ce qu'un lien de campagne permet de rejoindre. */
+export type CampaignInvite = {
+  id: string;
+  name: string;
+  systemId: string;
+  gmName: string;
+  /** Vrai si l'on est soi-même le MJ de cette campagne. */
+  gm: boolean;
 };
 
 /** Une entrée du workshop, telle que les listes la renvoient. */
@@ -204,6 +254,69 @@ export const api = {
   async setBanned(userId: string, banned: boolean): Promise<void> {
     const disabled = banned;
     await request("PATCH", `/admin/users/${userId}`, { disabled });
+  },
+
+  // ── Campagnes ──
+  campaigns: {
+    async list(): Promise<CampaignSummary[]> {
+      return (await request<{ campaigns: CampaignSummary[] }>("GET", "/campaigns")).campaigns;
+    },
+    async create(campaign: { name: string; systemId: string }): Promise<{ id: string }> {
+      return (await request<{ campaign: { id: string } }>("POST", "/campaigns", campaign)).campaign;
+    },
+    get(id: string): Promise<{ campaign: Campaign; characters: CampaignCharacter[] }> {
+      return request("GET", `/campaigns/${id}`);
+    },
+    async rename(id: string, name: string): Promise<void> {
+      await request("PATCH", `/campaigns/${id}`, { name });
+    },
+    /** Remplace le lien pour rejoindre ; l'ancien ne sert plus. */
+    async newCode(id: string): Promise<string> {
+      return (await request<{ joinCode: string }>("POST", `/campaigns/${id}/code`)).joinCode;
+    },
+    async remove(id: string): Promise<void> {
+      await request("DELETE", `/campaigns/${id}`);
+    },
+    /** La campagne d'un lien (sinon `ApiError` 404). */
+    async invite(code: string): Promise<CampaignInvite> {
+      return (
+        await request<{ campaign: CampaignInvite }>(
+          "GET",
+          `/campaigns/join/${encodeURIComponent(code)}`,
+        )
+      ).campaign;
+    },
+    /** Inscrit ses personnages à la table du lien. */
+    async join(code: string, characterIds: string[]): Promise<void> {
+      await request("POST", `/campaigns/join/${encodeURIComponent(code)}`, { characterIds });
+    },
+    /** Retire un personnage de la table (son joueur, ou le MJ). */
+    async removeCharacter(id: string, characterId: string): Promise<void> {
+      await request("DELETE", `/campaigns/${id}/characters/${characterId}`);
+    },
+    /** Fiche d'un personnage de la table, pour le MJ. */
+    async character<Data>(id: string, characterId: string): Promise<StoredCharacter<Data>> {
+      return (
+        await request<{ character: StoredCharacter<Data> }>(
+          "GET",
+          `/campaigns/${id}/characters/${characterId}`,
+        )
+      ).character;
+    },
+    /** Contenu d'une fiche de la table, résolu avec les droits de son joueur. */
+    async resolveContent<Entry extends ContentEntry>(
+      id: string,
+      characterId: string,
+      refs: readonly { id: string; revision: number }[],
+    ): Promise<Entry[]> {
+      return (
+        await request<{ entries: Entry[] }>(
+          "POST",
+          `/campaigns/${id}/characters/${characterId}/content/resolve`,
+          { refs },
+        )
+      ).entries;
+    },
   },
 
   // ── Workshop ──

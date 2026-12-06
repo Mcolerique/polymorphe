@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useLoaderData, useRevalidator } from "react-router";
 import { api, ApiError, type UserSummary } from "../api.ts";
 import { useSessionUser } from "../session.tsx";
+import { LinkBox } from "./LinkBox.tsx";
 import { Button, Card, SectionTitle } from "../ui.tsx";
 import { LOCALE, t } from "../translate.ts";
 
@@ -16,25 +17,6 @@ export async function adminDataLoader() {
 }
 
 const date = (value: string) => new Date(value).toLocaleDateString(LOCALE);
-
-/** Lien à transmettre, avec un bouton pour le copier. */
-function LinkBox({ link }: { link: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-    } catch {
-      // Copie refusée par le navigateur : le lien reste sélectionnable à la main.
-    }
-  };
-  return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-field bg-surface-2 p-2 text-sm">
-      <code className="min-w-0 flex-1 break-all">{link}</code>
-      <Button onClick={copy}>{copied ? t("Copié") : t("Copier")}</Button>
-    </div>
-  );
-}
 
 /**
  * Un compte : son état, et pour les autres comptes que le sien, de quoi

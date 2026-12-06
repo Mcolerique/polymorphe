@@ -7,6 +7,7 @@
  */
 import type { ComponentType } from "react";
 import type { StoredCharacter, WorkshopEntry } from "../api.ts";
+import type { ContentResolver } from "../content.ts";
 
 /** Un type de contenu que le workshop permet de créer. */
 export type WorkshopType = {
@@ -51,8 +52,12 @@ export type WebSystem = {
   id: string;
   /** Nom affiché : « D&D 5e ». */
   name: string;
-  /** Charge ce que la fiche doit avoir sous la main : personnage complété, contenu. */
-  loadSheet(stored: StoredCharacter): Promise<unknown>;
+  /**
+   * Charge ce que la fiche doit avoir sous la main : personnage complété,
+   * contenu. `resolve` retrouve le contenu qui manque (par défaut, avec les
+   * droits de l'utilisateur connecté).
+   */
+  loadSheet(stored: StoredCharacter, resolve?: ContentResolver): Promise<unknown>;
   /** La fiche du personnage. `loaded` vient de `loadSheet`. */
   Sheet: ComponentType<{ loaded: unknown }>;
   /**

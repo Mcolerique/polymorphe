@@ -10,7 +10,7 @@ import { Link } from "react-router";
 import { createContentPack } from "@polymorphe/core";
 import { collectRefs, cpr, type CprCharacter, type CprContentEntry } from "@polymorphe/cpr";
 import type { StoredCharacter } from "../api.ts";
-import { loadContentFor } from "../content.ts";
+import { loadContentFor, type ContentResolver } from "../content.ts";
 import { localize } from "../i18n.ts";
 import {
   ContentUpdates,
@@ -45,11 +45,15 @@ type Loaded = {
 };
 
 /** Valide le personnage et charge le contenu dont sa fiche a besoin. */
-export async function loadCprSheet(stored: StoredCharacter): Promise<Loaded> {
+export async function loadCprSheet(
+  stored: StoredCharacter,
+  resolve?: ContentResolver,
+): Promise<Loaded> {
   const data = cpr.schema.parse(stored.data);
   const { current, extra } = await loadContentFor<CprContentEntry>(
     stored.systemId,
     collectRefs(data),
+    resolve,
   );
   return { stored: { ...stored, data }, entries: current, extra };
 }

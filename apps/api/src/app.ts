@@ -15,6 +15,7 @@ import { z } from "zod";
 import { listContent } from "./content.ts";
 import { readSession, SESSION_COOKIE } from "./auth.ts";
 import { adminRoutes, authRoutes, error, type AuthEnv } from "./authRoutes.ts";
+import { campaignRoutes } from "./campaignRoutes.ts";
 import type { Database } from "./database.ts";
 import { characterHistory, characters } from "./db/schema.ts";
 import { systems } from "./systems.ts";
@@ -131,7 +132,10 @@ export function createApp(db: Database) {
       .use("/characters/*", requireUser)
       .use("/characters", requireUser)
       .use("/workshop/*", requireUser)
+      .use("/campaigns/*", requireUser)
+      .use("/campaigns", requireUser)
       .route("/workshop", workshopRoutes(db))
+      .route("/campaigns", campaignRoutes(db))
       // Sonde de vie : utilisée par Docker et par le proxy pour savoir si l'API répond.
       .get("/health", (c) => c.json({ status: "ok" }))
 

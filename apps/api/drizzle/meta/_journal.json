@@ -43,6 +43,13 @@
       "when": 1796581409626,
       "tag": "0005_foamy_crusher_hogan",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796583907416,
+      "tag": "0006_first_lucky_pierre",
+      "breakpoints": true
     }
   ]
 }
