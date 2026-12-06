@@ -55,6 +55,11 @@ export type WebSystem = {
   loadSheet(stored: StoredCharacter): Promise<unknown>;
   /** La fiche du personnage. `loaded` vient de `loadSheet`. */
   Sheet: ComponentType<{ loaded: unknown }>;
+  /**
+   * La fiche mise en page pour l'impression (et le PDF), en lecture seule.
+   * Elle reçoit les mêmes données que `Sheet`.
+   */
+  Print: ComponentType<{ loaded: unknown }>;
   /** Le workshop du système ; absent tant que ses éditeurs n'existent pas. */
   workshop?: WorkshopModule;
   /** L'assistant de création du système. */
