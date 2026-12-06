@@ -1866,4 +1866,63 @@ export const EN: Readonly<Record<string, string>> = {
   "Choisissez un identifiant et un mot de passe pour gérer vos personnages.":
     "Choose a username and a password to manage your characters.",
   "Déjà un compte ?": "Already have an account?",
+  // Campagnes.
+  "Indiquez un nom.": "Enter a name.",
+  "Campagne introuvable.": "Campaign not found.",
+  "Réservé au MJ de la campagne.": "Reserved for the campaign's GM.",
+  "Ce lien de campagne n'est plus valable.": "This campaign link is no longer valid.",
+  "Ce personnage n'est pas du système de la campagne.":
+    "This character is not from the campaign's game.",
+  "{0} · {1} personnages": "{0} · {1} characters",
+  "{0} · {1} personnage": "{0} · {1} character",
+  "{0} · MJ : {1}": "{0} · GM: {1}",
+  "Nouvelle campagne": "New campaign",
+  "Nom de la campagne": "Campaign name",
+  Jeu: "Game",
+  "Créer la campagne": "Create campaign",
+  Campagnes: "Campaigns",
+  "Menez une table : vos joueurs la rejoignent par un lien, et vous voyez leurs fiches.":
+    "Run a table: your players join it with a link, and you see their sheets.",
+  "Vous menez": "You run",
+  "Aucune campagne pour l'instant.": "No campaigns yet.",
+  "Vous jouez": "You play",
+  "Pour rejoindre une table, ouvrez le lien que vous a donné son MJ.":
+    "To join a table, open the link its GM gave you.",
+  "Changer le lien ? L'ancien ne permettra plus de rejoindre la table. Les personnages déjà inscrits restent.":
+    "Change the link? The old one will no longer let anyone join the table. Characters already at the table stay.",
+  "Inviter des joueurs": "Invite players",
+  "Envoyez ce lien à vos joueurs : en l'ouvrant, chacun choisit les personnages qu'il inscrit à la table.":
+    "Send this link to your players: when they open it, each one chooses which characters to bring to the table.",
+  "Changer le lien": "Change link",
+  "Retirer {0} de la table ? Le personnage lui-même n'est pas touché.":
+    "Remove {0} from the table? The character itself is not affected.",
+  "Retirer {0} de la table ? Le personnage reste à son joueur.":
+    "Remove {0} from the table? The character stays with its player.",
+  "joué par {0} · modifié le {1}": "played by {0} · updated {1}",
+  "Retirer de la table": "Remove from table",
+  "Supprimer la campagne {0} ? Les personnages de la table restent à leurs joueurs.":
+    "Delete the campaign {0}? The characters at the table stay with their players.",
+  Réglages: "Settings",
+  Renommer: "Rename",
+  "Supprimer la campagne": "Delete campaign",
+  "← Campagnes": "← Campaigns",
+  "{0} · vous êtes le MJ": "{0} · you are the GM",
+  "La table": "The table",
+  "Aucun personnage pour l'instant. Ils apparaîtront ici quand vos joueurs auront ouvert le lien.":
+    "No characters yet. They will appear here once your players have opened the link.",
+  "Ce lien de campagne n'est plus valable. Demandez-en un nouveau à votre MJ.":
+    "This campaign link is no longer valid. Ask your GM for a new one.",
+  "Vous n'avez pas encore de personnage pour {0}. Créez-en un : il rejoindra la table dès sa création.":
+    "You don't have a character for {0} yet. Create one: it will join the table as soon as it is created.",
+  "Ou créer un nouveau personnage pour cette table": "Or create a new character for this table",
+  "Ce personnage rejoindra la table {0} dès sa création.":
+    "This character will join the table {0} as soon as it is created.",
+  "Quels personnages inscrire à la table ?": "Which characters do you bring to the table?",
+  "Le MJ pourra lire leurs fiches, sans pouvoir les modifier.":
+    "The GM will be able to read their sheets, but not change them.",
+  "Rejoindre la table": "Join the table",
+  "← Retour à la campagne": "← Back to the campaign",
+  "Lecture seule · modifiée le {0} · mise à jour toutes les 30 secondes":
+    "Read-only · updated {0} · refreshes every 30 seconds",
+  Actualiser: "Refresh",
 };

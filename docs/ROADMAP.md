@@ -56,8 +56,7 @@ Reste à faire :
 
 ## v0.6.0 : jouer ensemble
 
-- [ ] Campagnes : le MJ voit les fiches de sa table, en lecture seule
-- [ ] Lancer les dés depuis la fiche (compétences, attaques, sauvegardes)
+- [x] Campagnes : le MJ voit les fiches de sa table, en lecture seule ; les joueurs rejoignent la table par un lien
 - [ ] En anglais, distances en pieds et poids en livres
 
 ## v1.0.0 : stabilité

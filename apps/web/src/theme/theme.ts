@@ -83,8 +83,10 @@ export function useThemePreference(): ThemePreference {
  * Active le thème d'un jeu tant que la page est affichée (fiche, assistant de
  * création) ; les autres pages reprennent le thème commun.
  */
-export function useSystemTheme(systemId: string): void {
+export function useSystemTheme(systemId: string | undefined): void {
   useEffect(() => {
+    // Pas de système (page d'un lien expiré…) : le thème par défaut.
+    if (!systemId) return;
     document.documentElement.dataset.system = systemId;
     syncThemeColor();
     return () => {
