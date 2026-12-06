@@ -2,7 +2,7 @@
  * Éléments communs aux formulaires de compte : champ étiqueté et envoi avec
  * affichage de l'erreur renvoyée par l'API.
  */
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "../api.ts";
 import { Button, Card } from "../ui.tsx";
 import { LanguageSwitch } from "../LanguageSwitch.tsx";
@@ -15,25 +15,38 @@ export function Field({
   type = "text",
   autoComplete,
   hint,
+  optional = false,
 }: {
   label: string;
   name: string;
   type?: string;
   autoComplete?: string;
   hint?: string;
+  /** Champ facultatif : peut rester vide. */
+  optional?: boolean;
 }) {
+  // L'indication est hors du libellé, reliée au champ : le nom du champ reste
+  // court pour les lecteurs d'écran, qui lisent l'indication ensuite.
+  const hintId = useId();
   return (
-    <label className="flex flex-col gap-1 text-sm">
-      <span className="font-medium">{label}</span>
-      <input
-        name={name}
-        type={type}
-        autoComplete={autoComplete}
-        required
-        className="rounded-field border border-line-strong px-2 py-1.5 focus:border-focus focus:outline-none"
-      />
-      {hint && <span className="text-xs text-muted">{hint}</span>}
-    </label>
+    <div className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1">
+        <span className="font-medium">{label}</span>
+        <input
+          name={name}
+          type={type}
+          autoComplete={autoComplete}
+          required={!optional}
+          aria-describedby={hint ? hintId : undefined}
+          className="rounded-field border border-line-strong px-2 py-1.5 focus:border-focus focus:outline-none"
+        />
+      </label>
+      {hint && (
+        <span id={hintId} className="text-xs text-muted">
+          {hint}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -56,7 +69,7 @@ export function AccountForm({
   onSubmit(values: Record<string, string>): Promise<void>;
   children: ReactNode;
   /**
-   * Page publique (connexion, invitation…) : sans barre de navigation, le
+   * Page publique (connexion, inscription…) : sans barre de navigation, le
    * thème et la langue se choisissent ici. Faux pour « Mon compte », qui a
    * déjà la barre : les sélecteurs y apparaîtraient deux fois.
    */

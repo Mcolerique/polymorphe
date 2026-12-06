@@ -33,7 +33,7 @@ function cookieOf(response: Response): string {
   return response.headers.get("set-cookie")?.split(";")[0] ?? "";
 }
 
-const ADMIN = { name: "Admin", email: "Admin@Example.test", password: "mot-de-passe-solide" };
+const ADMIN = { username: "Admin", email: "Admin@Example.test", password: "mot-de-passe-solide" };
 let admin = "";
 
 describe("mots de passe", () => {
@@ -75,7 +75,12 @@ describe("premier lancement", () => {
     const status = await body(app.request("/auth/status", { headers: { cookie: admin } }));
     expect(status).toEqual({
       setupRequired: false,
-      user: expect.objectContaining({ name: "Admin", email: "admin@example.test", role: "admin" }),
+      user: expect.objectContaining({
+        name: "Admin",
+        username: "admin",
+        email: "admin@example.test",
+        role: "admin",
+      }),
     });
     expect((await app.request("/characters", { headers: { cookie: admin } })).status).toBe(200);
   });
@@ -86,26 +91,25 @@ describe("premier lancement", () => {
 });
 
 describe("connexion", () => {
-  it("connecte avec le bon mot de passe, quelle que soit la casse de l'e-mail", async () => {
-    const response = await send("POST", "/auth/login", {
-      email: "ADMIN@example.test",
-      password: ADMIN.password,
-    });
-    expect(response.status).toBe(200);
-    expect(cookieOf(response)).toMatch(/^polymorphe_session=/);
+  it("connecte par identifiant ou par e-mail, quelle que soit la casse", async () => {
+    for (const login of ["ADMIN", " admin ", "ADMIN@example.test"]) {
+      const response = await send("POST", "/auth/login", { login, password: ADMIN.password });
+      expect(response.status).toBe(200);
+      expect(cookieOf(response)).toMatch(/^polymorphe_session=/);
+    }
   });
 
   it("refuse un mauvais mot de passe sans dire si le compte existe", async () => {
-    const wrong = await body(send("POST", "/auth/login", { email: ADMIN.email, password: "faux" }));
+    const wrong = await body(send("POST", "/auth/login", { login: "admin", password: "faux" }));
     const unknown = await body(
-      send("POST", "/auth/login", { email: "personne@example.test", password: "faux" }),
+      send("POST", "/auth/login", { login: "personne", password: "faux" }),
     );
     expect(wrong.error).toEqual(unknown.error);
   });
 
   it("déconnecte : le cookie ne vaut plus rien", async () => {
     const login = await send("POST", "/auth/login", {
-      email: ADMIN.email,
+      login: ADMIN.username,
       password: ADMIN.password,
     });
     const session = cookieOf(login);
@@ -122,73 +126,57 @@ describe("connexion", () => {
   });
 });
 
-describe("invitations", () => {
-  let token = "";
-  let inviteId = "";
+describe("inscription", () => {
   let friend = "";
+  const CAMILLE = { username: "Camille", password: "un-autre-secret" };
 
-  it("sont réservées aux admins", async () => {
-    expect((await send("POST", "/admin/invites", { note: "x" })).status).toBe(403);
-  });
-
-  it("créent un lien à usage unique", async () => {
-    const response = await send("POST", "/admin/invites", { note: "Pour Camille" }, admin);
-    expect(response.status).toBe(201);
-    const created = await body(response);
-    token = created.token;
-    inviteId = created.invite.id;
-    expect((await app.request(`/auth/invites/${token}`)).status).toBe(200);
-    expect((await app.request("/auth/invites/inconnu")).status).toBe(404);
-  });
-
-  it("permettent de créer un compte utilisateur, une seule fois", async () => {
-    const account = {
-      token,
-      name: "Camille",
-      email: "camille@example.test",
-      password: "un-autre-secret",
-    };
-    const response = await send("POST", "/auth/register", account);
+  it("est ouverte à tous, sans e-mail", async () => {
+    const response = await send("POST", "/auth/register", { ...CAMILLE, email: "" });
     expect(response.status).toBe(201);
     friend = cookieOf(response);
     const status = await body(app.request("/auth/status", { headers: { cookie: friend } }));
-    expect(status.user).toMatchObject({ name: "Camille", role: "user" });
-
-    const again = await send("POST", "/auth/register", { ...account, email: "autre@example.test" });
-    expect(again.status).toBe(400);
-    expect((await body(again)).error.code).toBe("invalid-invite");
-    // Le compte refusé n'a pas été créé à moitié.
-    const users = await body(app.request("/admin/users", { headers: { cookie: admin } }));
-    expect(users.users.map((user: { email: string }) => user.email)).toEqual([
-      "admin@example.test",
-      "camille@example.test",
-    ]);
+    expect(status.user).toMatchObject({
+      name: "Camille",
+      username: "camille",
+      email: null,
+      role: "user",
+    });
   });
 
-  it("refusent une adresse déjà utilisée", async () => {
-    const created = await body(send("POST", "/admin/invites", {}, admin));
+  it("refuse un identifiant pris, quelle que soit la casse, ou mal formé", async () => {
+    const taken = await send("POST", "/auth/register", { ...CAMILLE, username: "CAMILLE" });
+    expect(taken.status).toBe(409);
+    expect((await body(taken)).error.code).toBe("username-taken");
+    for (const username of ["ab", "avec espace", "élodie", "a@b"]) {
+      const response = await send("POST", "/auth/register", { ...CAMILLE, username });
+      expect(response.status).toBe(400);
+    }
+  });
+
+  it("refuse une adresse déjà utilisée", async () => {
     const response = await send("POST", "/auth/register", {
-      token: created.token,
-      name: "Doublon",
-      email: "camille@example.test",
+      username: "doublon",
+      email: "ADMIN@example.test",
       password: "encore-un-secret",
     });
     expect(response.status).toBe(409);
-    // L'invitation reste utilisable, puis se révoque.
-    expect((await app.request(`/auth/invites/${created.token}`)).status).toBe(200);
-    expect(
-      (await send("DELETE", `/admin/invites/${created.invite.id}`, undefined, admin)).status,
-    ).toBe(200);
-    expect((await app.request(`/auth/invites/${created.token}`)).status).toBe(404);
+    expect((await body(response)).error.code).toBe("email-taken");
+    // Le compte refusé n'a pas été créé.
+    const users = await body(app.request("/admin/users", { headers: { cookie: admin } }));
+    expect(users.users.map((user: { username: string }) => user.username)).toEqual([
+      "admin",
+      "camille",
+    ]);
   });
 
-  it("ne se révoquent plus une fois utilisées", async () => {
-    expect((await send("DELETE", `/admin/invites/${inviteId}`, undefined, admin)).status).toBe(404);
-    const { invites } = await body(app.request("/admin/invites", { headers: { cookie: admin } }));
-    expect(invites.find((invite: { id: string }) => invite.id === inviteId)).toMatchObject({
-      note: "Pour Camille",
-      usedBy: "Camille",
-    });
+  it("limite les créations de comptes par adresse", async () => {
+    const from = { "x-forwarded-for": "203.0.113.7" };
+    const statuses = [];
+    for (let index = 0; index < 6; index++) {
+      const account = { username: `masse-${index}`, password: "un-secret-solide" };
+      statuses.push((await send("POST", "/auth/register", account, "", from)).status);
+    }
+    expect(statuses).toEqual([201, 201, 201, 201, 201, 429]);
   });
 
   it("chacun ne voit que ses propres personnages", async () => {
@@ -203,12 +191,7 @@ describe("invitations", () => {
   });
 
   it("un changement de mot de passe ferme les autres sessions", async () => {
-    const other = cookieOf(
-      await send("POST", "/auth/login", {
-        email: "camille@example.test",
-        password: "un-autre-secret",
-      }),
-    );
+    const other = cookieOf(await send("POST", "/auth/login", { login: "camille", ...CAMILLE }));
     const wrong = await send(
       "POST",
       "/auth/password",
@@ -229,17 +212,16 @@ describe("invitations", () => {
 });
 
 describe("administration des comptes", () => {
-  /** L'identifiant du compte de Camille, créé par les tests d'invitation. */
+  /** Le compte de Camille, créé par les tests d'inscription. */
   async function camille(): Promise<{
     id: string;
     resetExpiresAt: string | null;
     disabledAt: string | null;
   }> {
     const { users } = await body(app.request("/admin/users", { headers: { cookie: admin } }));
-    return users.find((user: { email: string }) => user.email === "camille@example.test");
+    return users.find((user: { username: string }) => user.username === "camille");
   }
-  const login = (password: string) =>
-    send("POST", "/auth/login", { email: "camille@example.test", password });
+  const login = (password: string) => send("POST", "/auth/login", { login: "camille", password });
 
   it("est réservée aux admins", async () => {
     const { id } = await camille();
@@ -283,7 +265,7 @@ describe("administration des comptes", () => {
     expect((await app.request(`/auth/resets/${token}`)).status).toBe(404);
   });
 
-  it("désactiver un compte ferme ses sessions et bloque la connexion", async () => {
+  it("bannir un compte ferme ses sessions et bloque la connexion", async () => {
     const { id } = await camille();
     const session = cookieOf(await login("secret-retrouve-42"));
     const { token } = await body(send("POST", `/admin/users/${id}/reset`, undefined, admin));
@@ -299,7 +281,7 @@ describe("administration des comptes", () => {
     expect((await app.request(`/auth/resets/${token}`)).status).toBe(404);
     expect((await send("POST", `/admin/users/${id}/reset`, undefined, admin)).status).toBe(409);
 
-    // Réactivé, le compte retrouve l'accès, personnages compris.
+    // Le bannissement levé, le compte retrouve l'accès, personnages compris.
     expect((await send("PATCH", `/admin/users/${id}`, { disabled: false }, admin)).status).toBe(
       200,
     );
@@ -311,7 +293,7 @@ describe("administration des comptes", () => {
     expect(characters).toHaveLength(1);
   });
 
-  it("un admin ne peut pas se désactiver lui-même", async () => {
+  it("un admin ne peut pas se bannir lui-même", async () => {
     const { user } = await body(app.request("/auth/status", { headers: { cookie: admin } }));
     const response = await send("PATCH", `/admin/users/${user.id}`, { disabled: true }, admin);
     expect(response.status).toBe(400);

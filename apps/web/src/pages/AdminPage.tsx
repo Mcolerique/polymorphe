@@ -1,3 +1,8 @@
+/**
+ * Page d'administration : la liste des comptes, avec de quoi réinitialiser un
+ * mot de passe ou bannir un compte. L'inscription est ouverte : il n'y a plus
+ * d'invitation à gérer.
+ */
 import { useState } from "react";
 import { useLoaderData, useRevalidator } from "react-router";
 import { api, ApiError, type UserSummary } from "../api.ts";
@@ -5,24 +10,12 @@ import { useSessionUser } from "../session.tsx";
 import { Button, Card, SectionTitle } from "../ui.tsx";
 import { LOCALE, t } from "../translate.ts";
 
-/** Charge les invitations et les comptes. */
+/** Charge les comptes. */
 export async function adminDataLoader() {
-  const [invites, users] = await Promise.all([api.invites(), api.users()]);
-  return { invites, users };
+  return { users: await api.users() };
 }
 
 const date = (value: string) => new Date(value).toLocaleDateString(LOCALE);
-
-/** État lisible d'une invitation. */
-function inviteState(invite: { usedAt: string | null; usedBy: string | null; expiresAt: string }) {
-  if (invite.usedAt)
-    return t("Utilisée par {0} le {1}", [
-      invite.usedBy ?? t("un compte supprimé"),
-      date(invite.usedAt),
-    ]);
-  if (new Date(invite.expiresAt) < new Date()) return t("Expirée");
-  return t("Valable jusqu'au {0}", [date(invite.expiresAt)]);
-}
 
 /** Lien à transmettre, avec un bouton pour le copier. */
 function LinkBox({ link }: { link: string }) {
@@ -45,7 +38,7 @@ function LinkBox({ link }: { link: string }) {
 
 /**
  * Un compte : son état, et pour les autres comptes que le sien, de quoi
- * réinitialiser le mot de passe ou désactiver l'accès.
+ * réinitialiser le mot de passe ou bannir le compte.
  */
 function UserRow({ user, self }: { user: UserSummary; self: boolean }) {
   const revalidator = useRevalidator();
@@ -75,20 +68,20 @@ function UserRow({ user, self }: { user: UserSummary; self: boolean }) {
       setLink("");
     });
   const toggle = () => {
-    const disabling = !user.disabledAt;
+    const banning = !user.disabledAt;
     if (
-      disabling &&
+      banning &&
       !window.confirm(
         t(
-          "Désactiver le compte de {0} ? Ses sessions seront fermées et il ne pourra plus se connecter. Ses personnages sont conservés.",
-          [user.name],
+          "Bannir le compte {0} ? Ses sessions seront fermées et il ne pourra plus se connecter. Ses personnages sont conservés.",
+          [user.username],
         ),
       )
     ) {
       return;
     }
     void run(async () => {
-      await api.setDisabled(user.id, disabling);
+      await api.setBanned(user.id, banning);
       setLink("");
     });
   };
@@ -97,10 +90,10 @@ function UserRow({ user, self }: { user: UserSummary; self: boolean }) {
     <li className="border-b border-line py-2">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="min-w-40 flex-1">
-          {user.name} <span className="text-xs text-muted">{user.email}</span>
+          {user.name} {user.email && <span className="text-xs text-muted">{user.email}</span>}
           {user.disabledAt && (
             <span className="ml-2 rounded-field bg-danger-soft px-1.5 py-0.5 text-xs text-danger">
-              {t("Désactivé")}
+              {t("Banni")}
             </span>
           )}
         </span>
@@ -119,7 +112,7 @@ function UserRow({ user, self }: { user: UserSummary; self: boolean }) {
             </Button>
           )}
           <Button variant="ghost" onClick={toggle}>
-            {user.disabledAt ? t("Réactiver") : t("Désactiver")}
+            {user.disabledAt ? t("Lever le bannissement") : t("Bannir")}
           </Button>
           {user.resetExpiresAt && (
             <span className="text-xs text-muted">
@@ -150,83 +143,22 @@ function UserRow({ user, self }: { user: UserSummary; self: boolean }) {
   );
 }
 
-/** Page d'administration : invitations et comptes. */
+/** Page d'administration : les comptes. */
 export function AdminPage() {
-  const { invites, users } = useLoaderData<typeof adminDataLoader>();
+  const { users } = useLoaderData<typeof adminDataLoader>();
   const me = useSessionUser();
-  const revalidator = useRevalidator();
-  const [note, setNote] = useState("");
-  // Le lien n'est connu qu'à la création : on l'affiche tant que la page reste ouverte.
-  const [link, setLink] = useState("");
-  const [error, setError] = useState("");
-
-  const create = async () => {
-    setError("");
-    try {
-      const { token } = await api.createInvite(note.trim());
-      setLink(`${window.location.origin}/invite/${token}`);
-      setNote("");
-      await revalidator.revalidate();
-    } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : t("Le serveur ne répond pas."));
-    }
-  };
-
-  const revoke = async (id: string) => {
-    await api.revokeInvite(id);
-    await revalidator.revalidate();
-  };
 
   return (
     <main className="mx-auto max-w-3xl p-4 md:p-6">
       <h1 className="mb-4 text-2xl font-bold">{t("Administration")}</h1>
 
       <Card>
-        <SectionTitle>{t("Inviter quelqu'un")}</SectionTitle>
+        <SectionTitle>{t("Comptes")}</SectionTitle>
         <p className="mb-2 text-sm text-ink-soft">
           {t(
-            "Le lien permet de créer un seul compte et reste valable 7 jours. Il n'est affiché qu'une fois : copiez-le et envoyez-le vous-même.",
+            "Chacun peut créer son compte depuis la page de connexion. Un compte banni ne peut plus se connecter ; ses personnages sont conservés.",
           )}
         </p>
-        <div className="flex flex-wrap gap-2">
-          <input
-            aria-label={t("Note sur l'invitation")}
-            placeholder={t("Note : pour Camille")}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            className="min-w-48 flex-1 rounded-field border border-line-strong px-2 py-1 text-sm"
-          />
-          <Button variant="primary" onClick={create}>
-            {t("Créer un lien d'invitation")}
-          </Button>
-        </div>
-        {error && <p className="mt-2 text-sm text-danger">{error}</p>}
-        {link && <LinkBox link={link} />}
-
-        <SectionTitle>{t("Invitations")}</SectionTitle>
-        {invites.length === 0 ? (
-          <p className="text-sm text-muted">{t("Aucune invitation pour l'instant.")}</p>
-        ) : (
-          <ul className="text-sm">
-            {invites.map((invite) => (
-              <li key={invite.id} className="flex items-center gap-2 border-b border-line py-1">
-                <span className="flex-1">
-                  {invite.note || t("Sans note")}{" "}
-                  <span className="text-xs text-muted">· {inviteState(invite)}</span>
-                </span>
-                {!invite.usedAt && (
-                  <Button variant="ghost" onClick={() => revoke(invite.id)}>
-                    {t("Révoquer")}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card className="mt-4">
-        <SectionTitle>{t("Comptes")}</SectionTitle>
         <ul className="text-sm">
           {users.map((user) => (
             <UserRow key={user.id} user={user} self={user.id === me.id} />
