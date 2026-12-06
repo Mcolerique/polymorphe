@@ -6,7 +6,7 @@ import { expect, type Page } from "@playwright/test";
 
 /** Compte créé par le projet « setup », uniquement dans la base de test. */
 export const ADMIN = {
-  name: "Admin",
+  username: "Admin",
   email: "admin@example.test",
   password: "mot-de-passe-de-test",
 };
