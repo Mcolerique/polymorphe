@@ -4,11 +4,14 @@
  * Ajouter un système, c'est l'inscrire ici avec sa fiche et son workshop : les
  * pages communes le proposent alors partout (création, workshop).
  */
+import { AvatarPrint } from "../avatar/AvatarPrint.tsx";
 import { AvatarSheet, loadAvatarSheet } from "../avatar/AvatarSheet.tsx";
 import { AvatarCreator, loadAvatarCreation } from "../creation/avatar/AvatarCreator.tsx";
 import { CprCreator, loadCprCreation } from "../creation/cpr/CprCreator.tsx";
 import { Dnd5eCreator, loadDnd5eCreation } from "../creation/dnd5e/Dnd5eCreator.tsx";
+import { CprPrint } from "../cpr/CprPrint.tsx";
 import { CprSheet, loadCprSheet } from "../cpr/CprSheet.tsx";
+import { Dnd5ePrint } from "../sheet/Dnd5ePrint.tsx";
 import { Dnd5eSheet, loadDnd5eSheet } from "../sheet/SheetPage.tsx";
 import { avatarWorkshop } from "../workshop/avatar.tsx";
 import { cprWorkshop } from "../workshop/cpr.tsx";
@@ -31,6 +34,7 @@ export const SYSTEMS: readonly WebSystem[] = [
     name: "D&D 5e",
     loadSheet: loadDnd5eSheet,
     Sheet: Dnd5eSheet,
+    Print: Dnd5ePrint,
     workshop: dnd5eWorkshop,
     creation: { load: loadDnd5eCreation, Creator: Dnd5eCreator },
   },
@@ -39,6 +43,7 @@ export const SYSTEMS: readonly WebSystem[] = [
     name: t("Cyberpunk RED"),
     loadSheet: loadCprSheet,
     Sheet: CprSheet,
+    Print: CprPrint,
     workshop: cprWorkshop,
     creation: { load: loadCprCreation, Creator: CprCreator },
   },
@@ -47,6 +52,7 @@ export const SYSTEMS: readonly WebSystem[] = [
     name: t("Avatar Legends"),
     loadSheet: loadAvatarSheet,
     Sheet: AvatarSheet,
+    Print: AvatarPrint,
     workshop: avatarWorkshop,
     creation: { load: loadAvatarCreation, Creator: AvatarCreator },
   },
