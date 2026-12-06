@@ -16,7 +16,8 @@ les décisions prises avant le début du développement.
 ## Contexte d'utilisation
 
 - Environ 50 utilisateurs au maximum (amis), jamais en simultané sur une même fiche.
-- Pas de partage de fiche ni de vue MJ.
+- Partage limité aux campagnes : le MJ lit les fiches de sa table, en lecture
+  seule. Pas d'édition à plusieurs.
 - PC uniquement. Plus tard, éventuellement une app allégée de consultation
   sur mobile.
 - Hébergement personnel, en conteneurs Docker.
@@ -191,6 +192,8 @@ characters         (owner, system_id, schema_version, data JSONB, revision)
 character_history  (dernières versions, pour restaurer)
 content_entries    (system_id, type, slug, owner, visibilité)
 content_revisions  (entry_id, n° de révision, data JSONB)
+campaigns          (owner = MJ, name, system_id, join_code)
+campaign_characters (campaign_id, character_id)
 ```
 
 Le champ `revision` d'un personnage évite qu'un onglet périmé écrase une
@@ -221,8 +224,9 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
 - La base embarquée (PGlite) est fermée proprement à l'arrêt de l'API, et un
   fichier de verrou empêche deux processus d'ouvrir le même dossier : chacun
   travaillerait sur sa copie en mémoire et le dernier fermé écraserait l'autre.
-- Toutes les routes de contenu et de personnages demandent une session ;
-  chacun ne voit que ses propres personnages.
+- Toutes les routes de contenu, de personnages et de campagnes demandent une
+  session ; chacun ne voit que ses propres personnages (le MJ d'une campagne
+  lit en plus ceux de sa table, voir « Campagnes »).
 - Les migrations SQL (`apps/api/drizzle/`) sont générées par drizzle-kit et
   appliquées au démarrage.
 
@@ -472,6 +476,47 @@ celui de l'application (identifiants `uuid`, tables en français dans le code).
 | `GET /admin/users` | Comptes, avec leur état et le lien en cours (admin) |
 | `POST`, `DELETE /admin/users/:id/reset` | Crée ou révoque un lien de réinitialisation (admin) |
 | `PATCH /admin/users/:id` | Bannit un compte ou lève le bannissement : `{ disabled }` (admin) |
+
+## Campagnes
+
+Une campagne est la table d'un MJ, pour un système de jeu.
+
+- Le MJ la crée depuis la page Campagnes. Elle porte un lien
+  `/join/:code` (code aléatoire de 12 caractères, gardé en clair : le MJ peut
+  le recopier, il ne donne accès à aucun compte). Changer le lien rend
+  l'ancien inutilisable ; les personnages déjà inscrits restent.
+- Un joueur qui ouvre le lien (après connexion ou inscription, qui le
+  ramènent au lien) choisit lesquels de ses personnages du même système il
+  inscrit. Un personnage peut jouer à plusieurs tables.
+- Depuis le lien, le joueur peut aussi créer un personnage : l'assistant
+  s'ouvre avec `?join=code`, et le personnage créé est inscrit à la table dès
+  sa création (la page de la campagne s'ouvre ensuite).
+- Le MJ lit les fiches de sa table en lecture seule, sur
+  `/campaigns/:id/characters/:characterId` : c'est la fiche à imprimer du
+  système, sans action possible, rechargée toutes les 30 secondes tant que
+  l'onglet est visible. Aucune route de campagne ne modifie un personnage, et
+  les routes `/characters` restent réservées au propriétaire.
+- Le contenu privé d'un joueur (son homebrew du workshop) est résolu avec les
+  droits du joueur, par la route de la campagne : la fiche s'affiche entière
+  chez le MJ, sans que ce contenu devienne visible ailleurs.
+- Les joueurs voient la table (personnages et joueurs), pas les fiches des
+  autres ni le lien. Un joueur retire ses personnages ; le MJ retire
+  n'importe lequel. Un joueur sans personnage à la table ne la voit plus.
+- Supprimer une campagne, ou retirer un personnage, ne touche pas aux
+  personnages. Supprimer un personnage le retire de ses tables.
+
+| Route | Rôle |
+|---|---|
+| `GET /campaigns` | Campagnes menées et jouées |
+| `POST /campaigns` | Crée une campagne : `{ name, systemId }` |
+| `GET /campaigns/:id` | La campagne et sa table ; le lien pour le MJ seulement |
+| `PATCH /campaigns/:id`, `DELETE /campaigns/:id` | Renomme, supprime (MJ) |
+| `POST /campaigns/:id/code` | Nouveau lien (MJ) |
+| `GET /campaigns/join/:code` | Ce que le lien permet de rejoindre |
+| `POST /campaigns/join/:code` | Inscrit des personnages : `{ characterIds }` |
+| `GET /campaigns/:id/characters/:characterId` | Fiche d'un personnage de la table (MJ) |
+| `POST /campaigns/:id/characters/:characterId/content/resolve` | Contenu de cette fiche, avec les droits du joueur (MJ) |
+| `DELETE /campaigns/:id/characters/:characterId` | Retire un personnage (son joueur ou le MJ) |
 
 ## Personnage D&D 5e
 

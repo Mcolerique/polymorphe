@@ -55,6 +55,8 @@ fiche guide sans bloquer : un choix hors des règles est signalé, jamais refus�
   détection des doublons.
 - **Packs de contenu** : import en masse de fichiers JSON gardés hors du dépôt,
   avec vérification préalable et réimport sans doublons.
+- **Campagnes** : le MJ partage un lien, les joueurs y inscrivent leurs
+  personnages, et le MJ lit leurs fiches en lecture seule.
 - **Comptes** : premier compte administrateur, puis inscription ouverte à tous
   (identifiant et mot de passe, e-mail facultatif) ; l'admin peut bannir un
   compte.
