@@ -22,11 +22,6 @@ export function signed(value: number): string {
   return value < 0 ? `−${Math.abs(value)}` : `+${value}`;
 }
 
-/** Convertit des pieds en mètres, à la manière des livres français (30 pieds = 9 m). */
-export function feetToMeters(feet: number): number {
-  return Math.round(feet * 0.3 * 10) / 10;
-}
-
 export const ABILITY_NAMES: Record<Ability, string> = {
   str: t("Force"),
   dex: t("Dextérité"),

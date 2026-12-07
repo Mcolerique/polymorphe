@@ -1,7 +1,8 @@
 /**
  * Affichage des entrées D&D 5e dans le workshop : un résumé lisible par type.
  */
-import { DAMAGE_TYPES, feetToMeters, humanize, localize, WEAPON_PROPERTIES } from "../i18n.ts";
+import { DAMAGE_TYPES, humanize, localize, WEAPON_PROPERTIES } from "../i18n.ts";
+import { distance, weight } from "../units.ts";
 import type { ItemData, SpellData } from "./editors.tsx";
 import { SIZES, type RaceData, type SubraceData } from "./raceEditors.tsx";
 import { BONUS_TARGETS, CONDITIONS } from "./EffectsEditor.tsx";
@@ -58,9 +59,9 @@ export function ItemDetails({ data }: { data: ItemData }) {
     }
     if (data.range && (data.ranged || data.range.long)) {
       lines.push(
-        t("Portée : {0} m{1}", [
-          feetToMeters(data.range.normal),
-          data.range.long ? ` / ${feetToMeters(data.range.long)} m` : "",
+        t("Portée : {0}{1}", [
+          distance(data.range.normal),
+          data.range.long ? ` / ${distance(data.range.long)}` : "",
         ]),
       );
     }
@@ -80,7 +81,7 @@ export function ItemDetails({ data }: { data: ItemData }) {
     );
   }
   if (data.kind === "shield") lines.push(t("Bouclier : +{0} à la CA", [data.ac]));
-  lines.push(t("Poids : {0} kg", [Math.round(data.weight * 0.5 * 10) / 10]));
+  lines.push(t("Poids : {0}", [weight(data.weight)]));
   if (data.cost)
     lines.push(
       t("Prix : {0} {1}", [data.cost.quantity, COIN_NAMES[data.cost.unit] ?? data.cost.unit]),
@@ -171,7 +172,7 @@ export function RaceDetails({ data }: { data: RaceData }) {
   return (
     <>
       <p className="text-sm text-ink-soft">
-        {t("Vitesse")} {Math.round(data.speed * 0.3 * 10) / 10} m
+        {t("Vitesse : {0}", [distance(data.speed)])}
         {data.size &&
           t(" · taille {0}", [
             (SIZES.find((size) => size.value === data.size)?.label ?? data.size).toLowerCase(),

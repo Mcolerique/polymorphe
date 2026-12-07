@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Dnd5eContentEntry } from "@polymorphe/dnd5e";
-import { feetToMeters, optionLabel, signed } from "../i18n.ts";
+import { optionLabel, signed } from "../i18n.ts";
 import { entryName, sourceLabel } from "./labels.ts";
 
 /** Contenu minimal : une classe avec une aptitude, et un objet. */
@@ -60,10 +60,6 @@ describe("sourceLabel", () => {
 describe("mise en forme", () => {
   it("écrit les bonus avec leur signe", () => {
     expect([2, 0, -1].map(signed)).toEqual(["+2", "+0", "−1"]);
-  });
-
-  it("convertit les pieds en mètres comme les livres français", () => {
-    expect([30, 25, 5].map(feetToMeters)).toEqual([9, 7.5, 1.5]);
   });
 
   it("nomme les options de choix", () => {
