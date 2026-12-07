@@ -13,6 +13,7 @@ import { CprPrint } from "../cpr/CprPrint.tsx";
 import { CprSheet, loadCprSheet } from "../cpr/CprSheet.tsx";
 import { Dnd5ePrint } from "../sheet/Dnd5ePrint.tsx";
 import { Dnd5eSheet, loadDnd5eSheet } from "../sheet/SheetPage.tsx";
+import { avatarNpcs, cprNpcs, dnd5eNpcs } from "../campaigns/npcModules.tsx";
 import { avatarWorkshop } from "../workshop/avatar.tsx";
 import { cprWorkshop } from "../workshop/cpr.tsx";
 import { dnd5eWorkshop } from "../workshop/dnd5e.tsx";
@@ -21,6 +22,7 @@ import { t } from "../translate.ts";
 
 export type {
   CreationModule,
+  NpcModule,
   WebSystem,
   WorkshopModule,
   WorkshopSystem,
@@ -36,6 +38,7 @@ export const SYSTEMS: readonly WebSystem[] = [
     Sheet: Dnd5eSheet,
     Print: Dnd5ePrint,
     workshop: dnd5eWorkshop,
+    npcs: dnd5eNpcs,
     creation: { load: loadDnd5eCreation, Creator: Dnd5eCreator },
   },
   {
@@ -45,6 +48,7 @@ export const SYSTEMS: readonly WebSystem[] = [
     Sheet: CprSheet,
     Print: CprPrint,
     workshop: cprWorkshop,
+    npcs: cprNpcs,
     creation: { load: loadCprCreation, Creator: CprCreator },
   },
   {
@@ -54,6 +58,7 @@ export const SYSTEMS: readonly WebSystem[] = [
     Sheet: AvatarSheet,
     Print: AvatarPrint,
     workshop: avatarWorkshop,
+    npcs: avatarNpcs,
     creation: { load: loadAvatarCreation, Creator: AvatarCreator },
   },
 ];

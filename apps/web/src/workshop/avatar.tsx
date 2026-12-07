@@ -382,7 +382,7 @@ const isStandardCondition = (condition: string): condition is Condition =>
   (CONDITION_IDS as readonly string[]).includes(condition);
 
 /** Nom affiché d'un état : traduit pour les cinq du jeu, tel quel sinon. */
-const conditionName = (condition: string) =>
+export const conditionName = (condition: string) =>
   isStandardCondition(condition) ? CONDITION_NAMES[condition] : condition;
 
 function NpcEditor({

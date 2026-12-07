@@ -1,6 +1,7 @@
 /**
- * Modèles de PNJ : la MJ (l'admin des tests) crée des PNJ dans le workshop,
- * avec ce qu'elle saisit pour eux et ce qu'elle reprend du workshop.
+ * PNJ : la MJ (l'admin des tests) crée des modèles dans le workshop, avec ce
+ * qu'elle saisit pour eux et ce qu'elle reprend du workshop ; puis elle fait
+ * entrer des PNJ dans ses campagnes et suit leur état en partie.
  */
 import { expect, test } from "@playwright/test";
 
@@ -88,4 +89,69 @@ test("une MJ crée un PNJ Avatar avec un état inventé et une technique du work
   await expect(page.getByText("États : En colère, Humilié")).toBeVisible();
   await expect(page.getByText(technique)).toBeVisible();
   await expect(page.getByText("Repousse un ennemi.")).toBeVisible();
+});
+
+test("une MJ fait entrer deux gobelins dans sa campagne et suit leur état", async ({ page }) => {
+  const campaign = `Donjon ${Date.now()}`;
+  const { campaign: created } = await (
+    await page.request.post("/api/campaigns", { data: { name: campaign, systemId: "dnd5e" } })
+  ).json();
+  await page.goto(`/campaigns/${created.id}`);
+
+  // Sans focus dans la recherche, aucune suggestion.
+  await expect(page.getByText("Cherchez un modèle par son nom")).toBeHidden();
+
+  // Deux exemplaires du gobelin du SRD, numérotés.
+  await page.getByLabel("Exemplaires").fill("2");
+  await page.getByLabel("Chercher un modèle du workshop").fill("gobelin");
+  await page.getByRole("button", { name: "Ajouter Gobelin", exact: true }).click();
+  await expect(page.getByText("Ajouté : Gobelin 1, Gobelin 2")).toBeVisible();
+  // Les suggestions flottent sous la recherche tant qu'elle a le focus ; Échap les ferme.
+  await page.getByLabel("Chercher un modèle du workshop").press("Escape");
+  await expect(page.getByRole("button", { name: "Ajouter Gobelin", exact: true })).toBeHidden();
+
+  // Le premier prend des dégâts et un état.
+  await page.getByRole("button", { name: /^Gobelin 1/ }).click();
+  await expect(page.getByText("Bloc de statistiques")).toBeVisible();
+  await page.getByLabel("Montant des dégâts ou des soins").fill("3");
+  await page.getByRole("button", { name: "Dégâts" }).click();
+  await page.getByRole("button", { name: "empoisonné" }).click();
+  await expect(page.getByText("PV 4/7 · empoisonné")).toBeVisible();
+  await page.getByLabel("Notes sur Gobelin 1").fill("Garde la porte nord.");
+  await page.getByLabel("Notes sur Gobelin 1").blur();
+
+  // Le second est vaincu.
+  await page.getByRole("button", { name: /^Gobelin 1/ }).click();
+  await page.getByRole("button", { name: /^Gobelin 2/ }).click();
+  await page.getByRole("button", { name: "Marquer vaincu" }).click();
+  await expect(page.getByRole("button", { name: /^Gobelin 2 \(vaincu\)/ })).toBeVisible();
+
+  // Tout est enregistré.
+  await page.reload();
+  await expect(page.getByText("PV 4/7 · empoisonné")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Gobelin 2 \(vaincu\)/ })).toBeVisible();
+  await page.getByRole("button", { name: /^Gobelin 1/ }).click();
+  await expect(page.getByLabel("Notes sur Gobelin 1")).toHaveValue("Garde la porte nord.");
+});
+
+test("une MJ crée un PNJ Cyberpunk RED pour sa campagne, sans modèle", async ({ page }) => {
+  const { campaign } = await (
+    await page.request.post("/api/campaigns", {
+      data: { name: `Night City ${Date.now()}`, systemId: "cpr" },
+    })
+  ).json();
+  await page.goto(`/campaigns/${campaign.id}`);
+  await page.getByRole("link", { name: "Créer un PNJ pour cette campagne" }).click();
+  await expect(page.getByRole("heading", { name: "Nouveau PNJ de campagne" })).toBeVisible();
+  await page.getByLabel("Nom", { exact: true }).fill("Garde d'Arasaka");
+  await page.getByLabel("PA du corps").fill("11");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+
+  // De retour sur la campagne : ses PS et son armure, que les tirs usent.
+  await expect(page.getByText("PS 35/35 · PA 0/11")).toBeVisible();
+  await page.getByRole("button", { name: /^Garde d'Arasaka/ }).click();
+  await page.getByRole("button", { name: "Usure −1" }).nth(1).click();
+  await page.getByLabel("Montant des dégâts ou des soins").fill("20");
+  await page.getByRole("button", { name: "Dégâts" }).click();
+  await expect(page.getByText("PS 15/35 · PA 0/10 · Grièvement blessé")).toBeVisible();
 });
