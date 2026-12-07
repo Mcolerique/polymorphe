@@ -733,7 +733,7 @@ export function MonsterEditor({
       <label className="flex flex-col gap-1">
         <span className="text-ink-soft">{t("Description et histoire")}</span>
         <textarea
-          aria-label={t("Description du monstre")}
+          aria-label={t("Description du PNJ/monstre")}
           rows={3}
           className={`${field} w-full`}
           value={localize(data.description)}

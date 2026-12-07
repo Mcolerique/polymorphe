@@ -45,6 +45,7 @@ export function NumberField({
   onChange,
   step = 1,
   min = 0,
+  max,
   label,
   className = "w-24",
 }: {
@@ -52,6 +53,7 @@ export function NumberField({
   onChange(value: number | undefined): void;
   step?: number;
   min?: number;
+  max?: number;
   label: string;
   className?: string;
 }) {
@@ -61,6 +63,7 @@ export function NumberField({
       aria-label={label}
       step={step}
       min={min}
+      max={max}
       className={`${field} ${className} text-right`}
       value={value ?? ""}
       onChange={(event) => {

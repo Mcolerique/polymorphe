@@ -151,7 +151,27 @@ draconique) sont enregistrées comme simples choix.
   capacités, actions, réactions, actions légendaires). Le moteur ne les calcule
   pas ; les modificateurs et le bonus de maîtrise se déduisent à l'affichage.
   Les 334 monstres du SRD sont importés (en anglais) pour être consultés ou
-  dupliqués. Ils ne sont pas envoyés aux fiches (`exclude=monster`).
+  dupliqués. Ils servent de modèles de PNJ au MJ, PNJ de l'annexe compris
+  (garde, bandit, mage…) : l'interface nomme ce type « PNJ/monstre ».
+- Modèles de PNJ de Cyberpunk RED et d'Avatar Legends (type `npc`), saisis
+  tels quels, sans règle de création :
+  - Cyberpunk RED : rôle, CARAC, PS (et seuil de blessure grave à
+    l'affichage), PA de la tête et du corps, base des compétences utiles
+    (CARAC + niveau, comme dans le livre), armes résumées (nom, dégâts, CdT,
+    particularités), cyberimplants et équipement en texte libre, notes ;
+  - Avatar Legends : rang (mineur, majeur, maître, qui propose une fatigue de
+    3, 5 ou 10), principe, motivation, cases de fatigue, équilibre de départ,
+    états (les cinq du jeu, par leur identifiant, ou inventés par le MJ, en
+    texte), techniques (nom, approche, effet).
+  Armes, techniques, cyberimplants et équipement se créent pour le PNJ ou se
+  reprennent du workshop (recherche `sheet/EntryPicker.tsx`, la même que sur
+  les fiches) ; une armure reprise donne son PA à son emplacement. Ce qui est
+  repris est copié : le modèle de PNJ ne dépend d'aucune autre entrée.
+  Aucun PNJ des livres n'est livré : ils passent par les packs.
+- Monstres et PNJ ont une image facultative (`image`, même format que les
+  portraits). Le module du workshop liste ces types (`imageTypes`) : les pages
+  communes en gèrent le choix et l'affichage. Monstres et PNJ ne sont pas
+  envoyés aux fiches (`exclude=monster,npc`).
 - Les capacités (traits raciaux) se décrivent avec leurs effets et leurs choix.
   Les choix suivent des modèles : bonus de caractéristique, compétences,
   langues, outils, options avec leurs propres effets, ou choix sans effet. Un

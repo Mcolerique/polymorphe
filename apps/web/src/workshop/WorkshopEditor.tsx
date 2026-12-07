@@ -13,6 +13,7 @@ import { Link, redirect, useLoaderData, useNavigate, type LoaderFunctionArgs } f
 import { api, ApiError, type WorkshopSummary } from "../api.ts";
 import { invalidateContent } from "../content.ts";
 import { localize } from "../i18n.ts";
+import { Portrait } from "../sheet/Portrait.tsx";
 import { findWorkshopSystem, systemFromParams } from "../systems/index.ts";
 import { Button, Card } from "../ui.tsx";
 import { frenchText } from "./editors.tsx";
@@ -177,6 +178,15 @@ export function WorkshopEditor() {
   };
 
   const fieldClass = "rounded-field border border-line-strong px-2 py-1 text-sm";
+  // Image facultative (monstres, PNJ), rangée dans les données de l'entrée.
+  const withImage = workshop.imageTypes?.includes(loaded.type) ?? false;
+  const image = (data as { image?: string }).image;
+  const setImage = (value: string) => {
+    const next = { ...(data as { image?: string }) };
+    if (value) next.image = value;
+    else delete next.image;
+    setData(next);
+  };
 
   return (
     <main className="mx-auto max-w-4xl p-6">
@@ -213,6 +223,12 @@ export function WorkshopEditor() {
               onChange={(event) => setTags(event.target.value)}
             />
           </label>
+          {withImage && (
+            <div className="flex flex-col gap-1 text-sm">
+              <span className="font-medium">{t("Image (facultative)")}</span>
+              <Portrait value={image} name={name} onChange={setImage} size="lg" />
+            </div>
+          )}
           <hr className="border-line" />
           <workshop.Editor
             type={loaded.type}

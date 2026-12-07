@@ -28,6 +28,11 @@ export type WorkshopModule = {
   typeNames: Readonly<Record<string, string>>;
   /** Origine affichée pour le contenu livré avec l'application : « Contenu officiel (SRD) ». */
   officialLabel: string;
+  /**
+   * Types dont les entrées ont une image facultative (monstres, PNJ). Les
+   * pages communes du workshop la gèrent, dans le champ `image` des données.
+   */
+  imageTypes?: readonly string[];
   /** Données d'une entrée neuve. */
   blank(type: string): unknown;
   /** Listes dont les éditeurs ont besoin (classes, races…), chargées avant la page. */

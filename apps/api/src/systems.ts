@@ -56,7 +56,7 @@ const SYSTEMS: StoredSystem[] = [
     // Aucun contenu libre de droits : tout vient du workshop.
     loadContent: () => [],
     contentSchema: cprContentSchema,
-    workshopTypes: ["weapon", "armor", "cyberware", "gear"],
+    workshopTypes: ["weapon", "armor", "cyberware", "gear", "npc"],
   },
   {
     id: avatar.id,
@@ -67,7 +67,7 @@ const SYSTEMS: StoredSystem[] = [
     // Aucun contenu libre de droits : livrets et techniques viennent du workshop.
     loadContent: () => [],
     contentSchema: avatarContentSchema,
-    workshopTypes: ["playbook", "technique"],
+    workshopTypes: ["playbook", "technique", "npc"],
   },
 ];
 

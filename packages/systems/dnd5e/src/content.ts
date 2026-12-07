@@ -5,7 +5,7 @@
  * (`Feature`) : une liste d'effets fixes et une liste de choix à faire.
  */
 import { z } from "zod";
-import { contentEntryBaseSchema, localizedTextSchema } from "@polymorphe/core";
+import { contentEntryBaseSchema, localizedTextSchema, portraitSchema } from "@polymorphe/core";
 import { effectSchema } from "./effects.ts";
 import { ABILITIES, CASTER_PROGRESSIONS } from "./rules.ts";
 
@@ -416,6 +416,8 @@ const monsterSchema = contentEntryBaseSchema.extend({
       .regex(/^(0|1\/8|1\/4|1\/2|[1-9]|[12][0-9]|30)$/, "Facteur de puissance invalide"),
     xp: z.number().int().nonnegative(),
     description: localizedTextSchema.optional(),
+    /** Image du monstre, facultative : une image intégrée, comme les portraits. */
+    image: portraitSchema.optional(),
     traits: z.array(monsterActionSchema).default([]),
     actions: z.array(monsterActionSchema).default([]),
     bonusActions: z.array(monsterActionSchema).default([]),
