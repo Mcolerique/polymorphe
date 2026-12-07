@@ -82,6 +82,11 @@ export const SERVER_MESSAGES = [
   "Réservé au MJ de la campagne.",
   "Ce lien de campagne n'est plus valable.",
   "Ce personnage n'est pas du système de la campagne.",
+  "PNJ introuvable.",
+  "PNJ invalide.",
+  "Modèle introuvable.",
+  "Choisissez un modèle ou saisissez un bloc.",
+  "Cette campagne n'est pas du même jeu que le PNJ.",
 ] as const;
 
 /** Envoie une requête et renvoie le corps JSON, ou lève une `ApiError`. */
@@ -165,6 +170,29 @@ export type CampaignCharacter = {
   /** Vrai pour ses propres personnages. */
   mine: boolean;
 };
+
+/**
+ * Un PNJ de campagne, que seul le MJ voit. `data` est son bloc de statistiques
+ * (la forme du type de PNJ du système), `state` son état en partie.
+ */
+export type CampaignNpc = {
+  id: string;
+  name: string;
+  /** Modèle du workshop et révision copiée ; nuls pour un PNJ saisi pour la campagne. */
+  sourceId: string | null;
+  sourceRevision: number | null;
+  data: unknown;
+  state: unknown;
+  notes: string;
+  defeated: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Ce que le MJ peut changer d'un PNJ. */
+export type NpcChanges = Partial<
+  Pick<CampaignNpc, "name" | "data" | "state" | "notes" | "defeated">
+>;
 
 /** Ce qu'un lien de campagne permet de rejoindre. */
 export type CampaignInvite = {
@@ -303,6 +331,40 @@ export const api = {
         )
       ).character;
     },
+    /** PNJ de la campagne, pour son MJ. */
+    async npcs(id: string): Promise<CampaignNpc[]> {
+      return (await request<{ npcs: CampaignNpc[] }>("GET", `/campaigns/${id}/npcs`)).npcs;
+    },
+    /**
+     * Ajoute `count` exemplaires d'un modèle du workshop (`from`), ou d'un bloc
+     * saisi pour la campagne (`data`, avec un nom).
+     */
+    async addNpcs(
+      id: string,
+      npc:
+        | { from: { id: string; revision?: number }; name?: string; count: number }
+        | { data: unknown; name: string; count: number },
+    ): Promise<{ id: string; name: string }[]> {
+      return (
+        await request<{ npcs: { id: string; name: string }[] }>(
+          "POST",
+          `/campaigns/${id}/npcs`,
+          npc,
+        )
+      ).npcs;
+    },
+    async updateNpc(id: string, npcId: string, changes: NpcChanges): Promise<CampaignNpc> {
+      return (
+        await request<{ npc: CampaignNpc }>("PATCH", `/campaigns/${id}/npcs/${npcId}`, changes)
+      ).npc;
+    },
+    /** Copie un PNJ dans une autre campagne du MJ, du même jeu. */
+    async copyNpc(id: string, npcId: string, campaignId: string): Promise<void> {
+      await request("POST", `/campaigns/${id}/npcs/${npcId}/copy`, { campaignId });
+    },
+    async removeNpc(id: string, npcId: string): Promise<void> {
+      await request("DELETE", `/campaigns/${id}/npcs/${npcId}`);
+    },
     /** Contenu d'une fiche de la table, résolu avec les droits de son joueur. */
     async resolveContent<Entry extends ContentEntry>(
       id: string,
@@ -403,10 +465,10 @@ export const api = {
   // ── Contenu et personnages ──
   /** Contenu de jeu visible pour un système, à sa révision courante. */
   async content<Entry extends ContentEntry>(systemId: string): Promise<Entry[]> {
-    // Les monstres ne servent pas aux fiches : ils restent dans le workshop.
+    // Les monstres et les PNJ ne servent pas aux fiches : ils restent au MJ.
     const { entries } = await request<{ entries: Entry[] }>(
       "GET",
-      `/systems/${systemId}/content?exclude=monster`,
+      `/systems/${systemId}/content?exclude=monster,npc`,
     );
     return entries;
   },

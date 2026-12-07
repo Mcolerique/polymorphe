@@ -4,7 +4,7 @@ Ce qui reste à faire, rangé par version de production. Chaque passage en
 `prod` reçoit un tag (`vX.Y.Z`) ; une version est prête quand tout ce qu'elle
 annonce est fusionné dans `main` et que la pipeline est verte.
 
-Production actuelle : **v0.4.0**.
+Production actuelle : **v0.6.0**.
 
 ## v0.3.0 : livrer ce qui attend sur `main` (livrée)
 
@@ -58,6 +58,35 @@ Reste à faire :
 
 - [x] Campagnes : le MJ voit les fiches de sa table, en lecture seule ; les joueurs rejoignent la table par un lien
 - [x] En anglais, distances en pieds et poids en livres (D&D 5e)
+
+## v0.7.0 : les PNJ du MJ
+
+Un PNJ (ou un monstre) est une fiche allégée dont seul le MJ se sert : le bloc
+de statistiques de son jeu, plus son état en partie. Le suivi des combats
+(initiative, tours) reste au MJ : l'application n'en fait pas.
+
+- [x] Workshop : des modèles de PNJ réutilisables dans chaque système, avec
+      une image facultative (monstres compris)
+  - D&D 5e : les monstres existants servent de modèles (bloc de statistiques
+    du SRD, PNJ de l'annexe compris : garde, bandit, mage…)
+  - Cyberpunk RED : nouveau type « PNJ » : CARAC, compétences utiles, PV,
+    armure, armes, cybermatériel, notes
+  - Avatar Legends : nouveau type « PNJ » : rang (mineur, majeur, maître),
+    principe, fatigue, états, équilibre, techniques
+  - Aucun PNJ des livres Cyberpunk RED et Avatar dans le dépôt : seulement le
+    format et l'éditeur ; les PNJ des livres passent par les packs
+- [x] Campagnes : le MJ ajoute des PNJ à sa campagne, depuis un modèle du
+      workshop ou créés de zéro, avec une image facultative
+  - Un PNJ appartient à une seule campagne et y garde son état de partie (PV,
+    fatigue, états, munitions…) et ses notes ; le modèle est cité à sa
+    révision, comme dans les fiches
+  - Pour retrouver un PNJ dans une autre campagne, le MJ en fait une copie,
+    qui a ensuite son propre état
+  - Plusieurs exemplaires d'un même modèle, numérotés (Gobelin 1, Gobelin 2…)
+  - Les PNJ ne sont visibles que du MJ, jamais des joueurs
+- [x] Page de la campagne : les PNJ à côté des personnages des joueurs, avec
+      leur image, leur bloc de statistiques et leur état modifiable, lisibles
+      sur téléphone ; marquer un PNJ vaincu, le retirer de la campagne
 
 ## v1.0.0 : stabilité
 

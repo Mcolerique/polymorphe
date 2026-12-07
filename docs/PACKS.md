@@ -27,8 +27,8 @@ Une liste d'entrées, ou un objet qui précise le système :
 ```
 
 - `type` : un type que le workshop du système sait créer (Cyberpunk RED :
-  `weapon`, `armor`, `cyberware`, `gear` ; Avatar Legends : `playbook`,
-  `technique` ; D&D 5e : `item`, `spell`, `race`, `subrace`, `class`, `subclass`,
+  `weapon`, `armor`, `cyberware`, `gear`, `npc` ; Avatar Legends : `playbook`,
+  `technique`, `npc` ; D&D 5e : `item`, `spell`, `race`, `subrace`, `class`, `subclass`,
   `background`, `feat`, `monster`).
 - `name` : un texte, ou `{ "en": "…", "fr": "…" }`.
 - `tags` : facultatif.
@@ -208,6 +208,10 @@ Le bloc de statistiques, affiché tel quel : `size` (`tiny` à `gargantuan`),
 élément de ces listes a un `name`, une `description` et, pour une attaque,
 `attack` : `{ "bonus": 4, "damage": [{ "dice": "1d6 + 2", "type": "piercing" }] }`.
 
+Monstres et PNJ (`npc`) acceptent une `image` facultative : une image JPEG,
+PNG ou WebP intégrée (`data:image/jpeg;base64,…`), d'environ 375 Ko au plus.
+Une adresse web n'est pas acceptée.
+
 ### Effets (D&D 5e)
 
 | Effet                                                              | Rôle                                                                                                                                                                     |
@@ -293,6 +297,7 @@ Un pack D&D inventé, avec un objet, un sort et une race :
 | `armor`     | `location` (`head`, `body`, `shield`), `sp`, `penalty`, `price`, `description`                                                                                                                                      |
 | `cyberware` | `category`, `install` (`mall`, `clinic`, `hospital`), `humanityLoss` (`{ "fixed": 7, "dice": "2d6" }`), `foundation`, `slots`, `requiresFoundation`, `slotCost`, `paired`, `effects`, `price`, `description`         |
 | `gear`      | `price`, `description`                                                                                                                                                                                             |
+| `npc`       | `role`, `stats` (les dix CARAC), `hitPoints`, `skills` (base CARAC + niveau : `{ "handgun": 12 }`), `armor` (`{ "head": 4, "body": 7 }`), `weapons` (`name`, `damage`, `rof`, `notes`), `cyberware` et `gear` (listes de textes), `description`, `image` |
 
 Effets d'un cyberimplant : `{ "type": "bonus", "target": "skill:perception", "value": "2" }`
 pour un bonus, `{ "type": "base", "target": "skill:pick_lock", "value": "3" }`
@@ -306,6 +311,7 @@ pour une puce de compétence. Cibles : `stat:<carac>`, `skill:<compétence>`,
 | ----------- | ----------------- |
 | `playbook`  | `stats` (`creativity`, `focus`, `harmony`, `passion`), `principles` (deux textes, le premier côté positif de l'équilibre), `feature` (`name`, `description`), `moves` (`id`, `name`, `description`, `effects`), `demeanors`, `historyQuestions`, `connections`, `momentOfBalance`, `growthQuestion`, `description` |
 | `technique` | `approach` (`defend_maneuver`, `advance_attack`, `evade_observe`), `training` (`water`, `earth`, `fire`, `air`, `weapons`, `technology`, `universal`, `group`), `rare`, `description` |
+| `npc`       | `rank` (`minor`, `major`, `master`), `principle`, `drive`, `fatigue` (nombre de cases), `balance` (de −3 à +3), `conditions` (identifiants des cinq états du jeu, `troubled`, `guilty`, `angry`, `insecure`, `afraid`, ou textes libres), `techniques` (`name`, `approach`, `description`), `description`, `image` |
 
 Une manœuvre qui augmente une caractéristique porte l'effet
 `{ "type": "bonus", "target": "stat:passion", "value": "1" }`.

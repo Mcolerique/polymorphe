@@ -36,6 +36,7 @@ export function WorkshopEntryPage() {
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const editable = isEditable(system.id, entry.type);
+  const image = (entry.data as { image?: string }).image;
   const canArchive = entry.visibility !== "system" && (entry.mine || user.role === "admin");
 
   /** Applique une action puis recharge la page et le contenu des fiches. */
@@ -54,7 +55,14 @@ export function WorkshopEntryPage() {
       </p>
       <Card>
         <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-          <div>
+          {image && (
+            <img
+              src={image}
+              alt={t("Image de {0}", [localize(entry.name)])}
+              className="h-32 w-32 shrink-0 rounded-card border border-line object-cover"
+            />
+          )}
+          <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-bold">{localize(entry.name)}</h1>
             <p className="text-sm text-muted">
               {workshop.typeNames[entry.type] ?? entry.type} ·{" "}

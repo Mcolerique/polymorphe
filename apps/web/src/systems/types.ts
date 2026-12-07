@@ -28,6 +28,11 @@ export type WorkshopModule = {
   typeNames: Readonly<Record<string, string>>;
   /** Origine affichée pour le contenu livré avec l'application : « Contenu officiel (SRD) ». */
   officialLabel: string;
+  /**
+   * Types dont les entrées ont une image facultative (monstres, PNJ). Les
+   * pages communes du workshop la gèrent, dans le champ `image` des données.
+   */
+  imageTypes?: readonly string[];
   /** Données d'une entrée neuve. */
   blank(type: string): unknown;
   /** Listes dont les éditeurs ont besoin (classes, races…), chargées avant la page. */
@@ -45,6 +50,21 @@ export type WorkshopModule = {
   problems(type: string, data: unknown): string[];
   /** Résumé lisible d'une entrée, sur sa page. */
   Details: ComponentType<{ entry: WorkshopEntry }>;
+};
+
+/**
+ * Les PNJ de campagne d'un système : le bloc de statistiques (la forme du type
+ * de PNJ du workshop), et l'état en partie que le MJ modifie.
+ */
+export type NpcModule = {
+  /** Type d'entrée du workshop qui sert de bloc : `monster` (D&D) ou `npc`. */
+  type: string;
+  /** Le bloc de statistiques. */
+  Block: ComponentType<{ data: unknown }>;
+  /** L'état en partie, modifiable. */
+  State: ComponentType<{ data: unknown; state: unknown; onChange(state: unknown): void }>;
+  /** L'état en une ligne, sous le nom du PNJ : « PV 4/7 · empoisonné ». */
+  summary(data: unknown, state: unknown): string;
 };
 
 /** Un système de jeu, vu du front. */
@@ -67,6 +87,8 @@ export type WebSystem = {
   Print: ComponentType<{ loaded: unknown }>;
   /** Le workshop du système ; absent tant que ses éditeurs n'existent pas. */
   workshop?: WorkshopModule;
+  /** Les PNJ de campagne ; ils demandent le workshop, qui fournit leurs modèles. */
+  npcs?: NpcModule;
   /** L'assistant de création du système. */
   creation: CreationModule;
 };

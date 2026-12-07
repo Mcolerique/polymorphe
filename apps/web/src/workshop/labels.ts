@@ -14,7 +14,7 @@ export const TYPE_NAMES: Record<string, string> = {
   subclass: t("Sous-classe"),
   background: t("Historique"),
   feat: t("Don"),
-  monster: t("Monstre"),
+  monster: t("PNJ/monstre"),
 };
 
 /**

@@ -31,6 +31,7 @@ import {
   JoinPage,
 } from "./campaigns/CampaignPages.tsx";
 import { campaignSheetLoader, CampaignSheetPage } from "./campaigns/CampaignSheetPage.tsx";
+import { npcEditLoader, NpcEditPage } from "./campaigns/NpcEditPage.tsx";
 import { creationLoader, CreationPage } from "./pages/CreationPage.tsx";
 import { editEntryLoader, newEntryLoader, WorkshopEditor } from "./workshop/WorkshopEditor.tsx";
 import { entryLoader, WorkshopEntryPage } from "./workshop/WorkshopEntryPage.tsx";
@@ -135,6 +136,19 @@ export const router = createBrowserRouter([
         path: "/campaigns/:id/characters/:characterId",
         element: <CampaignSheetPage />,
         loader: campaignSheetLoader,
+        errorElement: <ErrorPage />,
+      },
+      // PNJ de la campagne : saisis pour elle, ou leur bloc modifié.
+      {
+        path: "/campaigns/:id/npcs/new",
+        element: <NpcEditPage />,
+        loader: npcEditLoader,
+        errorElement: <ErrorPage />,
+      },
+      {
+        path: "/campaigns/:id/npcs/:npcId/edit",
+        element: <NpcEditPage />,
+        loader: npcEditLoader,
         errorElement: <ErrorPage />,
       },
       // Sans session, on passe par la connexion (ou l'inscription), puis on revient ici.
