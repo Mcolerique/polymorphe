@@ -10,6 +10,7 @@
  *   (son homebrew du workshop) se résout avec les droits du joueur, pour que
  *   la fiche s'affiche entière.
  * - Les joueurs voient qui est à la table, mais pas les fiches des autres.
+ * - Les PNJ de la campagne, réservés au MJ, sont dans `npcRoutes.ts`.
  */
 import { randomBytes } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
@@ -19,6 +20,7 @@ import { z } from "zod";
 import { error, type AuthEnv } from "./authRoutes.ts";
 import type { Database } from "./database.ts";
 import { campaignCharacters, campaigns, characters, users } from "./db/schema.ts";
+import { npcRoutes } from "./npcRoutes.ts";
 import { systems } from "./systems.ts";
 import { resolveRevisions } from "./workshopRoutes.ts";
 
@@ -341,5 +343,8 @@ export function campaignRoutes(db: Database) {
           );
         return c.json({ deleted: true });
       })
+
+      // Les PNJ du MJ.
+      .route("/", npcRoutes(db))
   );
 }

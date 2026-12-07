@@ -173,6 +173,40 @@ export const campaignCharacters = pgTable(
   ],
 );
 
+/**
+ * PNJ d'une campagne, que seul son MJ voit. Un PNJ appartient à une seule
+ * campagne : le retrouver ailleurs, c'est en faire une copie.
+ *
+ * Son bloc de statistiques (`data`) est une copie de celui de son modèle du
+ * workshop, cité par `sourceId` et `sourceRevision` (ou saisi pour la
+ * campagne, sans modèle) : modifier le modèle ne change pas les PNJ déjà en
+ * jeu. Sa forme est celle du type de PNJ du système (`monster`, `npc`), image
+ * comprise ; `state` est son état en partie, validé par le système.
+ */
+export const campaignNpcs = pgTable(
+  "campaign_npcs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    /** Nom en partie, numéroté pour les exemplaires d'un même modèle : « Gobelin 2 ». */
+    name: text("name").notNull(),
+    /** Modèle du workshop et révision copiée ; nuls pour un PNJ saisi pour la campagne. */
+    sourceId: text("source_id"),
+    sourceRevision: integer("source_revision"),
+    data: jsonb("data").notNull(),
+    state: jsonb("state").notNull(),
+    /** Notes libres du MJ. */
+    notes: text("notes").notNull().default(""),
+    /** Vaincu : il reste dans la liste, en retrait. */
+    defeated: boolean("defeated").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("campaign_npcs_campaign_idx").on(table.campaignId)],
+);
+
 /** Dernières sauvegardes de chaque personnage, pour revenir en arrière. */
 export const characterHistory = pgTable(
   "character_history",

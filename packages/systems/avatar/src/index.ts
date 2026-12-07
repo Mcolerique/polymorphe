@@ -19,6 +19,7 @@ export * from "./actions.ts";
 export * from "./character.ts";
 export * from "./compute.ts";
 export * from "./content.ts";
+export * from "./npc.ts";
 export * from "./effects.ts";
 export * from "./rules.ts";
 

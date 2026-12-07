@@ -75,7 +75,7 @@ de statistiques de son jeu, plus son état en partie. Le suivi des combats
     principe, fatigue, états, équilibre, techniques
   - Aucun PNJ des livres Cyberpunk RED et Avatar dans le dépôt : seulement le
     format et l'éditeur ; les PNJ des livres passent par les packs
-- [ ] Campagnes : le MJ ajoute des PNJ à sa campagne, depuis un modèle du
+- [x] Campagnes : le MJ ajoute des PNJ à sa campagne, depuis un modèle du
       workshop ou créés de zéro, avec une image facultative
   - Un PNJ appartient à une seule campagne et y garde son état de partie (PV,
     fatigue, états, munitions…) et ses notes ; le modèle est cité à sa
@@ -84,7 +84,7 @@ de statistiques de son jeu, plus son état en partie. Le suivi des combats
     qui a ensuite son propre état
   - Plusieurs exemplaires d'un même modèle, numérotés (Gobelin 1, Gobelin 2…)
   - Les PNJ ne sont visibles que du MJ, jamais des joueurs
-- [ ] Page de la campagne : les PNJ à côté des personnages des joueurs, avec
+- [x] Page de la campagne : les PNJ à côté des personnages des joueurs, avec
       leur image, leur bloc de statistiques et leur état modifiable, lisibles
       sur téléphone ; marquer un PNJ vaincu, le retirer de la campagne
 

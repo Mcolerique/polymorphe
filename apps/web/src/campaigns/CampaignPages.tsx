@@ -23,10 +23,11 @@ import {
   type CampaignSummary,
 } from "../api.ts";
 import { LinkBox } from "../pages/LinkBox.tsx";
-import { systemName, SYSTEMS } from "../systems/index.ts";
+import { findSystem, systemName, SYSTEMS } from "../systems/index.ts";
 import { useSystemTheme } from "../theme/theme.ts";
 import { LOCALE, t } from "../translate.ts";
 import { Button, Card, SectionTitle } from "../ui.tsx";
+import { NpcSection } from "./NpcSection.tsx";
 
 const date = (value: string) => new Date(value).toLocaleDateString(LOCALE);
 
@@ -174,7 +175,24 @@ export function CampaignsPage() {
 // ── Une campagne ──
 
 export async function campaignLoader({ params }: LoaderFunctionArgs) {
-  return api.campaigns.get(params.id ?? "");
+  const loaded = await api.campaigns.get(params.id ?? "");
+  const { campaign } = loaded;
+  // Les PNJ ne concernent que le MJ ; un joueur n'y a pas accès.
+  if (!campaign.gm || !findSystem(campaign.systemId)?.npcs) return { ...loaded, npcs: null };
+  const [list, campaigns] = await Promise.all([
+    api.campaigns.npcs(campaign.id),
+    api.campaigns.list(),
+  ]);
+  return {
+    ...loaded,
+    npcs: {
+      list,
+      // Les autres tables du MJ, du même jeu : on peut y copier un PNJ.
+      targets: campaigns.filter(
+        (other) => other.gm && other.systemId === campaign.systemId && other.id !== campaign.id,
+      ),
+    },
+  };
 }
 
 /** Le lien pour rejoindre la table, que le MJ copie ou remplace. */
@@ -354,9 +372,10 @@ function CampaignSettings({ campaign }: { campaign: Campaign }) {
 }
 
 export function CampaignPage() {
-  const { campaign, characters } = useLoaderData<typeof campaignLoader>();
+  const { campaign, characters, npcs } = useLoaderData<typeof campaignLoader>();
   // La page prend l'ambiance du jeu de la table.
   useSystemTheme(campaign.systemId);
+  const system = findSystem(campaign.systemId);
 
   return (
     <main className="mx-auto max-w-3xl p-4 md:p-6">
@@ -399,6 +418,16 @@ export function CampaignPage() {
           </ul>
         )}
       </Card>
+
+      {npcs && system?.npcs && (
+        <NpcSection
+          campaign={campaign}
+          npcs={npcs.list}
+          targets={npcs.targets}
+          module={system.npcs}
+          officialLabel={system.workshop?.officialLabel ?? ""}
+        />
+      )}
 
       {campaign.gm && <CampaignSettings key={campaign.name} campaign={campaign} />}
     </main>

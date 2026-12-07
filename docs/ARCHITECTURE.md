@@ -214,6 +214,7 @@ content_entries    (system_id, type, slug, owner, visibilité)
 content_revisions  (entry_id, n° de révision, data JSONB)
 campaigns          (owner = MJ, name, system_id, join_code)
 campaign_characters (campaign_id, character_id)
+campaign_npcs      (campaign_id, name, source_id + source_revision, data JSONB, state JSONB, notes, defeated)
 ```
 
 Le champ `revision` d'un personnage évite qu'un onglet périmé écrase une
@@ -542,6 +543,43 @@ Une campagne est la table d'un MJ, pour un système de jeu.
 | `GET /campaigns/:id/characters/:characterId` | Fiche d'un personnage de la table (MJ) |
 | `POST /campaigns/:id/characters/:characterId/content/resolve` | Contenu de cette fiche, avec les droits du joueur (MJ) |
 | `DELETE /campaigns/:id/characters/:characterId` | Retire un personnage (son joueur ou le MJ) |
+
+### PNJ de campagne
+
+Le MJ fait vivre des PNJ (monstres compris) à sa table. Ils ne sont visibles
+que de lui : toutes leurs routes répondent « campagne introuvable » à un
+joueur, et la page de la campagne ne les charge que pour le MJ.
+
+- Un PNJ appartient à une seule campagne (`campaign_npcs`). Il se crée depuis
+  un modèle du workshop (type `monster` en D&D, `npc` ailleurs : `NPC_TYPE`
+  dans `npc.ts` de chaque système), ou se saisit pour la campagne, avec le
+  formulaire des modèles (`/campaigns/:id/npcs/new`).
+- Le bloc du modèle est **copié** dans le PNJ (`data`, image comprise), et le
+  modèle cité à sa révision (`source_id`, `source_revision`) : modifier ou
+  archiver le modèle ne change pas les PNJ en jeu. Le MJ peut modifier le
+  bloc d'un PNJ (`/campaigns/:id/npcs/:npcId/edit`) : seul ce PNJ change.
+- Plusieurs exemplaires d'un modèle sont numérotés par l'API : un seul garde
+  le nom du modèle ; sinon « Gobelin 1 », « Gobelin 2 »…, la numérotation
+  reprenant après le plus grand numéro en jeu (`numberedNames`).
+- L'état en partie (`state`) est propre à chaque système, validé par
+  `npcStateSchema` et créé par `initialNpcState` : PV, PV temporaires et
+  états en D&D ; PS et PA restant (usure de l'armure) en Cyberpunk RED ;
+  fatigue cochée, états subis et équilibre en Avatar. S'y ajoutent des notes
+  libres et la marque « vaincu ».
+- Copier un PNJ dans une autre campagne du même MJ et du même jeu donne un
+  PNJ indépendant, avec une copie de son état.
+- Côté front, chaque système fournit un `NpcModule` (`campaigns/npcModules.tsx`) :
+  bloc de statistiques, éditeur de l'état, résumé d'une ligne. Sur la page de
+  la campagne, chaque PNJ est une ligne (image, nom, résumé) qui se déplie ;
+  les changements s'enregistrent aussitôt. Les vaincus passent en fin de liste.
+
+| Route | Rôle |
+|---|---|
+| `GET /campaigns/:id/npcs` | PNJ de la campagne (MJ) |
+| `POST /campaigns/:id/npcs` | Ajoute `count` exemplaires : `{ from: { id, revision? } }` ou `{ name, data }` |
+| `PATCH /campaigns/:id/npcs/:npcId` | Modifie `name`, `data`, `state`, `notes`, `defeated` |
+| `POST /campaigns/:id/npcs/:npcId/copy` | Copie dans une autre campagne : `{ campaignId }` |
+| `DELETE /campaigns/:id/npcs/:npcId` | Retire le PNJ de la campagne |
 
 ## Personnage D&D 5e
 

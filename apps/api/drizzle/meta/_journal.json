@@ -50,6 +50,13 @@
       "when": 1796583907416,
       "tag": "0006_first_lucky_pierre",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796658302179,
+      "tag": "0007_nice_puff_adder",
+      "breakpoints": true
     }
   ]
 }

@@ -8,9 +8,13 @@
 import type { z } from "zod";
 import type { ContentEntry, SystemModule } from "@polymorphe/core";
 import { loadDnd5eSrd } from "@polymorphe/content";
-import { avatar, contentEntrySchema as avatarContentSchema } from "@polymorphe/avatar";
-import { contentEntrySchema as cprContentSchema, cpr } from "@polymorphe/cpr";
-import { contentEntrySchema, dnd5e } from "@polymorphe/dnd5e";
+import * as avatarSystem from "@polymorphe/avatar";
+import * as cprSystem from "@polymorphe/cpr";
+import * as dnd5eSystem from "@polymorphe/dnd5e";
+
+const { avatar, contentEntrySchema: avatarContentSchema } = avatarSystem;
+const { cpr, contentEntrySchema: cprContentSchema } = cprSystem;
+const { dnd5e, contentEntrySchema } = dnd5eSystem;
 
 /** Ce que l'API utilise d'un système, sans dépendre du type de ses personnages. */
 export type StoredSystem = Pick<
@@ -23,7 +27,35 @@ export type StoredSystem = Pick<
   contentSchema: z.ZodType<ContentEntry>;
   /** Types d'entrées que le workshop permet de créer. */
   workshopTypes: readonly string[];
+  /** Les PNJ de campagne du système. */
+  npc: NpcRules;
 };
+
+/**
+ * Les PNJ de campagne d'un système : le type d'entrée qui leur sert de bloc de
+ * statistiques, et leur état en partie.
+ */
+export type NpcRules = {
+  /** Type d'entrée du workshop : `monster` (D&D) ou `npc`. */
+  type: string;
+  /** Valide l'état en partie d'un PNJ. */
+  stateSchema: z.ZodType<unknown>;
+  /** État d'un PNJ neuf, d'après son bloc (déjà validé). */
+  initialState(data: unknown): unknown;
+};
+
+/** Règles de PNJ d'un paquet de système. */
+function npcRules<Data>(system: {
+  NPC_TYPE: string;
+  npcStateSchema: z.ZodType<unknown>;
+  initialNpcState(data: Data): unknown;
+}): NpcRules {
+  return {
+    type: system.NPC_TYPE,
+    stateSchema: system.npcStateSchema,
+    initialState: (data) => system.initialNpcState(data as Data),
+  };
+}
 
 const SYSTEMS: StoredSystem[] = [
   {
@@ -46,6 +78,7 @@ const SYSTEMS: StoredSystem[] = [
       "feat",
       "monster",
     ],
+    npc: npcRules(dnd5eSystem),
   },
   {
     id: cpr.id,
@@ -57,6 +90,7 @@ const SYSTEMS: StoredSystem[] = [
     loadContent: () => [],
     contentSchema: cprContentSchema,
     workshopTypes: ["weapon", "armor", "cyberware", "gear", "npc"],
+    npc: npcRules(cprSystem),
   },
   {
     id: avatar.id,
@@ -68,6 +102,7 @@ const SYSTEMS: StoredSystem[] = [
     loadContent: () => [],
     contentSchema: avatarContentSchema,
     workshopTypes: ["playbook", "technique", "npc"],
+    npc: npcRules(avatarSystem),
   },
 ];
 
