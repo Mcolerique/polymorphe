@@ -423,8 +423,13 @@ fiches : le calcul se fait dans le navigateur, avec le même code que les tests.
     qu'aucune traduction n'est orpheline et que les repères `{0}` concordent.
   - Les identifiants du moteur et du contenu (compétences, langues,
     ressources…) deviennent du texte dans `apps/web/src/i18n.ts`.
-  - Les distances et les poids restent en mètres et en kilogrammes dans les
-    deux langues.
+  - D&D 5e compte en mètres et en kilogrammes en français (5 pieds = 1,5 m,
+    1 livre = 0,5 kg, comme les livres français), en pieds et en livres en
+    anglais. Le contenu et les personnages restent en pieds et en livres ;
+    seuls l'affichage et la saisie convertissent (`apps/web/src/units.ts`).
+    Les libellés qui citent l'unité passent par `t()`, leur traduction porte
+    l'unité anglaise. Cyberpunk RED compte en mètres dans les deux langues,
+    comme son livre.
 
 ## Comptes
 
@@ -623,8 +628,9 @@ dépendances circulaires.
   (`homebrew`) sous forme d'entrées de contenu ordinaires, avec un identifiant
   `item:homebrew-…`. Le calcul et la fiche les retrouvent comme le reste du
   contenu ; ils pourront être publiés dans le workshop.
-- L'interface affiche les poids en kilogrammes (une livre vaut un demi-kilo,
-  comme dans les livres français) ; le contenu reste en livres.
+- L'interface affiche les poids en kilogrammes en français (une livre vaut un
+  demi-kilo, comme dans les livres français), en livres en anglais ; le
+  contenu reste en livres.
 
 ## Choix
 
