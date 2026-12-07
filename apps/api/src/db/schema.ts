@@ -128,6 +128,51 @@ export const characters = pgTable(
   (table) => [index("characters_owner_idx").on(table.ownerId)],
 );
 
+/**
+ * Campagnes : la table d'un MJ. Les joueurs la rejoignent avec un lien qui
+ * porte `joinCode`, et y inscrivent leurs personnages du même système ; le
+ * MJ voit alors leurs fiches, en lecture seule.
+ */
+export const campaigns = pgTable(
+  "campaigns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Le MJ. Supprimer son compte supprime ses campagnes, pas les personnages. */
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Système de jeu de la table : seuls ses personnages peuvent y entrer. */
+    systemId: text("system_id").notNull(),
+    /**
+     * Code du lien pour rejoindre la table. Gardé en clair : le MJ doit pouvoir
+     * le recopier, et il ne donne accès à aucun compte. Le changer rend
+     * l'ancien lien inutilisable.
+     */
+    joinCode: text("join_code").notNull().unique(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("campaigns_owner_idx").on(table.ownerId)],
+);
+
+/** Personnages inscrits à une campagne ; un personnage peut jouer à plusieurs tables. */
+export const campaignCharacters = pgTable(
+  "campaign_characters",
+  {
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    characterId: uuid("character_id")
+      .notNull()
+      .references(() => characters.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.campaignId, table.characterId] }),
+    index("campaign_characters_character_idx").on(table.characterId),
+  ],
+);
+
 /** Dernières sauvegardes de chaque personnage, pour revenir en arrière. */
 export const characterHistory = pgTable(
   "character_history",

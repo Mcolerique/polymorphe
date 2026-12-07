@@ -10,12 +10,13 @@ import type { Dnd5eCharacter, ItemInstance } from "@polymorphe/dnd5e";
 import { Button, CommitNumber, CommitTextArea, cx, SectionTitle, Select } from "../../ui.tsx";
 import { ContentPicker } from "../ContentPicker.tsx";
 import { useSheet } from "../context.ts";
-import { HomebrewItemForm, POUNDS_TO_KG } from "../HomebrewItemForm.tsx";
+import { HomebrewItemForm } from "../HomebrewItemForm.tsx";
 import { entryName } from "../labels.ts";
 import { StartingEquipmentPanel } from "../StartingEquipment.tsx";
 import { ItemDetails } from "../../workshop/dnd5eDetails.tsx";
 import { DND5E_ID } from "../../workshop/labels.ts";
 import { t } from "../../translate.ts";
+import { weight } from "../../units.ts";
 
 /** Monnaies, de la plus forte à la plus faible. */
 export const COINS: { unit: keyof Dnd5eCharacter["currency"]; label: string }[] = [
@@ -25,11 +26,6 @@ export const COINS: { unit: keyof Dnd5eCharacter["currency"]; label: string }[] 
   { unit: "sp", label: t("pa") },
   { unit: "cp", label: t("pc") },
 ];
-
-/** Un poids en livres, affiché en kilogrammes. */
-export function kg(pounds: number): string {
-  return t("{0} kg", [Math.round(pounds * POUNDS_TO_KG * 10) / 10]);
-}
 
 /** Une ligne d'objet, suivie de son contenu si c'est un contenant. */
 function ItemRow({
@@ -112,8 +108,8 @@ function ItemRow({
           )}
           {load && (
             <span className={cx("ml-2 text-xs", overloaded ? "text-danger" : "text-muted")}>
-              {t("contenu")} {kg(load.contents)}
-              {load.capacity !== undefined && ` / ${kg(load.capacity)}`}
+              {t("contenu")} {weight(load.contents)}
+              {load.capacity !== undefined && ` / ${weight(load.capacity)}`}
               {item?.container?.weightlessContents && t(" (sans poids)")}
               {item?.container?.external && t(" · non porté")}
             </span>
@@ -297,7 +293,7 @@ export function InventoryTab({ startingOpen = false }: { startingOpen?: boolean 
         ))}
       </div>
 
-      <SectionTitle aside={t("{0} portés", [kg(sheet.inventory.carried)])}>
+      <SectionTitle aside={t("{0} portés", [weight(sheet.inventory.carried)])}>
         {t("Objets")}
       </SectionTitle>
       {character.inventory.length === 0 && (

@@ -30,7 +30,6 @@ import type { StoredCharacter } from "../api.ts";
 import {
   ABILITY_NAMES,
   DAMAGE_TYPES,
-  feetToMeters,
   humanize,
   localize,
   PROFICIENCY_NAMES,
@@ -58,7 +57,8 @@ import { cx } from "../ui.tsx";
 import { mergeChosenOptions, sourceFeatureSummary } from "./featureSummary.ts";
 import { entryName } from "./labels.ts";
 import { proficiencyGroups } from "./tabs/FeaturesTab.tsx";
-import { COINS, kg } from "./tabs/InventoryTab.tsx";
+import { COINS } from "./tabs/InventoryTab.tsx";
+import { distance, weight } from "../units.ts";
 import { sourceName } from "./tabs/SpellsTab.tsx";
 
 type Loaded = {
@@ -309,7 +309,7 @@ function Dnd5ePrintSheet({ stored, entries, extra }: Loaded) {
               <Stat
                 className="bg-surface"
                 label={t("Vitesse")}
-                value={`${feetToMeters(sheet.speed.total)} m`}
+                value={distance(sheet.speed.total)}
               />
             </div>
             <Box title={t("Points de vie actuels")} titleAt="bottom" className="bg-surface">
@@ -444,7 +444,7 @@ function Dnd5ePrintSheet({ stored, entries, extra }: Loaded) {
             <Box
               title={t("Équipement")}
               titleAt="bottom"
-              aside={kg(sheet.inventory.carried)}
+              aside={weight(sheet.inventory.carried)}
               className="flex-1 bg-surface"
             >
               <div className="grid grid-cols-[11mm_1fr] gap-2">

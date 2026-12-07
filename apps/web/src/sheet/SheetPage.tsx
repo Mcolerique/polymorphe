@@ -4,7 +4,7 @@ import { createContentPack } from "@polymorphe/core";
 import { collectRefs, dnd5e, type Dnd5eCharacter, type Dnd5eContentEntry } from "@polymorphe/dnd5e";
 import type { StoredCharacter } from "../api.ts";
 import { localize } from "../i18n.ts";
-import { loadContentFor } from "../content.ts";
+import { loadContentFor, type ContentResolver } from "../content.ts";
 import { Editable } from "../layout/consultation.tsx";
 import { SheetLayout, type SheetTab } from "../layout/SheetLayout.tsx";
 import { Button, CommitInput } from "../ui.tsx";
@@ -43,10 +43,13 @@ type Loaded = {
 };
 
 /** Complète le personnage et charge le contenu dont sa fiche a besoin. */
-export async function loadDnd5eSheet(stored: StoredCharacter): Promise<Loaded> {
+export async function loadDnd5eSheet(
+  stored: StoredCharacter,
+  resolve?: ContentResolver,
+): Promise<Loaded> {
   // Le schéma complète les champs ajoutés depuis l'enregistrement du personnage.
   const data = dnd5e.schema.parse(stored.data);
-  const { current, extra } = await loadContentFor(stored.systemId, collectRefs(data));
+  const { current, extra } = await loadContentFor(stored.systemId, collectRefs(data), resolve);
   return { stored: { ...stored, data }, entries: current, extra };
 }
 

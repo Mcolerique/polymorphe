@@ -2,8 +2,8 @@
  * Formulaire de création et de modification d'un objet maison : un objet
  * absent du contenu, créé pour ce seul personnage.
  *
- * Les poids se saisissent en kilogrammes, comme dans les livres français ; ils
- * sont stockés en livres, l'unité du contenu (une livre vaut un demi-kilo).
+ * Les poids se saisissent dans l'unité de la langue (kilogrammes en français,
+ * livres en anglais) ; ils sont stockés en livres, l'unité du contenu.
  */
 import { useState } from "react";
 import { isValidFormula } from "@polymorphe/core";
@@ -11,11 +11,9 @@ import { ABILITIES, type EntryOf, type Effect } from "@polymorphe/dnd5e";
 import { ABILITY_NAMES, localize } from "../i18n.ts";
 import { Button, Card, Select } from "../ui.tsx";
 import { t } from "../translate.ts";
+import { weightFromInput, weightValue } from "../units.ts";
 
 type ItemEntry = EntryOf<"item">;
-
-/** Conversion entre l'unité du contenu (livre) et celle affichée (kilogramme). */
-export const POUNDS_TO_KG = 0.5;
 
 /** Cibles proposées pour le bonus d'un objet maison. */
 const BONUS_TARGETS = [
@@ -65,14 +63,14 @@ function toDraft(entry?: ItemEntry): Draft {
   const [first] = bonuses;
   return {
     name: localize(entry?.name),
-    weightKg: data ? String(data.weight * POUNDS_TO_KG) : "0",
+    weightKg: data ? String(weightValue(data.weight)) : "0",
     description: localize(data?.description),
     requiresAttunement: data?.requiresAttunement ?? false,
     bonusTarget: allSaves ? "saves" : (first?.target ?? ""),
     bonusValue: first?.value ?? "1",
     container: Boolean(data?.container),
     capacityKg:
-      data?.container?.capacity !== undefined ? String(data.container.capacity * POUNDS_TO_KG) : "",
+      data?.container?.capacity !== undefined ? String(weightValue(data.container.capacity)) : "",
     weightlessContents: data?.container?.weightlessContents ?? false,
     external: data?.container?.external ?? false,
   };
@@ -131,7 +129,7 @@ export function HomebrewItemForm({
       data: {
         kind: "gear",
         category: "homebrew",
-        weight: weight / POUNDS_TO_KG,
+        weight: weightFromInput(weight),
         requiresAttunement: draft.requiresAttunement,
         ...(description ? { description: { en: description, fr: description } } : {}),
         effects: targets.map((target) => ({
@@ -144,7 +142,7 @@ export function HomebrewItemForm({
         ...(draft.container
           ? {
               container: {
-                ...(capacity !== undefined ? { capacity: capacity / POUNDS_TO_KG } : {}),
+                ...(capacity !== undefined ? { capacity: weightFromInput(capacity) } : {}),
                 weightlessContents: draft.weightlessContents,
                 external: draft.external,
               },

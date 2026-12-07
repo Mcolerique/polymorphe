@@ -22,6 +22,15 @@ import {
 import { adminLoader, protectedLoader, ProtectedLayout } from "./session.tsx";
 import { characterLoader, CharacterPage } from "./pages/CharacterPage.tsx";
 import { PrintPage, printLoader } from "./print/PrintPage.tsx";
+import {
+  campaignLoader,
+  CampaignPage,
+  campaignsLoader,
+  CampaignsPage,
+  joinLoader,
+  JoinPage,
+} from "./campaigns/CampaignPages.tsx";
+import { campaignSheetLoader, CampaignSheetPage } from "./campaigns/CampaignSheetPage.tsx";
 import { creationLoader, CreationPage } from "./pages/CreationPage.tsx";
 import { editEntryLoader, newEntryLoader, WorkshopEditor } from "./workshop/WorkshopEditor.tsx";
 import { entryLoader, WorkshopEntryPage } from "./workshop/WorkshopEntryPage.tsx";
@@ -107,6 +116,32 @@ export const router = createBrowserRouter([
         path: "/characters/:id/print",
         element: <PrintPage />,
         loader: printLoader,
+        errorElement: <ErrorPage />,
+      },
+      // Campagnes : la table d'un MJ, rejointe par un lien.
+      {
+        path: "/campaigns",
+        element: <CampaignsPage />,
+        loader: campaignsLoader,
+        errorElement: <ErrorPage />,
+      },
+      {
+        path: "/campaigns/:id",
+        element: <CampaignPage />,
+        loader: campaignLoader,
+        errorElement: <ErrorPage />,
+      },
+      {
+        path: "/campaigns/:id/characters/:characterId",
+        element: <CampaignSheetPage />,
+        loader: campaignSheetLoader,
+        errorElement: <ErrorPage />,
+      },
+      // Sans session, on passe par la connexion (ou l'inscription), puis on revient ici.
+      {
+        path: "/join/:code",
+        element: <JoinPage />,
+        loader: joinLoader,
         errorElement: <ErrorPage />,
       },
       { path: "/account", element: <AccountPage /> },

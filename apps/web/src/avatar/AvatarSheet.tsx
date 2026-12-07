@@ -16,7 +16,7 @@ import {
   type AvatarContentEntry,
 } from "@polymorphe/avatar";
 import type { StoredCharacter } from "../api.ts";
-import { loadContentFor } from "../content.ts";
+import { loadContentFor, type ContentResolver } from "../content.ts";
 import { localize } from "../i18n.ts";
 import {
   ContentUpdates,
@@ -49,12 +49,16 @@ type Loaded = {
 };
 
 /** Valide le personnage et charge le contenu dont sa fiche a besoin. */
-export async function loadAvatarSheet(stored: StoredCharacter): Promise<Loaded> {
+export async function loadAvatarSheet(
+  stored: StoredCharacter,
+  resolve?: ContentResolver,
+): Promise<Loaded> {
   // Le schéma complète les champs ajoutés depuis l'enregistrement du personnage.
   const data = avatar.schema.parse(stored.data);
   const { current, extra } = await loadContentFor<AvatarContentEntry>(
     stored.systemId,
     collectRefs(data),
+    resolve,
   );
   return { stored: { ...stored, data }, entries: current, extra };
 }

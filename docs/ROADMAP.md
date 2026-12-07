@@ -56,9 +56,8 @@ Reste à faire :
 
 ## v0.6.0 : jouer ensemble
 
-- [ ] Campagnes : le MJ voit les fiches de sa table, en lecture seule
-- [ ] Lancer les dés depuis la fiche (compétences, attaques, sauvegardes)
-- [ ] En anglais, distances en pieds et poids en livres
+- [x] Campagnes : le MJ voit les fiches de sa table, en lecture seule ; les joueurs rejoignent la table par un lien
+- [x] En anglais, distances en pieds et poids en livres (D&D 5e)
 
 ## v1.0.0 : stabilité
 
@@ -71,3 +70,5 @@ Reste à faire :
 
 - [ ] Réinitialisation du mot de passe par mail (demande de choisir un service
       d'envoi de mails et ses identifiants)
+- [ ] Lancer les dés depuis la fiche, seulement si des joueurs le demandent :
+      les dés se lancent à la table

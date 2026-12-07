@@ -1,8 +1,8 @@
 /**
  * Monstres : affichage du bloc de statistiques et éditeur.
  *
- * Les distances s'affichent en mètres et se saisissent en mètres ; le contenu
- * les garde en pieds, comme le reste (30 pieds = 9 mètres).
+ * Les distances s'affichent et se saisissent dans l'unité de la langue
+ * (mètres en français, pieds en anglais) ; le contenu les garde en pieds.
  */
 import { type ReactNode } from "react";
 import {
@@ -21,12 +21,9 @@ import { ABILITY_NAMES, DAMAGE_TYPES, humanize, localize, signed, SKILL_NAMES } 
 import { Button, Select } from "../ui.tsx";
 import { frenchText } from "./editors.tsx";
 import { LOCALE, t } from "../translate.ts";
+import { distance, distanceFromInput, distanceValue, DISTANCE_STEP } from "../units.ts";
 
 export type MonsterData = EntryOf<"monster">["data"];
-
-const METERS_PER_FOOT = 0.3;
-const meters = (feet: number) => Math.round(feet * METERS_PER_FOOT * 10) / 10;
-const toFeet = (meters: number) => Math.round(meters / METERS_PER_FOOT);
 
 export const MONSTER_SIZES: Record<MonsterData["size"], string> = {
   tiny: t("Très petite"),
@@ -116,12 +113,12 @@ export function StatBlock({ data }: { data: MonsterData }) {
     const value = data.speed[key];
     if (!value) return [];
     return [
-      `${meters(value)} m${key === "walk" ? "" : ` ${label}`}${key === "fly" && data.speed.hover ? t(" (stationnaire)") : ""}`,
+      `${distance(value)}${key === "walk" ? "" : ` ${label}`}${key === "fly" && data.speed.hover ? t(" (stationnaire)") : ""}`,
     ];
   });
   const senses = [
     ...SENSES.flatMap(({ key, label }) =>
-      data.senses[key] ? [`${label} ${meters(data.senses[key]!)} m`] : [],
+      data.senses[key] ? [`${label} ${distance(data.senses[key]!)}`] : [],
     ),
     t("Perception passive {0}", [data.senses.passivePerception]),
   ];
@@ -535,14 +532,19 @@ export function MonsterEditor({
           <label key={key} className="flex items-center gap-1">
             <NumberInput
               label={t("Vitesse {0}", [label])}
-              step={1.5}
+              step={DISTANCE_STEP}
               className="w-16"
-              value={data.speed[key] === undefined ? undefined : meters(data.speed[key]!)}
+              value={data.speed[key] === undefined ? undefined : distanceValue(data.speed[key]!)}
               onChange={(value) =>
                 set({
                   speed: {
                     ...data.speed,
-                    [key]: value === undefined ? (key === "walk" ? 0 : undefined) : toFeet(value),
+                    [key]:
+                      value === undefined
+                        ? key === "walk"
+                          ? 0
+                          : undefined
+                        : distanceFromInput(value),
                   },
                 })
               }
@@ -665,14 +667,14 @@ export function MonsterEditor({
           <label key={key} className="flex items-center gap-1">
             <NumberInput
               label={label}
-              step={1.5}
+              step={DISTANCE_STEP}
               className="w-16"
-              value={data.senses[key] === undefined ? undefined : meters(data.senses[key]!)}
+              value={data.senses[key] === undefined ? undefined : distanceValue(data.senses[key]!)}
               onChange={(value) =>
                 set({
                   senses: {
                     ...data.senses,
-                    [key]: value === undefined ? undefined : toFeet(value),
+                    [key]: value === undefined ? undefined : distanceFromInput(value),
                   },
                 })
               }
