@@ -10,6 +10,7 @@ import type {
   BasicMove,
   Condition,
   Mastery,
+  NpcRank,
   Stat,
   Status,
   Training,
@@ -74,6 +75,13 @@ export const APPROACH_NAMES: Record<Approach, string> = {
   defend_maneuver: t("Défendre et prendre à revers"),
   advance_attack: t("Avancer et attaquer"),
   evade_observe: t("Esquiver et analyser"),
+};
+
+/** Rangs des PNJ. */
+export const NPC_RANK_NAMES: Record<NpcRank, string> = {
+  minor: t("PNJ mineur"),
+  major: t("PNJ majeur"),
+  master: t("Maître"),
 };
 
 export const MASTERY_NAMES: Record<Mastery, string> = {

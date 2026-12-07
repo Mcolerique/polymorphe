@@ -57,7 +57,7 @@ function ItemLine({ instance, onEdit }: { instance: ItemInstance; onEdit(entryId
               </span>
             )}
           </span>
-          {entry && entry.type !== "cyberware" && (
+          {entry && entry.type !== "cyberware" && entry.type !== "npc" && (
             <span className="block pl-4 text-xs text-muted">
               {KIND_NAMES[entry.type]}
               {entry.type === "weapon" && ` · ${SKILL_NAMES[entry.data.skill]}`}

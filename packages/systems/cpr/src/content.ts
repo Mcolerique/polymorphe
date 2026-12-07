@@ -1,14 +1,14 @@
 /**
- * Schéma du contenu Cyberpunk RED : armes, armures, cyberimplants et
- * équipement.
+ * Schéma du contenu Cyberpunk RED : armes, armures, cyberimplants,
+ * équipement, et les modèles de PNJ du MJ.
  *
  * Aucun contenu du livre n'est livré avec l'application : les entrées sont
  * saisies dans le workshop ou importées depuis un pack local.
  */
 import { z } from "zod";
-import { contentEntryBaseSchema, localizedTextSchema } from "@polymorphe/core";
+import { contentEntryBaseSchema, localizedTextSchema, portraitSchema } from "@polymorphe/core";
 import { effectSchema } from "./effects.ts";
-import { CYBERWARE_CATEGORIES, SKILLS } from "./rules.ts";
+import { CYBERWARE_CATEGORIES, SKILLS, STATS } from "./rules.ts";
 
 /** Des dés, avec un éventuel modificateur : `2d6`, `1d6+2`. */
 export const diceSchema = z
@@ -97,11 +97,50 @@ const gearSchema = contentEntryBaseSchema.extend({
   data: z.object({ ...common }),
 });
 
+/** Une arme d'un PNJ, en résumé : son nom, ses dégâts et sa cadence. */
+export const npcWeaponSchema = z.object({
+  name: z.string().min(1),
+  damage: diceSchema,
+  rof: z.number().int().min(1).max(5).default(1),
+  /** Particularités : munitions, tir automatique… */
+  notes: z.string().optional(),
+});
+
+/**
+ * Un modèle de PNJ : le bloc de statistiques dont le MJ se sert en partie.
+ * Pas de règles de création : tout se saisit tel quel, comme dans le livre.
+ */
+const npcSchema = contentEntryBaseSchema.extend({
+  type: z.literal("npc"),
+  data: z.object({
+    description: localizedTextSchema.optional(),
+    /** Image facultative, intégrée comme les portraits. */
+    image: portraitSchema.optional(),
+    /** Rôle ou catégorie, en texte libre : « Solo », « Boosterganger »… */
+    role: z.string().optional(),
+    stats: z.record(z.enum(STATS), z.number().int().min(0).max(20)),
+    hitPoints: z.number().int().positive(),
+    /** Base des compétences utiles (caractéristique + niveau), comme dans le livre. */
+    skills: z.partialRecord(z.enum(SKILLS), z.number().int().min(0).max(40)).default({}),
+    /** Pouvoir d'arrêt de l'armure portée, à la tête et au corps. */
+    armor: z.object({
+      head: z.number().int().nonnegative().max(50).default(0),
+      body: z.number().int().nonnegative().max(50).default(0),
+    }),
+    weapons: z.array(npcWeaponSchema).default([]),
+    /** Cyberimplants, en texte libre. */
+    cyberware: z.array(z.string()).default([]),
+    /** Équipement, en texte libre. */
+    gear: z.array(z.string()).default([]),
+  }),
+});
+
 export const contentEntrySchema = z.discriminatedUnion("type", [
   weaponSchema,
   armorSchema,
   cyberwareSchema,
   gearSchema,
+  npcSchema,
 ]);
 export type CprContentEntry = z.infer<typeof contentEntrySchema>;
 /** Une entrée telle qu'on l'écrit, avant application des valeurs par défaut. */

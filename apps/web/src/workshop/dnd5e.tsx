@@ -221,12 +221,13 @@ export const dnd5eWorkshop: WorkshopModule = {
     { type: "feat", plural: t("Dons"), createLabel: t("Créer un don"), newTitle: t("Nouveau don") },
     {
       type: "monster",
-      plural: t("Monstres"),
-      createLabel: t("Créer un monstre"),
-      newTitle: t("Nouveau monstre"),
+      plural: t("PNJ/monstres"),
+      createLabel: t("Créer un PNJ/monstre"),
+      newTitle: t("Nouveau PNJ/monstre"),
     },
   ],
   typeNames: TYPE_NAMES,
+  imageTypes: ["monster"],
   officialLabel: t("Contenu officiel (SRD)"),
 
   blank(type) {

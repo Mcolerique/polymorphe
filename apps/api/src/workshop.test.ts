@@ -423,6 +423,22 @@ describe("monstres", () => {
     );
     expect(invalid.status).toBe(400);
   });
+
+  it("garde une image intégrée, et refuse une adresse externe", async () => {
+    const { entry: goblin } = await body(get("/workshop/dnd5e/entries/monster:goblin", alice));
+    const draft = (image: string) => ({
+      type: "monster",
+      name: { en: "Gobelin illustré" },
+      data: { ...goblin.data, image },
+    });
+    const image = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+    const created = await send("POST", "/workshop/dnd5e/entries", draft(image), alice);
+    expect(created.status).toBe(201);
+    const { id } = (await body(created)).entry;
+    expect((await body(get(`/workshop/dnd5e/entries/${id}`, alice))).entry.data.image).toBe(image);
+    const external = draft("https://example.test/gobelin.jpg");
+    expect((await send("POST", "/workshop/dnd5e/entries", external, alice)).status).toBe(400);
+  });
 });
 
 describe("Cyberpunk RED", () => {
@@ -471,6 +487,42 @@ describe("Cyberpunk RED", () => {
     );
     expect(invalid.status).toBe(400);
     expect((await send("POST", "/workshop/cpr/entries", ring, alice)).status).toBe(400);
+  });
+
+  it("accepte les modèles de PNJ, que les fiches ne reçoivent pas", async () => {
+    const npc = {
+      type: "npc",
+      name: { en: "Boosterganger" },
+      tags: [],
+      visibility: "published",
+      data: {
+        stats: {
+          int: 3,
+          ref: 6,
+          dex: 5,
+          tech: 3,
+          cool: 4,
+          will: 4,
+          luck: 3,
+          move: 5,
+          body: 6,
+          emp: 3,
+        },
+        hitPoints: 35,
+        skills: { brawling: 10, handgun: 12 },
+        armor: { head: 4, body: 7 },
+        weapons: [{ name: "Pistolet lourd", damage: "3d6", rof: 2 }],
+        cyberware: ["Cyberœil"],
+      },
+    };
+    const response = await send("POST", "/workshop/cpr/entries", npc, alice);
+    expect(response.status).toBe(201);
+    const { entry } = await body(response);
+    expect(entry.id).toMatch(/^npc:boosterganger-[0-9a-f]{6}$/);
+    const sheets = await body(get("/systems/cpr/content?exclude=monster,npc", bob));
+    expect(sheets.entries.some((item: { type: string }) => item.type === "npc")).toBe(false);
+    const broken = { ...npc, data: { ...npc.data, weapons: [{ name: "Lame", damage: "fort" }] } };
+    expect((await send("POST", "/workshop/cpr/entries", broken, alice)).status).toBe(400);
   });
 });
 
@@ -550,6 +602,54 @@ describe("import d'un pack", () => {
     expect(response.status).toBe(400);
     expect((await body(response)).report[0].status).toBe("invalid");
   });
+  it("importe des modèles de PNJ, en Cyberpunk RED comme en Avatar", async () => {
+    const stats = {
+      int: 4,
+      ref: 5,
+      dex: 5,
+      tech: 3,
+      cool: 4,
+      will: 4,
+      luck: 2,
+      move: 5,
+      body: 5,
+      emp: 3,
+    };
+    const cpr = await body(
+      send(
+        "POST",
+        "/workshop/cpr/import",
+        {
+          entries: [
+            {
+              type: "npc",
+              name: { en: "Garde du corps de pack" },
+              data: { stats, hitPoints: 35, armor: { body: 11 } },
+            },
+          ],
+        },
+        bob,
+      ),
+    );
+    expect(statuses(cpr)).toEqual(["created"]);
+    const avatar = await body(
+      send(
+        "POST",
+        "/workshop/avatar/import",
+        {
+          entries: [
+            {
+              type: "npc",
+              name: { en: "Pirate de pack" },
+              data: { rank: "minor", fatigue: 3, conditions: ["afraid", "Ivre"] },
+            },
+          ],
+        },
+        bob,
+      ),
+    );
+    expect(statuses(avatar)).toEqual(["created"]);
+  });
 });
 
 describe("Avatar Legends", () => {
@@ -573,5 +673,29 @@ describe("Avatar Legends", () => {
     // Un livret sans ses deux principes est refusé.
     const broken = { ...playbook, data: { ...playbook.data, principles: [{ en: "Seul" }] } };
     expect((await send("POST", "/workshop/avatar/entries", broken, alice)).status).toBe(400);
+  });
+
+  it("accepte un modèle de PNJ, avec des états du jeu ou inventés", async () => {
+    const npc = {
+      type: "npc",
+      name: { en: "Capitaine de la garde" },
+      tags: [],
+      data: {
+        rank: "major",
+        principle: "Devoir",
+        fatigue: 5,
+        conditions: ["angry", "afraid", "Humilié"],
+        techniques: [{ name: "Mur de lances", description: "Repousse un ennemi." }],
+      },
+    };
+    const response = await send("POST", "/workshop/avatar/entries", npc, alice);
+    expect(response.status).toBe(201);
+    const { id } = (await body(response)).entry;
+    const saved = await body(get(`/workshop/avatar/entries/${id}`, alice));
+    expect(saved.entry.data).toMatchObject({ rank: "major", balance: 0 });
+    expect(saved.entry.data.conditions).toEqual(["angry", "afraid", "Humilié"]);
+    // Un état vide n'en est pas un.
+    const blank = { ...npc, data: { ...npc.data, conditions: [" "] } };
+    expect((await send("POST", "/workshop/avatar/entries", blank, alice)).status).toBe(400);
   });
 });

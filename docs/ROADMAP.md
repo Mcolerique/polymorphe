@@ -65,7 +65,7 @@ Un PNJ (ou un monstre) est une fiche allégée dont seul le MJ se sert : le bloc
 de statistiques de son jeu, plus son état en partie. Le suivi des combats
 (initiative, tours) reste au MJ : l'application n'en fait pas.
 
-- [ ] Workshop : des modèles de PNJ réutilisables dans chaque système, avec
+- [x] Workshop : des modèles de PNJ réutilisables dans chaque système, avec
       une image facultative (monstres compris)
   - D&D 5e : les monstres existants servent de modèles (bloc de statistiques
     du SRD, PNJ de l'annexe compris : garde, bandit, mage…)
