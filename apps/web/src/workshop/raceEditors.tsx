@@ -8,12 +8,10 @@ import { Select } from "../ui.tsx";
 import { frenchText } from "./editors.tsx";
 import { FeaturesEditor } from "./FeaturesEditor.tsx";
 import { t } from "../translate.ts";
+import { distanceFromInput, distanceValue, DISTANCE_STEP } from "../units.ts";
 
 export type RaceData = EntryOf<"race">["data"];
 export type SubraceData = EntryOf<"subrace">["data"];
-
-/** Un pied vaut 30 cm : 30 pieds donnent 9 mètres. */
-const METERS_PER_FOOT = 0.3;
 
 export const SIZES = [
   { value: "tiny", label: t("Très petite") },
@@ -96,16 +94,14 @@ export function RaceEditor({ data, onChange }: { data: RaceData; onChange(data: 
           <span className="text-ink-soft">{t("Vitesse")}</span>
           <input
             type="number"
-            step={1.5}
+            step={DISTANCE_STEP}
             min={0}
             aria-label={t("Vitesse en mètres")}
             className={`${field} w-20 text-right`}
-            value={Math.round(data.speed * METERS_PER_FOOT * 10) / 10}
-            onChange={(event) =>
-              set({ speed: Math.round((Number(event.target.value) || 0) / METERS_PER_FOOT) })
-            }
+            value={distanceValue(data.speed)}
+            onChange={(event) => set({ speed: distanceFromInput(Number(event.target.value) || 0) })}
           />
-          m
+          {t("m")}
         </label>
         <label className="flex items-center gap-2">
           <span className="text-ink-soft">{t("Taille")}</span>

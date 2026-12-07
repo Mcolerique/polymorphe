@@ -29,6 +29,7 @@ import { isProficiencyChoice, POINT_BUDGET, pointsSpent, STANDARD_ARRAY } from "
 import { PROGRESSION_NAMES } from "../../workshop/classEditors.tsx";
 import { SIZES } from "../../workshop/raceEditors.tsx";
 import { t } from "../../translate.ts";
+import { distance } from "../../units.ts";
 
 // ─── Outils communs ──────────────────────────────────────────────────────────
 
@@ -159,7 +160,7 @@ export function RaceStep() {
           <div>
             <h3 className="font-semibold">{localize(race.name)}</h3>
             <p className="mb-2 text-sm text-ink-soft">
-              {t("Vitesse")} {Math.round(race.data.speed * 0.3 * 10) / 10} m
+              {t("Vitesse : {0}", [distance(race.data.speed)])}
               {race.data.size &&
                 t(" · taille {0}", [
                   (

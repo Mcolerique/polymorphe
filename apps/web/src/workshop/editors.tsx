@@ -11,15 +11,16 @@ import { CATEGORY_NAMES, DAMAGE_TYPES, localize, WEAPON_PROPERTIES } from "../i1
 import { Select } from "../ui.tsx";
 import { EffectsEditor } from "./EffectsEditor.tsx";
 import { t } from "../translate.ts";
+import {
+  distanceFromInput,
+  distanceValue,
+  DISTANCE_STEP,
+  weightFromInput,
+  weightValue,
+} from "../units.ts";
 
 export type ItemData = EntryOf<"item">["data"];
 export type SpellData = EntryOf<"spell">["data"];
-
-/** Une livre vaut un demi-kilo ; un pied, 30 cm (1,5 m pour 5 pieds). */
-const KG_PER_POUND = 0.5;
-const METERS_PER_FOOT = 0.3;
-
-const round = (value: number) => Math.round(value * 100) / 100;
 
 /** Texte saisi en français, rangé dans les deux langues (l'anglais sert de repli). */
 export function frenchText(text: string): LocalizedText {
@@ -167,8 +168,8 @@ export function ItemEditor({ data, onChange }: { data: ItemData; onChange(data: 
         <NumberField
           label={t("Poids en kilogrammes")}
           step={0.1}
-          value={round(data.weight * KG_PER_POUND)}
-          onChange={(kg) => set({ weight: (kg ?? 0) / KG_PER_POUND })}
+          value={weightValue(data.weight)}
+          onChange={(value) => set({ weight: weightFromInput(value ?? 0) })}
         />
       </Row>
       <Row label={t("Prix")}>
@@ -266,31 +267,27 @@ export function ItemEditor({ data, onChange }: { data: ItemData; onChange(data: 
           <Row label={t("Portée (m)")}>
             <NumberField
               label={t("Portée normale en mètres")}
-              step={1.5}
-              value={data.range ? round(data.range.normal * METERS_PER_FOOT) : undefined}
-              onChange={(meters) =>
+              step={DISTANCE_STEP}
+              value={data.range ? distanceValue(data.range.normal) : undefined}
+              onChange={(value) =>
                 set({
                   range:
-                    meters === undefined
+                    value === undefined
                       ? undefined
-                      : { ...data.range, normal: Math.round(meters / METERS_PER_FOOT) },
+                      : { ...data.range, normal: distanceFromInput(value) },
                 })
               }
             />
             <span className="text-ink-soft">{t("longue")}</span>
             <NumberField
               label={t("Portée longue en mètres")}
-              step={1.5}
-              value={
-                data.range?.long !== undefined
-                  ? round(data.range.long * METERS_PER_FOOT)
-                  : undefined
-              }
-              onChange={(meters) =>
+              step={DISTANCE_STEP}
+              value={data.range?.long !== undefined ? distanceValue(data.range.long) : undefined}
+              onChange={(value) =>
                 set({
                   range: {
                     normal: data.range?.normal ?? 5,
-                    ...(meters === undefined ? {} : { long: Math.round(meters / METERS_PER_FOOT) }),
+                    ...(value === undefined ? {} : { long: distanceFromInput(value) }),
                   },
                 })
               }
@@ -409,14 +406,14 @@ export function ItemEditor({ data, onChange }: { data: ItemData; onChange(data: 
               label={t("Capacité en kilogrammes")}
               value={
                 data.container.capacity !== undefined
-                  ? round(data.container.capacity * KG_PER_POUND)
+                  ? weightValue(data.container.capacity)
                   : undefined
               }
-              onChange={(kg) =>
+              onChange={(value) =>
                 set({
                   container: {
                     ...data.container!,
-                    capacity: kg === undefined ? undefined : kg / KG_PER_POUND,
+                    capacity: value === undefined ? undefined : weightFromInput(value),
                   },
                 })
               }

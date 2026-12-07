@@ -1,5 +1,6 @@
 import type { Computed } from "@polymorphe/core";
-import { feetToMeters, signed } from "../i18n.ts";
+import { signed } from "../i18n.ts";
+import { distance } from "../units.ts";
 import { Card, CommitNumber, cx } from "../ui.tsx";
 import { useSheet } from "./context.ts";
 import { Value } from "./Value.tsx";
@@ -101,12 +102,8 @@ export function Vitals() {
         target="initiative"
         format={signed}
       />
-      {/* La vitesse est stockée en pieds et affichée en mètres : la forcer ici prêterait à confusion. */}
-      <Stat
-        label={t("Vitesse")}
-        computed={sheet.speed}
-        format={(feet) => `${feetToMeters(feet)} m`}
-      />
+      {/* La vitesse est stockée en pieds et affichée dans l'unité de la langue : la forcer ici prêterait à confusion. */}
+      <Stat label={t("Vitesse")} computed={sheet.speed} format={distance} />
       <Card>
         <p className="text-xs text-muted">{t("Maîtrise")}</p>
         <p className="font-numeric text-2xl font-semibold tabular-nums">
